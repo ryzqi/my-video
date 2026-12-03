@@ -1,0 +1,165 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/candidates.schema.json",
+  "title": "scan/<scan_id>/candidates.json — 多来源候选板",
+  "description": "完整汇总各来源额度内的主体（仓库/网站/App）并去重，审阅全部候选后比较选出一个；候选只是线索，不是事实或选题结论。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scan_id",
+    "retrieved_at",
+    "merge",
+    "sources",
+    "candidates",
+    "note"
+  ],
+  "oneOf": [
+    { "properties": { "schema_version": { "const": "1.2.0" }, "merge": { "const": "all" } }, "not": { "required": ["max_candidates"] } },
+    { "properties": { "schema_version": { "const": "1.1.0" }, "merge": { "const": "round_robin" } }, "required": ["max_candidates"] }
+  ],
+  "properties": {
+    "schema_version": {
+      "enum": ["1.1.0", "1.2.0"]
+    },
+    "scan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "retrieved_at": {
+      "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime"
+    },
+    "merge": {
+      "enum": ["all", "round_robin"]
+    },
+    "max_candidates": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "sources": {
+      "description": "本次登记的所有来源；失败来源也保留状态、0 条与原因，不得在覆盖统计中消失。",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_id",
+          "name",
+          "url",
+          "status",
+          "items"
+        ],
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https?://"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "failed",
+              "skipped"
+            ]
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "稳定登记顺序与完全同条件排序，不决定抓取先后或是否入板"
+          }
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rank",
+          "subject_id",
+          "kind",
+          "name",
+          "url",
+          "source_id",
+          "source_rank",
+          "rank_basis"
+        ],
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "subject_id": {
+            "type": "string",
+            "minLength": 3
+          },
+          "kind": {
+            "enum": [
+              "repo",
+              "site",
+              "app"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https?://"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rank_basis": {
+            "type": "string",
+            "minLength": 1
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "note": {
+      "type": "string"
+    }
+  }
+}

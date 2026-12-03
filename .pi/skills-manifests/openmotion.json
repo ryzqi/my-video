@@ -1,0 +1,507 @@
+{
+  "bundle": "openmotion",
+  "repository": "https://github.com/nexu-io/openmotion",
+  "commit": "05fc0d6b9bac7f1cefec5e481d399dd0a47fc834",
+  "commit_date": "2026-12-01T14:03:51Z",
+  "upstream_tree": "9135954fc626a10b1863fd0eae965f2c730d6c92",
+  "installed_at": "2026-12-01T16:22:16.262Z",
+  "source_profile": "Four complete skill trees and required source docs plus eight selected DESIGN.md references; raw upstream is nested beneath a local Pi entry.",
+  "files": [
+    {
+      "source_path": "LICENSE",
+      "local_path": ".pi/skills/openmotion/upstream/LICENSE",
+      "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "docs/agent-adapters.md",
+      "local_path": ".pi/skills/openmotion/upstream/docs/agent-adapters.md",
+      "git_blob": "4827552ace579bdb8dc20052f08ea60b6e9c30b5",
+      "sha256": "d301aa0b9754461a7a3b29b6e3be71c4c41fb6e9fdf0dc05355ddc443036d282",
+      "bytes": 13489,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "docs/brand-kits.md",
+      "local_path": ".pi/skills/openmotion/upstream/docs/brand-kits.md",
+      "git_blob": "27ccf075788da55419e8590d350d4344374c0c21",
+      "sha256": "c7e7f63cbc547c8915dddfd1dfe2582fe551f36a9fe90a0a5174fca6beb5159d",
+      "bytes": 16482,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "docs/design-system.md",
+      "local_path": ".pi/skills/openmotion/upstream/docs/design-system.md",
+      "git_blob": "013ce9fe5b12fe2c99c153b32e2fc5b130a1837a",
+      "sha256": "09a0c733f33f44a083778ce456b13fa4b857a6e448db87c9a92440fb2b878bca",
+      "bytes": 33750,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "docs/install.md",
+      "local_path": ".pi/skills/openmotion/upstream/docs/install.md",
+      "git_blob": "7489dbfeed40ca7f3630e4aa46f5ba7850e15ea3",
+      "sha256": "7b64ad33cfbc49e946cf20cd61331dfeacfa5330832f2c7ebc7b8dbb0fd7a5ae",
+      "bytes": 34096,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "docs/motion-md.md",
+      "local_path": ".pi/skills/openmotion/upstream/docs/motion-md.md",
+      "git_blob": "5d8495677a6c638e7c5f817dd251ca96a0f55d37",
+      "sha256": "3c55366c46e329d39f5929cc1e01c7487e25b30a8d99c87a13eb5e1abf4a2db1",
+      "bytes": 18383,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "library/design/systems/clean/DESIGN.md",
+      "local_path": ".pi/skills/openmotion/upstream/library/design/systems/clean/DESIGN.md",
+      "git_blob": "e40d8412d532cf5e3d0049c0e45157251e44430d",
+      "sha256": "a24ab35183490435c5a7aad7d372155a82a8d36c65872433385cebdbe02bfd54",
+      "bytes": 3060,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "library/design/systems/creative/DESIGN.md",
+      "local_path": ".pi/skills/openmotion/upstream/library/design/systems/creative/DESIGN.md",
+      "git_blob": "2727f862bb12ea9a756d3923c5906241e84489be",
+      "sha256": "b374f6485153043b9eb07c2d5d56aa189f5721354d66791d88df2f80d43e9032",
+      "bytes": 3063,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "library/design/systems/dashboard/DESIGN.md",
+      "local_path": ".pi/skills/openmotion/upstream/library/design/systems/dashboard/DESIGN.md",
+      "git_blob": "56e999fd4156dd64699851d531e418eb42576173",
+      "sha256": "b87278ceecc58ad91ac97c14a1b8d657782f498f652e8100b9caf546742de4c2",
+      "bytes": 3243,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "library/design/systems/editorial/DESIGN.md",
+      "local_path": ".pi/skills/openmotion/upstream/library/design/systems/editorial/DESIGN.md",
+      "git_blob": "f67fc5abc6b5d62cdc652b578627134138449eec",
+      "sha256": "fc2b9e3dddf4911796911cd0d11b8a02f039d74a96a361e67fea4fc2b1775e31",
+      "bytes": 3053,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "library/design/systems/energetic/DESIGN.md",
+      "local_path": ".pi/skills/openmotion/upstream/library/design/systems/energetic/DESIGN.md",
+      "git_blob": "56747147efba663f8946fb3baa6fe0c8c28f05e3",
+      "sha256": "86ef6124eccf8d85f9ba66d48cff44031fdeb67b470aea7186da0cdf815ba168",
+      "bytes": 3147,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "library/design/systems/friendly/DESIGN.md",
+      "local_path": ".pi/skills/openmotion/upstream/library/design/systems/friendly/DESIGN.md",
+      "git_blob": "10b89f75d241aaf80bbc7410eb10eceb4c8417bd",
+      "sha256": "837c798e10342a6e1281fdeeb05fc80ce4b74d1467543155bf6db13c935c4ce2",
+      "bytes": 3046,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "library/design/systems/mono/DESIGN.md",
+      "local_path": ".pi/skills/openmotion/upstream/library/design/systems/mono/DESIGN.md",
+      "git_blob": "2f37f3543f8d439ef2778190d613b4b4a29f7cfc",
+      "sha256": "e9f9b45362e23e70c7147003ade1214a83f524b623f5c29ab7174d8eb45ffdd9",
+      "bytes": 3111,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "library/design/systems/professional/DESIGN.md",
+      "local_path": ".pi/skills/openmotion/upstream/library/design/systems/professional/DESIGN.md",
+      "git_blob": "4087c39325ea09df3117bb265e3aa645bd23cc90",
+      "sha256": "c3c652fdf2c08441088b79b859ed0e25a48c0bcd679333b7bc909e7199e61cb6",
+      "bytes": 3064,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "package.json",
+      "local_path": ".pi/skills/openmotion/upstream/package.json",
+      "git_blob": "8868ce655eb974823e16baa814e424b8d5b89bcb",
+      "sha256": "0102f070f2d8fdf092cc8d0b4761d08dc096c00124264729405e085023307f82",
+      "bytes": 6280,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-design/SKILL.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-design/SKILL.md",
+      "git_blob": "e1cc34c282e35cebc53e72c36bd9a02bbd934b40",
+      "sha256": "294bd5787fced934df83de95ddcf083794359af038e50751aa2739beb54488d0",
+      "bytes": 3848,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-design/agents/openai.yaml",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-design/agents/openai.yaml",
+      "git_blob": "98bcd4723281d71d7483ab9717e5de34f78eb532",
+      "sha256": "4d27bf51b0b233edf0194899016896d3ba13fa0a99190929f36742ae1e6e8309",
+      "bytes": 398,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-design/references/export.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-design/references/export.md",
+      "git_blob": "af50e0f9014965a92ade4080fe1d1207a3a583f8",
+      "sha256": "4c0bc7a5f733b5a3540dfd2aed72b340ca5df39c68a862eae9c6dee96100955f",
+      "bytes": 1681,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-design/references/iterate.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-design/references/iterate.md",
+      "git_blob": "1b57f3948ec5bb084dd65d3f077236f746bb09ee",
+      "sha256": "e2807549787ec07f5dd9f1ec0292892e436762c2e698e8d46201859145c77cb1",
+      "bytes": 1744,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-design/references/scenarios.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-design/references/scenarios.md",
+      "git_blob": "e6e3fd074e3938c0d3fc20459db03454b8f2180b",
+      "sha256": "5e1a8eaa0b80e575187f93c826c83f65add3b0c711ea2ca0538f3f113e611194",
+      "bytes": 2833,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-design/references/systems.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-design/references/systems.md",
+      "git_blob": "ad9749d8a4fd7c2ff690c5669e5722751bc69bcb",
+      "sha256": "ebc6afb4ae390894848cbc825df4451c8fb63b0e8c6e9fd19befbad5e6e60e0a",
+      "bytes": 1339,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-director/SKILL.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-director/SKILL.md",
+      "git_blob": "7c2d72d8fedcf61bf9a45545fc0f7145f6b83458",
+      "sha256": "61bedb5d8ffb3b98920158084b1b459357f63425faf386b4eaa9b7cc17169f04",
+      "bytes": 9631,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-director/agents/openai.yaml",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-director/agents/openai.yaml",
+      "git_blob": "c68ab8abf4a493d053a985270e1ff75d8af4432c",
+      "sha256": "826746e46bd5ab3f9c5be22082a70cff6633710430987d25a469a196446da921",
+      "bytes": 353,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-director/references/action-script.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-director/references/action-script.md",
+      "git_blob": "d60b0f780db1cb8afcd6d5823506d691375e1b3d",
+      "sha256": "a3f14d978841e086856fc6dc04cf5adaed43eb63208d5fc96fde63446b9c9c63",
+      "bytes": 13806,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-director/references/examples.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-director/references/examples.md",
+      "git_blob": "3c72a7af0197acaf30c27a985adc084185b41b9c",
+      "sha256": "3fa11ca5f6d75fa4bd2f3cce043a0c09f5af3c37e3270226dd3435b86727121b",
+      "bytes": 8752,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-director/references/motion-craft.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-director/references/motion-craft.md",
+      "git_blob": "91fed5458a0fd894e4fcb351938eda31c359bdf7",
+      "sha256": "19559b4adb2581dc221155f8bfe96e7d10d174473a77d29cb2ee3047256b099c",
+      "bytes": 12197,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-director/references/motion-phrases.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-director/references/motion-phrases.md",
+      "git_blob": "236282cac6bc7ac42654f417271e3d5b8d6d83af",
+      "sha256": "5711a98ed0b0022dc32e1a4b72940d20d328fbdb14356fe3b918f7a96245503b",
+      "bytes": 8707,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-director/references/sound-narrative.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-director/references/sound-narrative.md",
+      "git_blob": "ef4b6ce7be36b38f033e098bd9a804d01a2012c1",
+      "sha256": "15ead9b4ebccf99f8f29dc44fa30d0b12d2c3dc0b185d0af594246593f956764",
+      "bytes": 4978,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/SKILL.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/SKILL.md",
+      "git_blob": "53425cbd60de5ed6463a6ffebbca74d00487a1e7",
+      "sha256": "9f2e7afc3e4bb5481d627689fd5c1a30f36b802b791e4ee521028d95e119b9d3",
+      "bytes": 6167,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/agents/openai.yaml",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/agents/openai.yaml",
+      "git_blob": "1ebdabc99010b3cba54fed343b004612631b3c0b",
+      "sha256": "3be018347d33744cbb0c63b74d1ba12a262633e60b1f96cbb3ffc945fc54a92d",
+      "bytes": 139,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/fonts/catalog.json",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/fonts/catalog.json",
+      "git_blob": "2bd0474c72c135d3bb99de101713ef99ed9e7362",
+      "sha256": "6bf0818abcface05be65ada6ae1bd8a1c54bc0b9b6084d33668fb9916b291c69",
+      "bytes": 142726,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/context.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/context.md",
+      "git_blob": "8df575c64aa42684c82f197580538efc217c4d3b",
+      "sha256": "e0acc49ac2b87f83616b8ba26228b43eb7d7177c79d4134abc157d7db0d42b0a",
+      "bytes": 15532,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/decisions.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/decisions.md",
+      "git_blob": "ee5b7b8323d8d876ad07abd2b8ecf17a4cd490b3",
+      "sha256": "d81d76739855c15c52539597ed8e74668b6681aaa74203a7d749e6edcf13c0a1",
+      "bytes": 8901,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/edit.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/edit.md",
+      "git_blob": "1e2b2798715d45190e8144ac7f965ea0aedd8b35",
+      "sha256": "669873852743d0c963d452df18340d061d905087e043c2c7cd43fbbde6cda040",
+      "bytes": 7295,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/fonts.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/fonts.md",
+      "git_blob": "6dc6917967eae4d4533166ae515aa7dab13475c2",
+      "sha256": "ce956b84efde7b0e869fc5b0984d6b88e287779bd395c3b75fa7c806848f208e",
+      "bytes": 8849,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/intake.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/intake.md",
+      "git_blob": "5fbd2218a2e4fa7881f91e43371a5693c2009bdf",
+      "sha256": "a3e3f012ce0a8cad9d2f620cfb141b458af651b2a1aa845a5a405ba173ca5923",
+      "bytes": 7267,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/materials.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/materials.md",
+      "git_blob": "a63b36443d83e28a24c1277d8d491df5a87f757c",
+      "sha256": "a83f616dfb4a3d615d3521aee210710f271a1c475fc179b2e1a4533120fd158d",
+      "bytes": 19831,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/native.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/native.md",
+      "git_blob": "8a3df88f9769da74cb99978934a75b77508195cd",
+      "sha256": "308b8c6279f57f26a495e3cb4f87d31bab953809b939003605e7fd446206ec83",
+      "bytes": 23188,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/portable-project.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/portable-project.md",
+      "git_blob": "d66304d7b1341dedbf27a12f22516ac201f46c67",
+      "sha256": "edd2655a7ff8cb1c6da71a97583eba61d17d236bd0f3ed6d08143b049fd4cf19",
+      "bytes": 6126,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/production.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/production.md",
+      "git_blob": "dd2282a37bda9831644e35cb698a20d33a545ce9",
+      "sha256": "3bfa49b1763aacaa61ff22964b54791dec3ee226fa2d5b5f705145caaf68a02c",
+      "bytes": 13162,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/reference-video.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/reference-video.md",
+      "git_blob": "2d0a993d69c5c09f6349270e9bd0f53aec6b40a4",
+      "sha256": "e6eceb89092c14ff10feca196097fa105aefb73e6cebd3559b1fabcb9bc1a0aa",
+      "bytes": 16007,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/review.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/review.md",
+      "git_blob": "cff25ad2bb84fa3909bd6af30f61787a70e85948",
+      "sha256": "d9bf63d4b12daa2a2550b2725522b50fafd527d18f4b7fb6f77582e55f70b298",
+      "bytes": 11448,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/sound.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/sound.md",
+      "git_blob": "a04dc104b803b2c1344472efec48d341b457b4a7",
+      "sha256": "8a5ddad0038e0b0ef7507bdbd8a83a96759a49e95c26932269f523dfd4145bc2",
+      "bytes": 12586,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/templates.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/templates.md",
+      "git_blob": "b0951dbd03c11041dca16bfbb665dd67c613d818",
+      "sha256": "c5568e7fec96e619378c8a0b0e5ba9560533853680aec7333e70f46467425952",
+      "bytes": 10184,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/typography.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/typography.md",
+      "git_blob": "f024f064262af57db4816811f96df7de601101a8",
+      "sha256": "adbbabd5aa4ac0c5da45b880253dd3b7a1a4eba086e80d98b7970a17b82391ec",
+      "bytes": 10363,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion-production/references/verification.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion-production/references/verification.md",
+      "git_blob": "dc0253f30230b348a92e026383040f5c1e23bd46",
+      "sha256": "9a9d242158b7dd90dfa7177e9d63b970ac5d7d7864b6c282d6198289dfc0e2f3",
+      "bytes": 12766,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/openmotion/SKILL.md",
+      "local_path": ".pi/skills/openmotion/upstream/skills/openmotion/SKILL.md",
+      "git_blob": "c3a29b39304f2b7d04def05f95154fb1c4bf8d75",
+      "sha256": "567f7b911b8e3fb4b2b1e3475ce9cbd7842a0d38fffbc2274c05166951b60817",
+      "bytes": 7579,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    }
+  ],
+  "adapter_files": [
+    {
+      "local_path": ".pi/skills/openmotion/SKILL.md",
+      "sha256": "bbae3c3bb79d9dbe2a6abf89e52175f876bf922a4062e9513a265613efa11f9d",
+      "bytes": 4569,
+      "origin": "project-local Pi adapter; not upstream original"
+    },
+    {
+      "local_path": ".pi/skills/openmotion/INSTALLATION.md",
+      "sha256": "f8946bcbaa40f68438142cd13a1e18ba851334e66350b88667a28df01eb131a5",
+      "bytes": 2121,
+      "origin": "project-local Pi adapter; not upstream original"
+    },
+    {
+      "local_path": ".pi/skills/openmotion/references/style-routing.md",
+      "sha256": "45275e86641639a76978e66adfd97bc7b9e5335f8226ff3072fd551d0ac27ea2",
+      "bytes": 6016,
+      "origin": "project-local Pi adapter; not upstream original"
+    },
+    {
+      "local_path": ".pi/skills/openmotion/references/workflow-integration.md",
+      "sha256": "48fe133d30c6d72315fff804a0be9d6be3046c8932f501168cd437aa1dca4f1b",
+      "bytes": 2563,
+      "origin": "project-local Pi adapter; not upstream original"
+    }
+  ]
+}

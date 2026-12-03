@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.3.0",
+  "comment": "每次并行获取小众软件、Product Hunt 和 GitHub Trending 三个渠道，完整汇总各渠道额度内候选并去重，全部审阅比较后选出一个；只出候选，不替代官方事实核验。",
+  "merge": "all",
+  "sources": [
+    {
+      "id": "appinn-latest",
+      "layer": "discovery",
+      "name": "小众软件最新推荐",
+      "url": "https://feed.appinn.com/",
+      "kind": "feed",
+      "parser": "appinn-feed",
+      "priority": 1,
+      "limit": 10,
+      "focus": ["中文日常软件推荐；仅取明确产品外链，保留文章出处；跳过无法识别产品链接的文章"]
+    },
+    {
+      "id": "producthunt-daily",
+      "layer": "discovery",
+      "name": "Product Hunt 新品",
+      "url": "https://www.producthunt.com/feed",
+      "kind": "feed",
+      "parser": "feed",
+      "priority": 2,
+      "limit": 10,
+      "focus": ["面向大众的新品与工具（Atom 源按更新时间排序，不是投票名次）"]
+    },
+    {
+      "id": "github-trending-daily",
+      "layer": "discovery",
+      "name": "GitHub Trending Daily",
+      "url": "https://github.com/trending?since=daily",
+      "kind": "page",
+      "parser": "github-trending",
+      "priority": 3,
+      "limit": 10,
+      "focus": ["每日 Trending 原榜（最多十条）及当日新增星标"]
+    }
+  ]
+}

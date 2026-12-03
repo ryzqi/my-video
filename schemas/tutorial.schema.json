@@ -1,0 +1,148 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/tutorial.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "content_id",
+    "title",
+    "introduction",
+    "prerequisites",
+    "reader_guide",
+    "steps",
+    "troubleshooting",
+    "limitations"
+  ],
+  "allOf": [{"if": {"properties": {"verification_scope": {"const": "documented"}}, "required": ["verification_scope"]}, "then": {"required": ["documented_steps"]}}],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "content_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "introduction": {
+      "type": "string",
+      "minLength": 1
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "inherit_plan_notes": {
+      "type": "boolean",
+      "description": "true 时教程自动继承 install_plan 的前提与限制（去重后追加），不必逐字复制；默认 false 时仍要求逐字包含。"
+    },
+    "verification_scope": {
+      "enum": ["executed", "documented"],
+      "description": "必须与 install_plan.verification_scope 一致；documented 时教程须逐条绑定 documented_sources，并在限制里写清未在本机验证。"
+    },
+    "documented_steps": {
+      "type": "array",
+      "description": "documented 范围内读者侧的官方步骤（未在本机执行），只允许引用 install_plan.documented_sources 里的 doc_id。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step_id", "explanation", "doc_id"],
+        "properties": {
+          "step_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "explanation": {"type": "string", "minLength": 1},
+          "doc_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"}
+        }
+      },
+      "minItems": 1
+    },
+    "reader_guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preparation", "launch", "verification", "next_steps"],
+      "properties": {
+        "preparation": { "type": "string", "minLength": 1 },
+        "launch": { "type": "string", "minLength": 1 },
+        "verification": { "type": "string", "minLength": 1 },
+        "next_steps": { "type": "string", "minLength": 1 }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "step_id",
+          "explanation"
+        ],
+        "properties": {
+          "step_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "troubleshooting": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "failed_step_id",
+          "cause",
+          "fix_step_ids",
+          "resolution"
+        ],
+        "properties": {
+          "failed_step_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "failed_log_path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "同一 run 的重试失败记录时填写其原始日志路径，以区分同一步骤多次失败。"
+          },
+          "cause": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fix_step_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "resolution": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 0
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    }
+  }
+}

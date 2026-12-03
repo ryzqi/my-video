@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.1.0",
+  "comment": "字体账本：模板用仓库内副本，不取系统字体目录；记录文件、来源与 sha256 以便复查。",
+  "fonts": [
+    {
+      "id": "NotoSansSC-VF",
+      "family": "Noto Sans SC",
+      "file": "assets/fonts/NotoSansSC-VF.ttf",
+      "format": "variable TTF",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "source_url": "https://github.com/google/fonts/tree/main/ofl/notosanssc",
+      "usage": "视频与图文卡正文、价格表、功能清单的中文渲染"
+    },
+    {
+      "id": "NotoSerifSC-VF",
+      "family": "Noto Serif SC",
+      "file": "assets/fonts/NotoSerifSC-VF.ttf",
+      "format": "variable TTF",
+      "sha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
+      "source_url": "https://github.com/google/fonts/tree/main/ofl/notoserifsc",
+      "usage": "备选标题字体（标题需要更强对比时）"
+    }
+  ]
+}

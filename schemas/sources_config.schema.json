@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/sources_config.schema.json",
+  "title": "config/sources.json — 发现渠道与显式解析器",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "merge", "sources"],
+  "properties": {
+    "schema_version": { "const": "1.3.0" },
+    "comment": { "type": "string" },
+    "merge": { "const": "all" },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "layer", "name", "url", "kind", "parser", "focus"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "layer": { "const": "discovery" },
+          "name": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "pattern": "^https?://" },
+          "kind": { "enum": ["feed", "json", "page"] },
+          "parser": { "enum": ["feed", "appinn-feed", "appstore", "topai", "github-trending"] },
+          "priority": { "type": "integer", "minimum": 1 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "focus": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "note": { "type": "string" }
+        },
+        "oneOf": [
+          { "properties": { "kind": { "const": "feed" }, "parser": { "enum": ["feed", "appinn-feed"] } } },
+          { "properties": { "kind": { "const": "json" }, "parser": { "const": "appstore" } } },
+          { "properties": { "kind": { "const": "page" }, "parser": { "enum": ["topai", "github-trending"] } } }
+        ],
+        "allOf": [
+          {
+            "if": { "properties": { "parser": { "const": "github-trending" } } },
+            "then": { "properties": { "id": { "const": "github-trending-daily" }, "url": { "const": "https://github.com/trending?since=daily" }, "limit": { "maximum": 10 } } }
+          },
+          {
+            "if": { "properties": { "id": { "const": "github-trending-daily" } } },
+            "then": { "properties": { "parser": { "const": "github-trending" } } }
+          }
+        ]
+      }
+    }
+  }
+}

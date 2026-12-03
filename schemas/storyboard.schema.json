@@ -1,0 +1,178 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/storyboard.schema.json",
+  "title": "storyboard.json — 哪句话对应哪张图、什么时候出现",
+  "description": "模型输出场景参数，模板负责呈现；截图以真实画面入场，diagram 条目顺序不代表流程或因果。画面只介绍项目，不展示本机实测或回归测试。价格与限制必须同时出现；审美、可读性与镜头节奏需审片。模板应按「钩子→定位→功能→价格→适配→来源」轮换，不要连续三场用同一模板。",
+  "type": "object",
+  "required": ["schema_version", "content_id", "generated_at", "producer", "canvas", "scenes", "tail_silence_policy"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/schemaVersion" },
+    "content_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/contentId" },
+    "generated_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+    "producer": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/producer" },
+    "canvas": {
+      "type": "object",
+      "required": ["video", "card", "safe_area_top_px", "safe_area_bottom_px", "safe_area_right_px", "min_body_font_px", "max_chars_per_line", "max_lines_per_screen", "max_chars_per_screen", "min_screen_duration_s"],
+      "additionalProperties": false,
+      "properties": {
+        "video": {
+          "type": "object",
+          "required": ["width", "height", "fps"],
+          "additionalProperties": false,
+          "properties": {
+            "width": { "const": 1080 },
+            "height": { "const": 1920 },
+            "fps": { "const": 30 }
+          }
+        },
+        "card": {
+          "type": "object",
+          "required": ["width", "height"],
+          "additionalProperties": false,
+          "properties": { "width": { "const": 1080 }, "height": { "const": 1440 } }
+        },
+        "safe_area_top_px": { "const": 250 },
+        "safe_area_bottom_px": { "const": 430 },
+        "safe_area_right_px": { "const": 168 },
+        "min_body_font_px": { "const": 40 },
+        "max_chars_per_line": { "const": 16 },
+        "max_lines_per_screen": { "const": 3 },
+        "max_chars_per_screen": { "const": 60 },
+        "min_screen_duration_s": { "const": 1.2 }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["scene_id", "template", "claim_ids", "asset_ids", "voice_segment_id", "display", "min_duration_s"],
+        "additionalProperties": false,
+        "properties": {
+          "clip": { "type": "object", "additionalProperties": false, "required": ["clip_id", "in_s", "out_s", "focus"], "properties": { "clip_id": {"type":"string","minLength":1}, "in_s":{"type":"number","minimum":0}, "out_s":{"type":"number","exclusiveMinimum":0}, "focus":{"type":"object","additionalProperties":false,"required":["x","y","width","height"],"properties":{"x":{"type":"number","minimum":0,"maximum":1},"y":{"type":"number","minimum":0,"maximum":1},"width":{"type":"number","exclusiveMinimum":0,"maximum":1},"height":{"type":"number","exclusiveMinimum":0,"maximum":1}}} } },
+          "scene_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sceneId" },
+          "template": {
+            "enum": [
+              "hook",
+              "tool-intro",
+              "feature-card",
+              "pricing-card",
+              "fit-card",
+              "source-card",
+              "ui-screenshot",
+              "diagram",
+              "title-cards",
+              "statement",
+              "stat",
+              "steps",
+              "screenshot-focus",
+              "screenshot-grid",
+              "terminal",
+              "cta"
+            ]
+          },
+          "claim_ids": { "type": "array", "minItems": 1, "items": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/claimId" } },
+          "asset_ids": { "type": "array", "items": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/assetId" } },
+          "voice_segment_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/voiceSegmentId" },
+          "min_duration_s": { "type": "number", "minimum": 1.2 },
+          "asset_kind": {
+            "enum": ["real_ui", "illustrative"],
+            "description": "real_ui=实物界面截图；illustrative=示意图，必须标「示意」，不伪装成真实演示"
+          },
+          "tone": {
+            "enum": ["auto", "dark", "paper", "accent"],
+            "description": "auto 由模板决定（钩子/CTA 用整屏强调色，数字/适配/示意图用浅色纸面，其余暗色）；填了就固定用这套色。连续场景不要一直同色。"
+          },
+          "scroll": {
+            "enum": ["down", "up", "none"],
+            "description": "只对 screenshot-focus 生效：长截图从上往下、从下往上或不动。默认 down。"
+          },
+          "display": {
+            "type": "object",
+            "required": ["headline"],
+            "additionalProperties": false,
+            "properties": {
+              "headline": { "type": "string", "minLength": 1 },
+              "subtitle": { "type": "string" },
+              "body_lines": { "type": "array", "items": { "type": "string" } },
+              "price_text": { "type": "string" },
+              "billing_note": { "type": "string" },
+              "limitations": { "type": "array", "items": { "type": "string" } },
+              "fit_in": { "type": "array", "items": { "type": "string" } },
+              "fit_out": { "type": "array", "items": { "type": "string" } },
+              "release_state_note": { "type": "string" },
+              "source_line": { "type": "string" },
+              "badge": { "type": "string" },
+              "illustrative_label": { "type": "string" },
+              "stat_value": { "type": "string", "description": "数字卡的大数字，例如「13 种」「49 美元」" },
+              "stat_label": { "type": "string", "description": "数字卡的单位或对象，例如「编程语言」" },
+              "stat_note": { "type": "string", "description": "数字卡的补充说明，一句话" },
+              "steps": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "type": "string" }, "description": "步骤卡的 2–3 条短步骤" },
+              "code_lines": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "type": "string" }, "description": "终端卡展示的命令行，不朗读；每条不超过 40 字符" }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "description": "价格场景必须同时给出费用与限制：价格与限制不许分开出现",
+            "if": { "properties": { "template": { "const": "pricing-card" } }, "required": ["template"] },
+            "then": {
+              "properties": {
+                "display": {
+                  "required": ["price_text", "billing_note", "limitations"],
+                  "properties": { "limitations": { "type": "array", "minItems": 1 } }
+                }
+              }
+            }
+          },
+          {
+            "description": "示意的素材必须带「示意」标签",
+            "if": { "properties": { "asset_kind": { "const": "illustrative" } }, "required": ["asset_kind"] },
+            "then": { "properties": { "display": { "required": ["illustrative_label"] } } }
+          },
+          {
+            "description": "首屏必须有工具名与场景句，不依赖字幕也读得懂",
+            "if": { "properties": { "template": { "const": "hook" } }, "required": ["template"] },
+            "then": { "properties": { "display": { "required": ["headline", "subtitle"] } } }
+          },
+          {
+            "description": "数字卡必须同时给出数字与它代表的对象，避免只有大数字没有含义",
+            "if": { "properties": { "template": { "const": "stat" } }, "required": ["template"] },
+            "then": { "properties": { "display": { "required": ["stat_value", "stat_label"] } } }
+          },
+          {
+            "description": "步骤卡至少两步，最多三步（屏上不超过三行）",
+            "if": { "properties": { "template": { "const": "steps" } }, "required": ["template"] },
+            "then": { "properties": { "display": { "required": ["steps"], "properties": { "steps": { "minItems": 2, "maxItems": 3 } } } } }
+          },
+          {
+            "description": "终端卡必须有命令行；命令是画面内容，不是朗读文本",
+            "if": { "properties": { "template": { "const": "terminal" } }, "required": ["template"] },
+            "then": { "properties": { "display": { "required": ["code_lines"], "properties": { "code_lines": { "minItems": 1, "maxItems": 4 } } } } }
+          },
+          {
+            "description": "截图特写必须有真实截图素材，不能空着讲",
+            "if": { "properties": { "template": { "const": "screenshot-focus" } }, "required": ["template"] },
+            "then": { "properties": { "asset_ids": { "minItems": 1 } } }
+          },
+          {
+            "description": "截图拼贴至少两张真实截图，才有拼贴效果",
+            "if": { "properties": { "template": { "const": "screenshot-grid" } }, "required": ["template"] },
+            "then": { "properties": { "asset_ids": { "minItems": 2 } } }
+          },
+          {
+            "description": "结尾卡必须有明确的对象句，不能只有一个工具名",
+            "if": { "properties": { "template": { "const": "cta" } }, "required": ["template"] },
+            "then": { "properties": { "display": { "required": ["headline", "subtitle"] } } }
+          }
+        ]
+      }
+    },
+    "tail_silence_policy": {
+      "const": "trim",
+      "description": "本地 TTS 句尾约 1.2 秒空白必须在时间轴上处理，否则拖慢整条节奏"
+    },
+    "blocked_reasons": { "type": "array", "items": { "type": "string" } }
+  }
+}

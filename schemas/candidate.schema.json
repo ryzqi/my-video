@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/candidate.schema.json",
+  "title": "candidate.json — 发现了什么",
+  "description": "事件级候选，不按标题去重。同一功能在官方公告、通讯、社区、新品报道各出现一次，是一条事件的四条线索。",
+  "type": "object",
+  "required": ["schema_version", "content_id", "generated_at", "producer", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/schemaVersion" },
+    "content_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/contentId" },
+    "generated_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+    "producer": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/producer" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["event_key", "product_name", "product_domain", "change_summary", "leads", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "event_key": {
+            "type": "string",
+            "pattern": "^[a-z0-9.-]+::.+::.+$",
+            "description": "产品域名 + 具体功能 + 事件，例如 notion.com::ai-meeting-notes::ga-2026-10"
+          },
+          "product_name": { "type": "string", "minLength": 1 },
+          "product_domain": { "type": "string", "minLength": 3 },
+          "change_summary": { "type": "string", "minLength": 1 },
+          "scenario": { "type": "string", "description": "对应场景标签：阅读资料 / 制作汇报 / 整理笔记 / 处理表格 / 会议邮件 / 求职表达" },
+          "release_state": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/releaseState" },
+          "leads": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "allOf": [
+                { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sourceRef" },
+                {
+                  "type": "object",
+                  "properties": {
+                    "time_triplet": {
+                      "type": "object",
+                      "required": ["published_at", "page_updated_at", "fetched_at"],
+                      "additionalProperties": false,
+                      "description": "发布时间 / 页面更新时间 / 抓取时间 三件套分开存，不许合并成一个 fetched_at",
+                      "properties": {
+                        "published_at": { "anyOf": [{ "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" }, { "type": "null" }] },
+                        "page_updated_at": { "anyOf": [{ "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" }, { "type": "null" }] },
+                        "fetched_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" }
+                      }
+                    },
+                    "sponsored": { "type": "boolean", "description": "新闻通讯中的赞助 / 推广 / 联属标记，必须识别并标记" }
+                  },
+                  "required": ["time_triplet", "sponsored"]
+                }
+              ]
+            }
+          },
+          "already_covered": { "type": "boolean" },
+          "rereleased": { "type": "boolean", "description": "是否只是旧产品重新上榜" },
+          "status": { "enum": ["new", "duplicate_lead", "stale", "rejected"] },
+          "reject_reason": { "type": "string" }
+        }
+      }
+    },
+    "screen": {
+      "type": "object",
+      "description": "候选初筛结论，由 .pi/skills/pipeline-skills/skills/topic-screen 写入。初筛只有淘汰权、没有通过权：正式评分在 facts 之后由 topic-selector 判。存在时 check/qa 的 CR-05 校验它与候选清单一致。",
+      "required": ["screened_at", "chosen_event_key", "rejected"],
+      "additionalProperties": false,
+      "properties": {
+        "screened_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+        "chosen_event_key": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+::.+::.+$",
+          "description": "今天做这一条：必须出现在 items 里，且不能同时出现在 rejected 里"
+        },
+        "rejected": {
+          "type": "array",
+          "description": "落选的每条都要写理由：初筛是为了复盘时能回答「当时为什么没做它」，不是为了凑数",
+          "items": {
+            "type": "object",
+            "required": ["event_key", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "event_key": { "type": "string", "pattern": "^[a-z0-9.-]+::.+::.+$" },
+              "reason": { "type": "string", "minLength": 1 },
+              "hard_veto": {
+                "type": "boolean",
+                "description": "是否命中可在摘要阶段判定的四项硬否决（只有社区/榜单/赞助线索；说不清用途；只对开发者或企业管理员有意义；只能靠虚构体验吸引）"
+              }
+            }
+          }
+        }
+      }
+    },
+    "blocked_reasons": { "type": "array", "items": { "type": "string" } }
+  }
+}

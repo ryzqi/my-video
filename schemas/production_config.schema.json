@@ -1,0 +1,148 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/production_config.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "media",
+    "narrative",
+    "layout",
+    "audio"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "2.0.0"
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ffmpeg",
+        "ffprobe",
+        "timeout_seconds"
+      ],
+      "properties": {
+        "ffmpeg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ffprobe": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 1800
+        }
+      }
+    },
+    "narrative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_features",
+        "max_sentence_chars",
+        "max_pricing_lines",
+        "hook_max_seconds",
+        "max_caption_chars"
+      ],
+      "properties": {
+        "max_features": {
+          "const": 3
+        },
+        "max_sentence_chars": {
+          "const": 18
+        },
+        "max_pricing_lines": {
+          "const": 1
+        },
+        "hook_max_seconds": {
+          "const": 3
+        },
+        "max_caption_chars": {
+          "const": 12
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "top",
+        "bottom",
+        "right",
+        "left",
+        "caption_height"
+      ],
+      "properties": {
+        "top": {
+          "const": 250
+        },
+        "bottom": {
+          "const": 430
+        },
+        "right": {
+          "const": 168
+        },
+        "left": {
+          "const": 64
+        },
+        "caption_height": {
+          "const": 120
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_rate",
+        "target_lufs",
+        "true_peak_dbtp",
+        "tolerance_lu",
+        "bgm_gain_db",
+        "ducking_ratio",
+        "sfx_gain_db",
+        "max_scene_gap_s"
+      ],
+      "properties": {
+        "sample_rate": {
+          "const": 48000
+        },
+        "target_lufs": {
+          "const": -16
+        },
+        "true_peak_dbtp": {
+          "const": -1.5
+        },
+        "tolerance_lu": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "bgm_gain_db": {
+          "type": "number",
+          "minimum": -36,
+          "maximum": -12
+        },
+        "ducking_ratio": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 20
+        },
+        "sfx_gain_db": {
+          "type": "number",
+          "minimum": -36,
+          "maximum": -18
+        },
+        "max_scene_gap_s": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.35
+        }
+      }
+    }
+  }
+}

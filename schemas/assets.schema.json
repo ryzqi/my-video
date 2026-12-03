@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/assets.schema.json",
+  "title": "assets.json — 用什么素材、使用依据是什么",
+  "description": "每项素材记录来源与使用依据；来源一律视为已授权，只保留来源 URL、抓取时间与哈希以备复查。",
+  "type": "object",
+  "required": ["schema_version", "content_id", "generated_at", "producer", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/schemaVersion" },
+    "content_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/contentId" },
+    "generated_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+    "producer": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/producer" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["asset_id", "kind", "file", "is_illustrative", "scene_ids"],
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/assetId" },
+          "kind": {
+            "enum": [
+              "official_screenshot",
+              "official_recording",
+              "original_card",
+              "original_diagram",
+              "transition",
+              "font",
+              "audio"
+            ]
+          },
+          "file": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/relativePath" },
+          "source_url": { "anyOf": [{ "type": "string", "pattern": "^https?://" }, { "type": "null" }] },
+          "retrieved_at": { "anyOf": [{ "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" }, { "type": "null" }] },
+          "content_hash": { "anyOf": [{ "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" }, { "type": "null" }] },
+          "is_illustrative": { "type": "boolean" },
+          "scene_ids": { "type": "array", "items": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sceneId" } }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "enum": ["official_screenshot", "official_recording"] } }, "required": ["kind"] },
+            "then": { "required": ["source_url", "retrieved_at", "content_hash"] }
+          }
+        ]
+      }
+    },
+    "manifest_hash_note": { "type": "string" },
+    "blocked_reasons": { "type": "array", "items": { "type": "string" } }
+  }
+}

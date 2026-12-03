@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/captions.schema.json",
+  "title": "captions.json — 字幕与时间轴",
+  "description": "以批准文本为主；强制对齐只给出时间，不用识别结果覆盖产品名、价格或数字。同时输出音频时长与说话时长。",
+  "type": "object",
+  "required": ["schema_version", "content_id", "generated_at", "producer", "video", "font", "scenes", "total_duration_s"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/schemaVersion" },
+    "content_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/contentId" },
+    "generated_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+    "producer": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/producer" },
+    "video": {
+      "type": "object",
+      "required": ["width", "height", "fps"],
+      "additionalProperties": false,
+      "properties": {
+        "width": { "const": 1080 },
+        "height": { "const": 1920 },
+        "fps": { "const": 30 }
+      }
+    },
+    "font": {
+      "type": "object",
+      "required": ["family", "file"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "type": "string" },
+        "file": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/relativePath" }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["scene_id", "voice_segment_id", "approved_text", "audio_path", "start_s", "end_s", "tokens"],
+        "additionalProperties": false,
+        "properties": {
+          "scene_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sceneId" },
+          "voice_segment_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/voiceSegmentId" },
+          "approved_text": { "type": "string", "minLength": 1 },
+          "audio_path": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/relativePath" },
+          "audio_duration_s": { "type": "number", "minimum": 0 },
+          "speech_start_s": { "type": "number", "minimum": 0 },
+          "speech_end_s": { "type": "number", "minimum": 0 },
+          "tail_silence_s": { "type": "number", "minimum": 0, "description": "成片里真正保留的句尾静音（已裁剪）" },
+          "tail_silence_raw_s": { "type": "number", "minimum": 0, "description": "原始 TTS 音频的句尾空白，保留作为证据" },
+          "timeline_start_s": { "type": "number", "minimum": 0, "description": "裁掉句尾静音后在成片时间轴上的起点" },
+          "start_s": { "type": "number", "minimum": 0 },
+          "end_s": { "type": "number", "minimum": 0 },
+          "speech_chars": { "type": "number", "minimum": 0, "description": "该场景要发音的字数（不含标点）" },
+          "speech_rate_chars_per_s": { "type": "number", "exclusiveMinimum": 0, "description": "实测语速＝有效字数 ÷ 真实说话时长" },
+          "alignment_source": { "enum": ["forced_alignment", "estimated_by_text_length"] },
+          "covered": { "type": "boolean", "description": "该场景是否被音频完整覆盖（无漏句、无截断）" },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["text", "start_s", "end_s"],
+              "additionalProperties": false,
+              "properties": {
+                "text": { "type": "string", "minLength": 1 },
+                "start_s": { "type": "number", "minimum": 0 },
+                "end_s": { "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "total_duration_s": { "type": "number", "exclusiveMinimum": 0 },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "all_lines_covered": { "type": "boolean" },
+        "no_duplicate_or_missing_lines": { "type": "boolean" },
+        "max_tail_silence_s": { "type": "number", "minimum": 0 },
+        "monotonic": { "type": "boolean" },
+        "screen_reading_time_ok": { "type": "boolean" },
+        "min_speech_rate_chars_per_s": { "type": "number", "exclusiveMinimum": 0 },
+        "max_speech_rate_chars_per_s": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "blocked_reasons": { "type": "array", "items": { "type": "string" } }
+  }
+}

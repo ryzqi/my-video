@@ -1,0 +1,77 @@
+# 版本控制只收代码、契约、配置、模板、测试、技能与字体。
+# 依赖、模型、现场、交付物都在项目内自建，按需重建，不进版本库。
+
+# 依赖与虚拟环境（都装本地）
+node_modules/
+.venv/
+.venv-*/
+
+# 可重建缓存：模型、wheel、文本归一 FST、项目内 HOME、Remotion bundle
+.cache/
+runs/_cache/
+
+# 生成物与测试缓存
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+__pycache__/
+*.py[cod]
+*.tsbuildinfo
+*.log
+.coverage
+.coverage.*
+htmlcov/
+coverage/
+/dist/
+/build/
+.playwright/
+.playwright-cli/
+playwright-report/
+test-results/
+
+# 运行现场：按 run 生成，交付成功后由 cleanup 删除
+workspaces/
+scan/
+input/
+runs/*
+!runs/README.md
+.scratch/
+
+# 交付物：按 UTC 日期生成，单独保管
+output/*
+!output/README.md
+
+# 第三方源码：按 third_party/README.md 的固定提交重新克隆
+third_party/*
+!third_party/README.md
+
+# 技能仓库的浅克隆缓存（技能本体在 .pi/skills/，按 .pi/skills-lock.json 固定提交）
+.pi/git/
+
+# 本地工具状态
+.obsidian/
+rtk/
+.pi/sessions/
+.pi/logs/
+.pi/cache/
+
+# 本地环境与凭据；只保留不含密钥的配置示例
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 编辑器与系统杂项
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

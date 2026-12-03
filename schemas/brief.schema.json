@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/brief.schema.json",
+  "title": "brief.json — 为什么选这个选题",
+  "type": "object",
+  "required": ["schema_version", "content_id", "generated_at", "producer", "score", "scenario_tag", "audience", "angle", "veto_checks", "rejected"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/schemaVersion" },
+    "content_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/contentId" },
+    "generated_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+    "producer": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/producer" },
+    "score": {
+      "type": "object",
+      "description": "内部 100 分制经营规则，不是平台算法",
+      "required": ["scenario_need", "new_information", "scope_clarity", "material_sufficiency", "brand_fit", "total"],
+      "additionalProperties": false,
+      "properties": {
+        "scenario_need": { "type": "integer", "minimum": 0, "maximum": 30 },
+        "new_information": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "scope_clarity": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "material_sufficiency": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "brand_fit": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "total": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "scenario_tag": {
+      "enum": ["阅读资料", "制作汇报", "整理笔记", "处理表格", "会议邮件", "求职表达", "赚钱增收", "亲子育儿", "健康生活", "其他"],
+      "description": "每条内容只服务一个主要场景"
+    },
+    "audience": { "type": "string", "minLength": 1 },
+    "angle": { "type": "string", "minLength": 1, "description": "推荐角度：为什么这类人应该把它放进备选" },
+    "template": { "enum": ["single_tool", "update", "comparison"] },
+    "veto_checks": {
+      "type": "object",
+      "description": "一票否决清单逐项判定；命中任一即不得发布",
+      "required": [
+        "core_feature_has_official_support",
+        "no_fabricated_experience_needed",
+        "scope_statement_available",
+        "ai_label_and_asset_plan_available",
+        "no_absolute_wording_in_plan",
+        "sufficient_legal_material",
+        "concrete_use_case_stateable"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "core_feature_has_official_support": { "type": "boolean" },
+        "no_fabricated_experience_needed": { "type": "boolean" },
+        "scope_statement_available": { "type": "boolean" },
+        "ai_label_and_asset_plan_available": { "type": "boolean" },
+        "no_absolute_wording_in_plan": { "type": "boolean" },
+        "sufficient_legal_material": { "type": "boolean" },
+        "concrete_use_case_stateable": { "type": "boolean" }
+      }
+    },
+    "rejected": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["candidate", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "candidate": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "empty_run_ok": { "type": "boolean", "description": "当天没有 60 分以上候选可以空跑，不必凑内容" },
+    "blocked_reasons": { "type": "array", "items": { "type": "string" } }
+  }
+}

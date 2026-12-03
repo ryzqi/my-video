@@ -1,0 +1,130 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/screen_fetch.schema.json",
+  "title": "筛选取证实际获取记录",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scan_id",
+    "retrieved_at",
+    "results"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "scan_id": {
+      "type": "string",
+      "pattern": "^scan-[0-9]{4}-[0-9]{2}-[0-9]{2}t[0-9]{6}z$"
+    },
+    "retrieved_at": {
+      "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime"
+    },
+    "results": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "page_id",
+          "subject_id",
+          "url",
+          "status"
+        ],
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "subject_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https?://"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "failed"
+            ]
+          },
+          "final_url": {
+            "type": "string",
+            "pattern": "^https?://"
+          },
+          "http_status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "path": {
+            "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/relativePath"
+          },
+          "sha256": {
+            "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256"
+          },
+          "retrieved_at": {
+            "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime"
+          },
+          "excerpt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "official_hints": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^https?://"
+            }
+          },
+          "error": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "ok"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "final_url",
+                "http_status",
+                "title",
+                "path",
+                "sha256",
+                "retrieved_at",
+                "excerpt",
+                "official_hints"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "failed"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "error"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

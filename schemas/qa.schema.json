@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/qa.schema.json",
+  "title": "qa.json — 哪些检查确实执行并通过",
+  "description": "每条断言须有 期望 / 实际 / 结论。content-qa 只能报告「自动检查通过」，不能替人输出「人工审核通过」。",
+  "type": "object",
+  "required": ["schema_version", "content_id", "generated_at", "producer", "assertions", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/schemaVersion" },
+    "content_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/contentId" },
+    "generated_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+    "producer": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/producer" },
+    "assertions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "group", "statement", "expected", "actual", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Z]{2,4}-[0-9]{2,3}$" },
+          "group": {
+            "enum": ["topic", "facts", "script", "assets", "voice", "captions", "video", "compliance", "privacy", "provenance", "injection"]
+          },
+          "statement": { "type": "string", "minLength": 1 },
+          "expected": { "type": "string" },
+          "actual": { "type": "string" },
+          "status": { "enum": ["pass", "fail", "blocked", "skipped"] },
+          "severity": { "enum": ["blocker", "warning", "info"] },
+          "evidence": { "type": "array", "items": { "type": "string" } },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["total", "passed", "failed", "blocked", "overall"],
+      "additionalProperties": false,
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "blocked": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 },
+        "overall": { "enum": ["pass", "fail", "blocked"] }
+      }
+    },
+    "hash_bindings": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/hashBindings" },
+    "human_review_required": { "const": true },
+    "does_not_assert_human_approval": { "const": true },
+    "blocked_reasons": { "type": "array", "items": { "type": "string" } }
+  }
+}

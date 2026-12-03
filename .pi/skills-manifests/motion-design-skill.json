@@ -1,0 +1,196 @@
+{
+  "bundle": "motion-design-skill",
+  "commit": "d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb",
+  "files": [
+    {
+      "source_path": "LICENSE",
+      "local_path": "LICENSE",
+      "git_blob": "cf29711a87aa93532c1253aa71c8c9815938abe2",
+      "sha256": "9fc2e8685daa09e28d54b6afa8a38f168417c5735a3cd676c80c159785e93a80",
+      "bytes": 1068,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/SKILL.md",
+      "local_path": "skills/motion-design/SKILL.md",
+      "git_blob": "4246c64986636d6ed2ab8ed4a571eaa77b455502",
+      "sha256": "c639050706d07e62501db06c90c644d24d4815d5c05908b64771e1bf775778d7",
+      "bytes": 13478,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/director/choreography.md",
+      "local_path": "skills/motion-design/director/choreography.md",
+      "git_blob": "8b0322efe715247e4e120c561d2023308d2273a2",
+      "sha256": "c81257b56160b9b2f3d99f78d4b8172b425c22d9ca73be06d3ffaa7305a34deb",
+      "bytes": 3035,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/director/context-adaptation.md",
+      "local_path": "skills/motion-design/director/context-adaptation.md",
+      "git_blob": "97bc36ee57deb70b2c721caaad41b76191a066dd",
+      "sha256": "550e96a1c8c369513304ee74c0e89b63168bc7287b83e9ed5685bb65609986b3",
+      "bytes": 3066,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/director/core-philosophy.md",
+      "local_path": "skills/motion-design/director/core-philosophy.md",
+      "git_blob": "b48ea367dca840ec251b4cc36adbdc6df34c243f",
+      "sha256": "7aaa8a065d9940dad0198cf9cfe74979008495e6daf87f46f9022fff1b6a85e9",
+      "bytes": 1864,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/director/decision-framework.md",
+      "local_path": "skills/motion-design/director/decision-framework.md",
+      "git_blob": "040e1ed776993ea0071388425143e39bc7664d0b",
+      "sha256": "4b6758da6742475c928b4f8be8c662f4b5ed0964468ba7760df8f7635c779358",
+      "bytes": 2866,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/director/disney-principles.md",
+      "local_path": "skills/motion-design/director/disney-principles.md",
+      "git_blob": "4e573031d960aaf69aeea9aa42a2d00a1985afcc",
+      "sha256": "39024711890c2684a3434659a4d95a52ca8231facea74e87e79503054aaca671",
+      "bytes": 3197,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/director/emotion-mapping.md",
+      "local_path": "skills/motion-design/director/emotion-mapping.md",
+      "git_blob": "3a923b76b405231074881f5f27415a7ec8978fd6",
+      "sha256": "a279e55a3f52a9f5830d38dc54679c652d9a5c26f0dd360700c16e23766d468b",
+      "bytes": 2877,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/director/motion-personality.md",
+      "local_path": "skills/motion-design/director/motion-personality.md",
+      "git_blob": "63e319397123f15169af44e3da904d32fd8a34c9",
+      "sha256": "66a3623b6654869482c02157ca791034a614ca6dcb02a8112049e28d292ee18a",
+      "bytes": 2998,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/director/narrative-structure.md",
+      "local_path": "skills/motion-design/director/narrative-structure.md",
+      "git_blob": "c989603d1e8749220e66d7273f349bb69db72b82",
+      "sha256": "d49db19db40425dec027c3012d553b50fd74ed79e27ace9dec1226796469061b",
+      "bytes": 2407,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/patterns/ambient-continuous.md",
+      "local_path": "skills/motion-design/patterns/ambient-continuous.md",
+      "git_blob": "17d6533571b39a1e8a171b6366623bf8df6c1e1b",
+      "sha256": "f9cfa00d3325dceadcb9ffd77dcb5dcbc51d34121f3b1f162979939006056773",
+      "bytes": 2823,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/patterns/entrance-exit.md",
+      "local_path": "skills/motion-design/patterns/entrance-exit.md",
+      "git_blob": "4f3dc318565fce5ae410da5c95448bc786d1407f",
+      "sha256": "70b3fc3a8d58ebe58e293e643b78fd13750d9c8ef1c8fc5fe85e52f7378cbd91",
+      "bytes": 2822,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/patterns/multi-element.md",
+      "local_path": "skills/motion-design/patterns/multi-element.md",
+      "git_blob": "68aab1c0ccfd08a535a59bc01b3d39ad4823dc72",
+      "sha256": "46c8da91843c593deb763a4a7fa32849bdaeb7a7ecd4d559e3b21bcc976f2c46",
+      "bytes": 2362,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/patterns/state-feedback.md",
+      "local_path": "skills/motion-design/patterns/state-feedback.md",
+      "git_blob": "8efb7209986ee450a11df829c413a943ff156de7",
+      "sha256": "dac86388c2d8fcdfc2f194b4f8877caedcdc010df9ce29d27dfc99d08cf8c60e",
+      "bytes": 3062,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/reference/export-and-render.md",
+      "local_path": "skills/motion-design/reference/export-and-render.md",
+      "git_blob": "4d1979f658c162ce12f56ac3696b9437c72a60e7",
+      "sha256": "355468ea4aef4679b18d98c379db5806c07036165e0f63eae978607e89c4ab1b",
+      "bytes": 4911,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/reference/property-selection.md",
+      "local_path": "skills/motion-design/reference/property-selection.md",
+      "git_blob": "21e8594a4eb360093b22aa3ed3146dbb513618ce",
+      "sha256": "053d830795fc824fed27618fbd18084207af6aeed55b73c0a6e1d5665de894ae",
+      "bytes": 2922,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/reference/quality-checklist.md",
+      "local_path": "skills/motion-design/reference/quality-checklist.md",
+      "git_blob": "a3d7033f744256e3b6d45468b64a3f19b48ebb6e",
+      "sha256": "c11bf193b700d9c9ebc5d871f1d5f193bccc441c4eccc0509b53a40d6e8dc558",
+      "bytes": 2080,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/reference/timing-easing-tables.md",
+      "local_path": "skills/motion-design/reference/timing-easing-tables.md",
+      "git_blob": "810de35c9923d8f43ffc37aeef70faebb7e5bbfc",
+      "sha256": "e478f3b99c4cac3f96eca008e20f8808d4cfae165f5799f260092baf9b6ebcff",
+      "bytes": 2900,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    },
+    {
+      "source_path": "skills/motion-design/reference/troubleshooting.md",
+      "local_path": "skills/motion-design/reference/troubleshooting.md",
+      "git_blob": "dbae0ebed28c920893393d9210661c1c4e27bf64",
+      "sha256": "69e5aaeee108231d51187143ae3fce4db7a42936f10682908ca9462a008a047a",
+      "bytes": 2709,
+      "mode": "100644",
+      "change": "added",
+      "normalization": "none"
+    }
+  ]
+}

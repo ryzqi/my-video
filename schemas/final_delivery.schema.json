@@ -1,0 +1,108 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/final_delivery.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "content_id",
+    "run_id",
+    "subject_id",
+    "generated_at",
+    "status",
+    "verification",
+    "artifacts",
+    "qa_hash",
+    "sources_hash",
+    "cleanup"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "verification": {
+            "const": "production"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "qa_hash": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "2.0.0"
+    },
+    "content_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^\\d{8}T\\d{6}Z-[0-9a-f]{6}$"
+    },
+    "subject_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 200
+    },
+    "generated_at": {
+      "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime"
+    },
+    "status": {
+      "const": "passed"
+    },
+    "artifacts": {
+      "type": "object",
+      "minProperties": 3,
+      "maxProperties": 3,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    },
+    "verification": {
+      "const": "production"
+    },
+    "qa_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "sources_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "cleanup": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "kind"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "workspace",
+              "run",
+              "scan",
+              "input",
+              "scratch",
+              "cache"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

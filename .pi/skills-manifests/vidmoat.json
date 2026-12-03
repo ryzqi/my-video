@@ -1,0 +1,154 @@
+{
+  "repository": "https://github.com/vidmoat/skills",
+  "commit": "ec2c2a944a2d4524d4b3affc6af315511946d6b5",
+  "installed_at": "2026-12-02T08:01:12.142Z",
+  "files": [
+    {
+      "source_path": "LICENSE",
+      "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "local_path": ".pi/skills/vidmoat/LICENSE"
+    },
+    {
+      "source_path": "LICENSE-CONTENT",
+      "git_blob": "06c608dcf4552094bc86dc48aaa90addb2886049",
+      "sha256": "fd3a263fe19ed8faa9068b43abaebafc02c77897b0c6fc09abc04bb592e5f16e",
+      "bytes": 18651,
+      "local_path": ".pi/skills/vidmoat/LICENSE-CONTENT"
+    },
+    {
+      "source_path": "skills/core/audio-ducking/evals/evals.json",
+      "git_blob": "f9b77116d363dee77f80efc30eec77d3d61dd7ff",
+      "sha256": "e67d47979f75105095ddf8b59d34811a2eac4d4d2d9b84d46c8a4533e2cdebf3",
+      "bytes": 4908,
+      "local_path": ".pi/skills/vidmoat/skills/core/audio-ducking/evals/evals.json"
+    },
+    {
+      "source_path": "skills/core/audio-ducking/evals/files/narration-segments.json",
+      "git_blob": "81c0437ed87ff40948d102b5d60048f171403598",
+      "sha256": "a79e548177602ad19f0297a6248fdec8b2f2c4d319eed0aba6ac009249cbce22",
+      "bytes": 328,
+      "local_path": ".pi/skills/vidmoat/skills/core/audio-ducking/evals/files/narration-segments.json"
+    },
+    {
+      "source_path": "skills/core/audio-ducking/references/ffmpeg-recipes.md",
+      "git_blob": "47724dde6fba0c33415e40a96619b588ff7588e7",
+      "sha256": "823922d336d132e8fd328cb9b2929ab3b4c7cdc1313ad9fe457f6188825fc85f",
+      "bytes": 3739,
+      "local_path": ".pi/skills/vidmoat/skills/core/audio-ducking/references/ffmpeg-recipes.md"
+    },
+    {
+      "source_path": "skills/core/audio-ducking/SKILL.md",
+      "git_blob": "ab59b572b316a86e0948959b08f5873a7ab46215",
+      "sha256": "dab59c8d679d5144f3901083e950922e2b8b44b241a1dbdb150273c413965bca",
+      "bytes": 6246,
+      "local_path": ".pi/skills/vidmoat/skills/core/audio-ducking/SKILL.md"
+    },
+    {
+      "source_path": "skills/core/caption-styling/evals/evals.json",
+      "git_blob": "51e3f91aae54920b24574fc76a23b192d57dad04",
+      "sha256": "a7ed6479b033eb01eddc1eba6b14c5f4a71bd3769f0e5b48785cd455f731dd6f",
+      "bytes": 5325,
+      "local_path": ".pi/skills/vidmoat/skills/core/caption-styling/evals/evals.json"
+    },
+    {
+      "source_path": "skills/core/caption-styling/references/ffmpeg-burn-in.md",
+      "git_blob": "91e4a275cde3192cd8843d12f08d9112d6da7de6",
+      "sha256": "d1e0dc85b93b854d1ecbd38d829b4c159ba54e0d90637e1229a758464c958032",
+      "bytes": 4334,
+      "local_path": ".pi/skills/vidmoat/skills/core/caption-styling/references/ffmpeg-burn-in.md"
+    },
+    {
+      "source_path": "skills/core/caption-styling/references/platform-safe-zones.md",
+      "git_blob": "54450b46e64e9c76fb62ebf2cad0b2eb7a5dcaea",
+      "sha256": "1e1b0aa8057a127d7994b63482bf9295383d9a4a22f2ad51841da78544f984fd",
+      "bytes": 1963,
+      "local_path": ".pi/skills/vidmoat/skills/core/caption-styling/references/platform-safe-zones.md"
+    },
+    {
+      "source_path": "skills/core/caption-styling/SKILL.md",
+      "git_blob": "762c2c5b5107ba00f66c8d746e42cbe61acee386",
+      "sha256": "484a0f7504e9f6b164dc155a3e9f55cead9778401f1f4225e707688e1915229b",
+      "bytes": 8386,
+      "local_path": ".pi/skills/vidmoat/skills/core/caption-styling/SKILL.md"
+    },
+    {
+      "source_path": "skills/vidmoat/music-bed/SKILL.md",
+      "git_blob": "6e408be02086bdc71fbdf1c443f7b09a9d30af62",
+      "sha256": "e30c6110fe4336a2ba694c2c77b2a7942653d36ebae0412f1e3c20569b26ed13",
+      "bytes": 4409,
+      "local_path": ".pi/skills/vidmoat/skills/vidmoat/music-bed/SKILL.md"
+    },
+    {
+      "source_path": "skills/vidmoat/pacing/SKILL.md",
+      "git_blob": "1f0b3f27526ee6b31ad36699e816e81a4f8393cd",
+      "sha256": "8330d8392671152dfa9cd3d3dc02bb199543c1eb7853e4ca269e89cd1523a8a4",
+      "bytes": 2925,
+      "local_path": ".pi/skills/vidmoat/skills/vidmoat/pacing/SKILL.md"
+    },
+    {
+      "source_path": "skills/vidmoat/production-motion/references/moves.md",
+      "git_blob": "d579b1cabe23319374420aee4e87481cadb6d2f1",
+      "sha256": "36d1ff86835ad766ec7c8fb56f28a2024512bb39ef7c947b2ff19d62ba30f8e5",
+      "bytes": 2351,
+      "local_path": ".pi/skills/vidmoat/skills/vidmoat/production-motion/references/moves.md"
+    },
+    {
+      "source_path": "skills/vidmoat/production-motion/SKILL.md",
+      "git_blob": "d828d8efa1aab0ef3eaab18be2bd4e30d080979b",
+      "sha256": "d12442a7590f83569d09057bac0818c403362d706f952c46090358097f50e28c",
+      "bytes": 1929,
+      "local_path": ".pi/skills/vidmoat/skills/vidmoat/production-motion/SKILL.md"
+    },
+    {
+      "source_path": "skills/vidmoat/reframing/references/vertical-9x16.md",
+      "git_blob": "01cd12dbb7a89eb049aa8d28858c97fa74b977da",
+      "sha256": "14d637f731d625f1bd5cd3c7476fc24f21a2fb73e1cb93a7a1ba7d26bbaf9b89",
+      "bytes": 1632,
+      "local_path": ".pi/skills/vidmoat/skills/vidmoat/reframing/references/vertical-9x16.md"
+    },
+    {
+      "source_path": "skills/vidmoat/reframing/SKILL.md",
+      "git_blob": "f5ecb6d4be20973c63cd913a5a09ad095ab8b042",
+      "sha256": "3fd825200d8dcb5de8daf8589cd3ec1449f7ba432e0f89bd0fe721ae58ee0152",
+      "bytes": 2024,
+      "local_path": ".pi/skills/vidmoat/skills/vidmoat/reframing/SKILL.md"
+    },
+    {
+      "source_path": "skills/vidmoat/retention-editor/SKILL.md",
+      "git_blob": "fa63926644614fa03040eb10532fcd8658f14d12",
+      "sha256": "271266f5b6afa805a930d0e7ed3c8ea5f150275a45fb97f92ed456d7f127ec58",
+      "bytes": 3528,
+      "local_path": ".pi/skills/vidmoat/skills/vidmoat/retention-editor/SKILL.md"
+    },
+    {
+      "source_path": "skills/vidmoat/screen-tutorial/SKILL.md",
+      "git_blob": "144a1b85e646a3c5989fd32bf30b3cfceeb83211",
+      "sha256": "6ff1cfe177a433bcccbff432d7916c160bc88d02ee21d533bc0fd45439918343",
+      "bytes": 1864,
+      "local_path": ".pi/skills/vidmoat/skills/vidmoat/screen-tutorial/SKILL.md"
+    },
+    {
+      "source_path": "skills/vidmoat/shortform-strategist/SKILL.md",
+      "git_blob": "0a44572c3065672864e97987e6a89cc5abdfe736",
+      "sha256": "9d0f6da3ad59e30ee2176c62e3343a970ad83170cb823064217d3a26a12b8877",
+      "bytes": 3769,
+      "local_path": ".pi/skills/vidmoat/skills/vidmoat/shortform-strategist/SKILL.md"
+    },
+    {
+      "source_path": "skills/vidmoat/sound-designer/SKILL.md",
+      "git_blob": "3d7faadfdbe2230c757970dce6419349bd6e19d7",
+      "sha256": "6832b110ea532c4d0aed126cb17d72166fe2069bec874b650aff18c7d9193696",
+      "bytes": 4761,
+      "local_path": ".pi/skills/vidmoat/skills/vidmoat/sound-designer/SKILL.md"
+    },
+    {
+      "source_path": "skills/vidmoat/titles/SKILL.md",
+      "git_blob": "ba8945666a746433c45211edff683fdf286b0846",
+      "sha256": "2fd4c280f2112ac3a4c0acc8dfb483de6415ec4a00d3dfab9d65212c6c8ae1d0",
+      "bytes": 3936,
+      "local_path": ".pi/skills/vidmoat/skills/vidmoat/titles/SKILL.md"
+    }
+  ]
+}

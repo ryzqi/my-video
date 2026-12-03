@@ -1,0 +1,20 @@
+import {writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const root=resolve(import.meta.dirname,'../..');
+const str={type:'string',minLength:1},num={type:'number'},pos={type:'number',exclusiveMinimum:0},uint={type:'integer',minimum:0},bool={type:'boolean'},hash={type:'string',pattern:'^[a-f0-9]{64}$'},date={type:'string',pattern:'^\\d{4}-\\d{2}-\\d{2}T'},path={type:'string',pattern:'^(?!/|.*\\.\\.|.*:|.*\\\\).+'};
+const arr=(items,minItems=0,maxItems=100)=>({type:'array',items,minItems,maxItems});
+const obj=(properties,required=Object.keys(properties))=>({type:'object',additionalProperties:false,required,properties});
+const eq=value=>({const:value});
+const base={schema_version:eq('2.0.0'),content_id:str};
+const focus=obj({x:{type:'number',minimum:0,maximum:1},y:{type:'number',minimum:0,maximum:1},width:{type:'number',exclusiveMinimum:0,maximum:1},height:{type:'number',exclusiveMinimum:0,maximum:1}});
+const clipFields={clip_id:str,in_s:{type:'number',minimum:0},out_s:pos,focus};
+const recording=obj({clip_id:str,source_url:str,retrieved_at:date,path,sha256:hash,screenshot_path:path,screenshot_sha256:hash,source_fps:pos,duration_s:pos,width:pos,height:pos,plan_hash:hash});
+const schemas={
+ production_config:obj({schema_version:eq('2.0.0'),media:obj({ffmpeg:str,ffprobe:str,timeout_seconds:{type:'integer',minimum:10,maximum:1800}}),narrative:obj({max_features:eq(3),max_sentence_chars:eq(18),max_pricing_lines:eq(1),hook_max_seconds:eq(3),max_caption_chars:eq(12)}),layout:obj({top:eq(250),bottom:eq(430),right:eq(168),left:eq(64),caption_height:eq(120)}),audio:obj({sample_rate:eq(48000),target_lufs:eq(-16),true_peak_dbtp:eq(-1.5),tolerance_lu:{type:'number',minimum:0,maximum:1},bgm_gain_db:{type:'number',minimum:-36,maximum:-12},ducking_ratio:{type:'number',minimum:2,maximum:20},sfx_gain_db:{type:'number',minimum:-36,maximum:-18},max_scene_gap_s:{type:'number',minimum:.1,maximum:.35}})}),
+ recording_plan:obj({...base,reviewed_by:str,reviewed_at:date,mode:{enum:['interactive','documented']},limitations:arr(str),clips:arr(obj({clip_id:{type:'string',pattern:'^[a-z0-9-]+$'},url:str,viewport:obj({width:{type:'integer',minimum:400,maximum:1920},height:{type:'integer',minimum:600,maximum:1920}}),focus_selector:str,actions:arr({oneOf:[obj({type:{enum:['hover','click']},selector:str,hold_ms:{type:'integer',minimum:100,maximum:3000}}),obj({type:eq('scroll'),pixels:{type:'integer',minimum:-1600,maximum:1600},hold_ms:{type:'integer',minimum:100,maximum:3000}}),obj({type:eq('wait'),hold_ms:{type:'integer',minimum:100,maximum:1000}})]},1,12),max_seconds:{type:'number',minimum:1,maximum:20}}),0,5)}),
+ recordings:obj({...base,plan_hash:hash,mode:{enum:['interactive','documented']},limitations:arr(str),clips:arr(recording,0,5)}),
+ timeline:obj({...base,fps:eq(30),duration_s:pos,input_hashes:{type:'object',additionalProperties:hash},scenes:arr(obj({scene_id:str,from_frame:uint,duration_frames:{type:'integer',minimum:1},audio_path:path,audio_sha256:hash,speech_end_s:pos,clip:{anyOf:[{type:'null'},obj({...clipFields,path,sha256:hash,source_fps:pos})]},sfx:bool}),1,40)}),
+ audio_mix:obj({...base,timeline_hash:hash,config_hash:hash,path,sha256:hash,duration_s:pos,integrated_lufs:num,true_peak_dbtp:num,bgm:obj({kind:eq('original-procedural'),path,sha256:hash,license:eq('CC0-1.0')}),sfx_path:path,sfx_sha256:hash,processing:arr(str,1)}),
+ editorial_review:obj({...base,reviewed_at:date,reviewer:str,script_hash:hash,facts_hash:hash,voice_profile_hash:hash,core_claim_ids:arr(str,1,3),humanizer_applied:bool,checks:obj({conversational:bool,claims_preserved:bool,no_fabricated_experience:bool,pricing_reconciled:bool}),pricing_comparison:arr(obj({source_url:str,quoted_price:str,billing_basis:str,resolution:str}),1,10),issues:arr(str)}),
+};
+for(const [name,schema] of Object.entries(schemas))await writeFile(resolve(root,'schemas',name+'.schema.json'),JSON.stringify({$schema:'http://json-schema.org/draft-07/schema#',$id:`https://gmmm.local/schemas/${name}.schema.json`,...schema},null,2)+'\n');

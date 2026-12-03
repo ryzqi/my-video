@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/audio_mix.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "content_id",
+    "timeline_hash",
+    "config_hash",
+    "path",
+    "sha256",
+    "duration_s",
+    "integrated_lufs",
+    "true_peak_dbtp",
+    "bgm",
+    "sfx_path",
+    "sfx_sha256",
+    "processing"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "2.0.0"
+    },
+    "content_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timeline_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "config_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^(?!/|.*\\.\\.|.*:|.*\\\\).+"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "duration_s": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "integrated_lufs": {
+      "type": "number"
+    },
+    "true_peak_dbtp": {
+      "type": "number"
+    },
+    "bgm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "path",
+        "sha256",
+        "license"
+      ],
+      "properties": {
+        "kind": {
+          "const": "original-procedural"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^(?!/|.*\\.\\.|.*:|.*\\\\).+"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "license": {
+          "const": "CC0-1.0"
+        }
+      }
+    },
+    "sfx_path": {
+      "type": "string",
+      "pattern": "^(?!/|.*\\.\\.|.*:|.*\\\\).+"
+    },
+    "sfx_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "processing": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "maxItems": 100
+    }
+  }
+}

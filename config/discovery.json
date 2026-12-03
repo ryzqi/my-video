@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.1.0",
+  "selection_mode": "public_compare",
+  "require_mainland_china": false,
+  "allow_paid_ai_core": true,
+  "allow_documented_verification": true,
+  "allow_paid_prerequisite": true,
+  "allow_developer_tool": false
+}

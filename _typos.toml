@@ -1,0 +1,22 @@
+# 拼写检查（typos-cli）配置。
+#
+# `trak` 不是拼写错误：它是 ISO BMFF（MP4）里的 box 名（moov / trak / mdia / hdlr），
+# 源码注释与代码里必须保持这个名字，改了就解析不出音视频轨。
+[default.extend-words]
+trak = "trak"
+moov = "moov"
+mdia = "mdia"
+hdlr = "hdlr"
+mvhd = "mvhd"
+ftyp = "ftyp"
+funasr = "funasr"
+kokoro = "kokoro"
+modelscope = "modelscope"
+zread = "zread"
+# 被介绍的产品名不是拼写错误：Canva / Anthropic 等品牌名在候选清单与事实卡里必须原样保留。
+canva = "canva"
+anthropic = "anthropic"
+gemini = "gemini"
+cosyvoice = "cosyvoice"
+Canva = "Canva"
+Gemini = "Gemini"

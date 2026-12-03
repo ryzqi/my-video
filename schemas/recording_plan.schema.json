@@ -1,0 +1,183 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/recording_plan.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "content_id",
+    "reviewed_by",
+    "reviewed_at",
+    "mode",
+    "limitations",
+    "clips"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "2.0.0"
+    },
+    "content_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewed_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewed_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+    },
+    "mode": {
+      "enum": [
+        "interactive",
+        "documented"
+      ]
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0,
+      "maxItems": 100
+    },
+    "clips": {
+      "type": "array",
+      "description": "record 在创建录像前检查全部片段的初始页面；所有 focus_selector 和动作 selector 须在各自初始页面唯一可见。动作执行前仍会复核变化后的页面。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "clip_id",
+          "url",
+          "viewport",
+          "focus_selector",
+          "actions",
+          "max_seconds"
+        ],
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "viewport": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "width",
+              "height"
+            ],
+            "properties": {
+              "width": {
+                "type": "integer",
+                "minimum": 400,
+                "maximum": 1920
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 600,
+                "maximum": 1920
+              }
+            }
+          },
+          "focus_selector": {
+            "type": "string",
+            "description": "真实页面中唯一可见的区域；滚动聚焦后须完整位于 viewport 内，宽高均至少 100px。",
+            "minLength": 1
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "selector",
+                    "hold_ms"
+                  ],
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "hover",
+                        "click"
+                      ]
+                    },
+                    "selector": {
+                      "type": "string",
+                      "description": "预检初始页面和动作执行时均须唯一可见；不使用随页面会话变化的完整动态 ID。",
+                      "minLength": 1
+                    },
+                    "hold_ms": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 3000
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "pixels",
+                    "hold_ms"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "scroll"
+                    },
+                    "pixels": {
+                      "type": "integer",
+                      "minimum": -1600,
+                      "maximum": 1600
+                    },
+                    "hold_ms": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 3000
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "hold_ms"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "wait"
+                    },
+                    "hold_ms": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 1000
+                    }
+                  }
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "max_seconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          }
+        }
+      },
+      "minItems": 0,
+      "maxItems": 5
+    }
+  }
+}

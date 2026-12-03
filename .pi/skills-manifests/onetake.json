@@ -1,0 +1,146 @@
+{
+  "bundle": "onetake",
+  "repository": "https://github.com/feitangyuan/onetake",
+  "commit": "4ea42583a9537acf5d2df10c0139456a6fe8a1e9",
+  "commit_date": "2026-12-02T09:10:20Z",
+  "upstream_tree": "9185410448840e5808e06b09c4b0fef5fd5ff079",
+  "installed_at": "2026-12-03T12:30:57.527Z",
+  "source_profile": "Eleven immutable upstream documents beneath a project-local Pi entry; no scripts, libraries, templates, fonts or media installed.",
+  "license": {
+    "identifier": "PolyForm Noncommercial 1.0.0",
+    "local_path": ".pi/skills/onetake/upstream/LICENSE",
+    "required_notice": "Required Notice: Copyright (c) 2026 Patrick. onetake is free for noncommercial use only."
+  },
+  "files": [
+    {
+      "source_path": "LICENSE",
+      "git_blob": "51071c357084b2f8c5b427baffcc3ea0d2ad72ad",
+      "sha256": "1f7a4f2449fb543769568a4f0e6e2c622bf28e841fde09a4b6819dcaa4567412",
+      "bytes": 4653,
+      "mode": "100644",
+      "normalization": "none",
+      "local_path": ".pi/skills/onetake/upstream/LICENSE",
+      "change": "added"
+    },
+    {
+      "source_path": "README.md",
+      "git_blob": "b558d3801788bc06333a00d14e21bff10b24206b",
+      "sha256": "a9467eac93ffff2545526395569558a647942234192af740b46028d15adb6f6f",
+      "bytes": 19704,
+      "mode": "100644",
+      "normalization": "none",
+      "local_path": ".pi/skills/onetake/upstream/README.md",
+      "change": "added"
+    },
+    {
+      "source_path": "SKILL.md",
+      "git_blob": "a4b586a22196cc5740fe3cc8bb6e31b7e46454bb",
+      "sha256": "dce33eb24147aef2f74453dde034f6d76e1123f7f8aec27b52bb2df40a3645f2",
+      "bytes": 34095,
+      "mode": "100644",
+      "normalization": "none",
+      "local_path": ".pi/skills/onetake/upstream/SKILL.md",
+      "change": "added"
+    },
+    {
+      "source_path": "references/3d.md",
+      "git_blob": "abf565f84c9ce9026c18d6d0d74ae6087fc5a3bf",
+      "sha256": "0154b57a6c70f94b706ca7791b3cafd6c4682394ee97c7bba41d244ac811f64e",
+      "bytes": 13771,
+      "mode": "100644",
+      "normalization": "none",
+      "local_path": ".pi/skills/onetake/upstream/references/3d.md",
+      "change": "added"
+    },
+    {
+      "source_path": "references/composition.md",
+      "git_blob": "4f12102d4c97aebe2cae7c98f3340ab00ad66b0a",
+      "sha256": "0821dedb9f7153f57e9eed5303945dc8ef1bfe16923f8c38f77e5ddac5362dc3",
+      "bytes": 17741,
+      "mode": "100644",
+      "normalization": "none",
+      "local_path": ".pi/skills/onetake/upstream/references/composition.md",
+      "change": "added"
+    },
+    {
+      "source_path": "references/motion-library.md",
+      "git_blob": "f19d81e4ddbc8dc9a4429a233d25c9f739243f79",
+      "sha256": "67fbc0c905743c52f6a94a5afc84cea04be4359d404f399c22571609e87e7f59",
+      "bytes": 12443,
+      "mode": "100644",
+      "normalization": "none",
+      "local_path": ".pi/skills/onetake/upstream/references/motion-library.md",
+      "change": "added"
+    },
+    {
+      "source_path": "references/product-demo.md",
+      "git_blob": "7e8e3fb0b5dd8ae549b9298e5c6671555860b565",
+      "sha256": "6370342b500a13c46f577163040158a9d88de3de07e4d7b45edeefe2aab89c39",
+      "bytes": 22662,
+      "mode": "100644",
+      "normalization": "none",
+      "local_path": ".pi/skills/onetake/upstream/references/product-demo.md",
+      "change": "added"
+    },
+    {
+      "source_path": "references/reference-deconstruction.md",
+      "git_blob": "80ec403f2e76839bc3c4b9dffa76e470a928fc9e",
+      "sha256": "3d17ee1df12a309a045c1290084fffce9909ecf7f7c49492259ae6a9a17769c2",
+      "bytes": 5715,
+      "mode": "100644",
+      "normalization": "none",
+      "local_path": ".pi/skills/onetake/upstream/references/reference-deconstruction.md",
+      "change": "added"
+    },
+    {
+      "source_path": "references/rhythm.md",
+      "git_blob": "bfce1a6d1461c2e872faea67935ec0acff6066a9",
+      "sha256": "4850ddea9dc6f1865e81ae57d63fccf18456489e4093ff920909ebe6331f7004",
+      "bytes": 13353,
+      "mode": "100644",
+      "normalization": "none",
+      "local_path": ".pi/skills/onetake/upstream/references/rhythm.md",
+      "change": "added"
+    },
+    {
+      "source_path": "references/sound.md",
+      "git_blob": "2825d96dba9202893aacd925564e176ee0cb1a2a",
+      "sha256": "fd07427197e54b20e2562db224073f7b2962ae2d14f1292b492207af3e3b67a1",
+      "bytes": 14292,
+      "mode": "100644",
+      "normalization": "none",
+      "local_path": ".pi/skills/onetake/upstream/references/sound.md",
+      "change": "added"
+    },
+    {
+      "source_path": "references/ui-reel.md",
+      "git_blob": "19fa0a4a57720d0a23c6501c7b0f8c17b59923f5",
+      "sha256": "ad82c6b2552398c8f416116735e8485233826c80168df6e03d7c06a8b4ef4dcb",
+      "bytes": 14035,
+      "mode": "100644",
+      "normalization": "none",
+      "local_path": ".pi/skills/onetake/upstream/references/ui-reel.md",
+      "change": "added"
+    }
+  ],
+  "adapter_files": [
+    {
+      "local_path": ".pi/skills/onetake/SKILL.md",
+      "sha256": "59271f362fc9703cd11d2292e01c9f5aebbdd9f78a24408bf5225bd5ee5ec25a",
+      "bytes": 5783,
+      "origin": "project-local Pi adapter; not upstream original"
+    },
+    {
+      "local_path": ".pi/skills/onetake/INSTALLATION.md",
+      "sha256": "0b7e75c1c9a9a8b9157da79f19f178c403bd74e7a62903d63f6ec459ac4670cf",
+      "bytes": 2357,
+      "origin": "project-local Pi adapter; not upstream original"
+    },
+    {
+      "local_path": ".pi/skills/onetake/references/workflow-integration.md",
+      "sha256": "19be21259821398d18c3d041a7f5c893e8b8fa41dd186d2291305b8c0e520619",
+      "bytes": 3288,
+      "origin": "project-local Pi adapter; not upstream original"
+    }
+  ]
+}

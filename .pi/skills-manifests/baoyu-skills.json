@@ -1,0 +1,569 @@
+{
+  "bundle": "baoyu-skills",
+  "commit": "bf1ff076e25f8da4a339eb1c8cf03361fea5ea4c",
+  "files": [
+    {
+      "source_path": "skills/baoyu-diagram/SKILL.md",
+      "local_path": "skills/baoyu-diagram/SKILL.md",
+      "git_blob": "e0666db7c87242b681f5b4c1a9b42da0affd043c",
+      "sha256": "cad323126d00c70da03ea5ea2de13b3fa76d3b430788f6d8d2573a6b3ed03a06",
+      "bytes": 16177,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/references/architecture.md",
+      "local_path": "skills/baoyu-diagram/references/architecture.md",
+      "git_blob": "614ac26d0b91597232df7c2f2dc4bbe0edc3f9b7",
+      "sha256": "6973b9c10f08d58f69b81ebe77eaf0f160e7dfec6a241c3b4ec36de76c38b3ec",
+      "bytes": 3142,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/references/flowchart.md",
+      "local_path": "skills/baoyu-diagram/references/flowchart.md",
+      "git_blob": "30592d5efeb9d5bbbe517cfd57c2edf83d79c4d3",
+      "sha256": "8e50cfe15ed57299b7af2793b2876f0180fb38cf8bde409665e3b1b2dbcd8c07",
+      "bytes": 2353,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/references/sequence.md",
+      "local_path": "skills/baoyu-diagram/references/sequence.md",
+      "git_blob": "24dbfb15b0748a7c643bc08645c57b9b7bfeaad8",
+      "sha256": "e23f5cabcdc3dc9809936dd2255c10529be37a816279a1e86c0579fff4771f57",
+      "bytes": 4029,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/references/structural.md",
+      "local_path": "skills/baoyu-diagram/references/structural.md",
+      "git_blob": "65b77b652577fbbf33a27c7fcc98156c056522f4",
+      "sha256": "72e72005662d39ae9f5dfba58aabd4523e4500d50fa699383896f68f5769c43d",
+      "bytes": 3893,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/scripts/bun.lock",
+      "local_path": "skills/baoyu-diagram/scripts/bun.lock",
+      "git_blob": "6c4fe8da721741c38a17c0dcabf921e9149d9c64",
+      "sha256": "91291c442567c5e662395c89893cac9a868cd15d59c2ed146eaf3416f8144fc3",
+      "bytes": 8283,
+      "mode": "100644",
+      "change": "added"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/scripts/flatten-vars.ts",
+      "local_path": "skills/baoyu-diagram/scripts/flatten-vars.ts",
+      "git_blob": "6a9e3b449dd7455f32a2ebc218071c0d5e210075",
+      "sha256": "4593302a51f30380a6006d7526486ea5a9d9c85b564ef72cce1dbfb2826d6c37",
+      "bytes": 1348,
+      "mode": "100644",
+      "change": "added"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/scripts/main.ts",
+      "local_path": "skills/baoyu-diagram/scripts/main.ts",
+      "git_blob": "af9a9aab5ff21b94c8aba9e6d3b95b3401c7f531",
+      "sha256": "e443053c6c5ed19c0df8e222c9a8dd9c9aae1cde8956fe9c125778c33b3cd101",
+      "bytes": 5429,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/scripts/package.json",
+      "local_path": "skills/baoyu-diagram/scripts/package.json",
+      "git_blob": "2cabf6a899a1ebe88874d5a79fa0d19123b48941",
+      "sha256": "f548e1088719a5b3853d5833c0ce4f632ba9fe8765584c74f800459bf0eda039",
+      "bytes": 104,
+      "mode": "100644",
+      "change": "added"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/scripts/theme-switch.ts",
+      "local_path": "skills/baoyu-diagram/scripts/theme-switch.ts",
+      "git_blob": "0075edcc557b8b05d506a447c300d7128eff6007",
+      "sha256": "9e24f4d7f4e7ca7ac1aa4dcf9bf191185c8201750aec598699233b4c00901cdd",
+      "bytes": 7260,
+      "mode": "100644",
+      "change": "added"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/scripts/themes.test.ts",
+      "local_path": "skills/baoyu-diagram/scripts/themes.test.ts",
+      "git_blob": "4a67a8e4e988b283a45271398eaeac97b25adf7c",
+      "sha256": "19707cb4e8287dd96eff8f4d56a4a992b6afbafcbd3e49f8465bdb1929d43d04",
+      "bytes": 2928,
+      "mode": "100644",
+      "change": "added"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/scripts/themes.ts",
+      "local_path": "skills/baoyu-diagram/scripts/themes.ts",
+      "git_blob": "fe25d0d345cea365c44f8991ea1c2e1c583e7550",
+      "sha256": "d101df0fcdd808221e21abe0aa3b00876e18363c88293d67c58c41afc076b6b9",
+      "bytes": 4223,
+      "mode": "100644",
+      "change": "added"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/themes/dark.json",
+      "local_path": "skills/baoyu-diagram/themes/dark.json",
+      "git_blob": "8ef5bf4d76c8e4322c78aad635d01fd0929894ce",
+      "sha256": "debc831687d5c7e5a53bebb6d2508af4fb5af52fab33cf4a5623bae28fe35509",
+      "bytes": 958,
+      "mode": "100644",
+      "change": "added"
+    },
+    {
+      "source_path": "skills/baoyu-diagram/themes/light.json",
+      "local_path": "skills/baoyu-diagram/themes/light.json",
+      "git_blob": "3dc58f1aec4900d2f5639075f1737dafffa704ba",
+      "sha256": "48df0e8f7e9b260d53bd341f858db9331c71bbf917742b9284779d033e283b73",
+      "bytes": 978,
+      "mode": "100644",
+      "change": "added"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/SKILL.md",
+      "local_path": "skills/baoyu-url-to-markdown/SKILL.md",
+      "git_blob": "e60725aeb8e196dfd5e971dd46ab251d1671fc17",
+      "sha256": "9e29277ce9ffbd39c240cacb49dc303d9cc44dee14740e2965e7e8632dd960ce",
+      "bytes": 6199,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/references/adapters.md",
+      "local_path": "skills/baoyu-url-to-markdown/references/adapters.md",
+      "git_blob": "3b8e6f4c0364fea7508ef4d7f9c8ee9a62e46fcc",
+      "sha256": "a95e61b5dcc99d13faf0bf41f1f2ff246757f35825f61bbd99077a68ee03a93b",
+      "bytes": 2602,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/references/config/first-time-setup.md",
+      "local_path": "skills/baoyu-url-to-markdown/references/config/first-time-setup.md",
+      "git_blob": "88452bc7a5acbd8a998ffb97ffa10b52b27fc9e5",
+      "sha256": "4702a513e4de22d43536f0c71b3cd952e6f8f8c92cf2619e490b2f7a3a739171",
+      "bytes": 1917,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/references/quality-gate.md",
+      "local_path": "skills/baoyu-url-to-markdown/references/quality-gate.md",
+      "git_blob": "e57626b6c6ca9c19d5f82d862b83b9f65146a019",
+      "sha256": "67d1a5e3e13f0dce843a7faef09aaf46b3d58b4f6040dc14258c707306e406b5",
+      "bytes": 2116,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/baoyu-fetch",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/baoyu-fetch",
+      "git_blob": "cd0e63b17ba36bac221e249fd98000d16fb34571",
+      "sha256": "fdc95a6483e0df17fd012bcd3756b2da158128bd0b1d5363093ea4ae446bc8db",
+      "bytes": 122,
+      "mode": "100755",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/bun.lock",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/bun.lock",
+      "git_blob": "a50eac4430236bcd51b4cf70515b10b942fae847",
+      "sha256": "be9cb1aa00778c5a255e66deb5bb3c5b088f2134ccfe41d87b485a70386d1ef2",
+      "bytes": 35416,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/generic/index.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/generic/index.ts",
+      "git_blob": "4c417d99a3de38b48a7a9099ece704a9ef975539",
+      "sha256": "2dc64acdceb2d406c864ab28ccbcb52348c39a5c7ceba9928814d6af93ceb11e",
+      "bytes": 2451,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/hn/index.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/hn/index.ts",
+      "git_blob": "4a37a0f3d6f2a8ae967525721812649e4dbad1fe",
+      "sha256": "354bbae8600eeffb1d814eddb5f6452a5676a98a311b48dc19f6f85575f5213e",
+      "bytes": 10454,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/index.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/index.ts",
+      "git_blob": "25e1785b2f6ba8a53b5616285221306a4f0e810e",
+      "sha256": "328c022b8ad10df88b7fae9aab8fda55cbecc7dec3bacd5a061591dc4d4ce20a",
+      "bytes": 834,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/types.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/types.ts",
+      "git_blob": "fa14a5c9b45bd29cee2f56d2923eab74e57d4dd2",
+      "sha256": "f8ff9d5762c0d2c2beb6bb66d299020d20cf7135bdfd420cf168f66b9fac20ba",
+      "bytes": 2100,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/article.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/article.ts",
+      "git_blob": "7eafa584970598dbb15489d7a4f7ee98c007b7aa",
+      "sha256": "fee60a0b6ea1e361a20316632d24b846586d649e494b7ff28a2ab1a12ef4d38c",
+      "bytes": 12677,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/index.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/index.ts",
+      "git_blob": "f495c0866ab2e22d588a38df7e0e68e36ab8a66c",
+      "sha256": "2c3eb04c68c1f393a60a6755f7d4ad568f76af657556293b9063fe569a055564",
+      "bytes": 4048,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/login.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/login.ts",
+      "git_blob": "ee3f250410f1410ead75a7fa17ed30b5489b37ab",
+      "sha256": "2256b982fc94599655b2ebb29674fb3843c66692d457201d81e1d97b81355de7",
+      "bytes": 2258,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/match.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/match.ts",
+      "git_blob": "641974b48a8f489997be84b0dcf58ea87751573c",
+      "sha256": "644a44aecba218030e177202b404dcea5ea3c33aad4143a2d69ceb79875151f1",
+      "bytes": 297,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/payloads.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/payloads.ts",
+      "git_blob": "ff852884c093897ede008c4aef184e5397a01d8e",
+      "sha256": "7fc49b04d45b3806338fe4ac20d444516a8a6b797dc661cd04bd49536ddc6bfd",
+      "bytes": 1681,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/session.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/session.ts",
+      "git_blob": "54b2ba05e1b2a90bd1dd61666ac1dbd9bdf297af",
+      "sha256": "e98f0d690b77464c57486f517d9aa5c8ce6a7827adfed3aa9be9aa93757866bb",
+      "bytes": 1404,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/shared.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/shared.ts",
+      "git_blob": "a0fef18033d5d260e19363d00a972ed1a171229a",
+      "sha256": "6c1bc42db39dc240c8baf4db126b4aab6279c66df941ee93df4ff29cede44a1d",
+      "bytes": 12980,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/single.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/single.ts",
+      "git_blob": "aecceb86a1723e1daa98ba816914111042ee0df0",
+      "sha256": "6aad7745fb3c223c71564e87912958e5ae2f2f285d2fcc9ffc1d6de168f8f032",
+      "bytes": 2583,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/thread-loader.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/thread-loader.ts",
+      "git_blob": "e4ee8436dbcb28102db68133b0ea43bdf3a1e899",
+      "sha256": "3205301481abec9662ce0e38ac8c9dafb7550b937cc12174a4786ab6be30869e",
+      "bytes": 9078,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/thread.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/thread.ts",
+      "git_blob": "9a1caa6f7290d2c921f0466b0468d947e091a59a",
+      "sha256": "69f9465ee13c8020d21dbac8c57c24b85ae7bba1cd5bc4cfa6eea73def87822d",
+      "bytes": 9196,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/types.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/x/types.ts",
+      "git_blob": "509852d599975fa1c0b77365f0ba007fb613ef1a",
+      "sha256": "961679524761c8efe956435f5b18b522c779dd17ea20e8ba33ca6d73a6c04ba2",
+      "bytes": 600,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/youtube/index.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/youtube/index.ts",
+      "git_blob": "4119b9cb8d503b1b64241d1cb0770b4220486d41",
+      "sha256": "518cb4f8e1a3ac831dad87d49c8ce7e02d7484f5a45085b8094da6a3f412cd13",
+      "bytes": 898,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/youtube/transcript.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/youtube/transcript.ts",
+      "git_blob": "f13701a0f3c7197552e4f9bc38149e7de6bd926e",
+      "sha256": "45562c9d50a25a08405833c28c4a508505f00a11b4d9250600d0b1676777a28a",
+      "bytes": 13301,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/youtube/utils.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/adapters/youtube/utils.ts",
+      "git_blob": "930c962fd70d0a7c092271e5e52f4b6ec8ccab0f",
+      "sha256": "3f6a3e964534e61ca392615a7a41934673188c07c04c01f9960058a79bf7c806",
+      "bytes": 6638,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/cdp-client.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/cdp-client.ts",
+      "git_blob": "8c7eaef8dd0b8df9548cf996c1d316ef719f65db",
+      "sha256": "c218de5b4adc3456da77ea299e3151b7060bbc5a02d82b2242f79be8f5aa4a3f",
+      "bytes": 6879,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/chrome-launcher.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/chrome-launcher.ts",
+      "git_blob": "1efe4c516560da7dc1ee43be8173c76769714207",
+      "sha256": "0f22e56880326b2269e6571d5cf8c804d0994490e385c6096c38c4c65c418b9c",
+      "bytes": 5883,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/cookie-sidecar.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/cookie-sidecar.ts",
+      "git_blob": "4b80302c3f83536aed93183d402247b99b881b3f",
+      "sha256": "55c526ac7da928d1c5d046d912da8523c4f2b67af8b0ba0a4c5c8c238b215fe4",
+      "bytes": 2941,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/interaction-gates.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/interaction-gates.ts",
+      "git_blob": "f51f17c930de6f41999ea1a205dc83cf47761595",
+      "sha256": "faac5810e9fa14fef1c4f55635df02117a3dc57521eda42df37127224da03fb2",
+      "bytes": 4710,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/network-journal.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/network-journal.ts",
+      "git_blob": "810791071ff1493ca0786888c7bdae8a82f742b3",
+      "sha256": "53f1c54791efb5e13c4058152829f982effbd4ba482dbf0fab6e9d30ff61083b",
+      "bytes": 7153,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/page-snapshot.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/page-snapshot.ts",
+      "git_blob": "4b5595828ccee786293c5295ae96ea7edd80120f",
+      "sha256": "1beb05d38833edf16302cbb69f9d663a86d83a186b1be2c5c4f3202d876040ed",
+      "bytes": 3429,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/profile.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/profile.ts",
+      "git_blob": "986fb32372d83de8184d42c5e7dd6b3b58b6f7bc",
+      "sha256": "8cf24934b69920c63dc04d27b605b9ed094b73e1a67fb441a6538d9f37168801",
+      "bytes": 5670,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/session.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/browser/session.ts",
+      "git_blob": "7f66e8ae2ca92734d762f5f70299a9884fd368c2",
+      "sha256": "ebbd6fb17a729c6e7fd1c2f838ef3a4ad54c0aa7125c170e75c6e29821d4fb33",
+      "bytes": 4642,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/cli.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/cli.ts",
+      "git_blob": "abde93f85db12ba7aa2ef9b3c72528ea6f1df1f5",
+      "sha256": "81edd99a2ae1b9e6e788e1e7aaa32ce4f3eab998e65b5776a9323bd69a1dde0b",
+      "bytes": 7066,
+      "mode": "100755",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/commands/convert.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/commands/convert.ts",
+      "git_blob": "659e18e6431b53bf09af020ee94ca80243a6fdb9",
+      "sha256": "afd9d33ee77901db14d2433e36cf983036687b2e463f7f77c9d25092c9280b9a",
+      "bytes": 17456,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/extract/document.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/extract/document.ts",
+      "git_blob": "baaee51a015b11a40662dcfa161e1c02136bc337",
+      "sha256": "233c967fe120f442b812d599d1a7797ae385befe7338feab3190015742ecf8ce",
+      "bytes": 846,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/extract/html-cleaner.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/extract/html-cleaner.ts",
+      "git_blob": "f7034be8be1843354da6928149aec0f492067419",
+      "sha256": "71f913355779e6fa14b99f6d2f2c6072dbe25b05b4e76dc39873c42174fc607f",
+      "bytes": 11016,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/extract/html-extractor.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/extract/html-extractor.ts",
+      "git_blob": "cbd7ef49495d87d2db76fd031e8c99c07f2e4a59",
+      "sha256": "286134c8f61ba30789381a3e04f4932f605f56e4955912e08b8dd0c700338212",
+      "bytes": 2243,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/extract/html-to-markdown.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/extract/html-to-markdown.ts",
+      "git_blob": "56aad9865e8834a378e4129b29eaa36f6bfd858a",
+      "sha256": "526d8f6ce6bad199664f5bbe842d87adaa6536cf52c6d9cb03a03ca7b71bb7b5",
+      "bytes": 21344,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/extract/markdown-renderer.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/extract/markdown-renderer.ts",
+      "git_blob": "e84358390db601a2643214d271e4a6b5c95febb1",
+      "sha256": "02c33c1944ce0982568b800dbd095a8ef5a28f46186d4641a8f6cb501888afe6",
+      "bytes": 4661,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/media/default-downloader.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/media/default-downloader.ts",
+      "git_blob": "3d11e0e011b1c1829c4c04965bc6e86b4034f942",
+      "sha256": "ee70d3f984e59278147ee41348eafd48b6bed30d35f11767eb88e4c55b4a9c6b",
+      "bytes": 5215,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/media/markdown-media.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/media/markdown-media.ts",
+      "git_blob": "d0ebd455f0eaa240bdf70a489fefb014ef71ef5a",
+      "sha256": "d519edc47b2ae4fa1c8f73a6576591960037fb82152be1f6a708b1bd17163644",
+      "bytes": 13658,
+      "mode": "100644",
+      "change": "changed"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/media/media-utils.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/media/media-utils.ts",
+      "git_blob": "30a74472c1aff00a4ab1a800e62f77b99f4ddd40",
+      "sha256": "af74adbd74fd37cb94087907f4322fa5fcca1caef3393639ee7efe319c7ec8c0",
+      "bytes": 6222,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/media/types.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/media/types.ts",
+      "git_blob": "00cae8fcdbc80fd815ab1acf9367108ac98d75d5",
+      "sha256": "33882efd42bce883fb490ad2eb88008d6ac041c6451c473710e63c81ca1fec3e",
+      "bytes": 710,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/types/defuddle-node.d.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/types/defuddle-node.d.ts",
+      "git_blob": "ec23b3a452314345de9a5de31c6abfc7867054d7",
+      "sha256": "3fae6b5ea46c9559fb84c89436deb1226622133d95e02bfe52abf7f3c1102696",
+      "bytes": 605,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/types/shims.d.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/types/shims.d.ts",
+      "git_blob": "c29bbe9826a9f3cc58318ff22d2890f34aadce2d",
+      "sha256": "7909eae2697243192fc695d9f2ba1eda577ec05497793fab1e7b1b66b641d56c",
+      "bytes": 422,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/utils/logger.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/utils/logger.ts",
+      "git_blob": "cde9e19d832513c46050a3e2b5c3a1382ad00c64",
+      "sha256": "94582b40b00c6c077047b32b7582795a0bdad00d03a755d9afc836db90cbddc3",
+      "bytes": 645,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/lib/utils/url.ts",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/lib/utils/url.ts",
+      "git_blob": "578e97a4aa54448e28a4995f0203bbbdc858e130",
+      "sha256": "ca622961dd14c09eb39f96dd780ae01828c7650283ab65c8ac850ca6935ad5de",
+      "bytes": 300,
+      "mode": "100644",
+      "change": "unchanged"
+    },
+    {
+      "source_path": "skills/baoyu-url-to-markdown/scripts/package.json",
+      "local_path": "skills/baoyu-url-to-markdown/scripts/package.json",
+      "git_blob": "3e37c4a36dc08424df3806d2a71d6f821c79785f",
+      "sha256": "b891b19b2872fe6cef6139a4b6ca87a32e22fc97ecb0b9d5741e08fed3e516c2",
+      "bytes": 557,
+      "mode": "100644",
+      "change": "unchanged"
+    }
+  ],
+  "removed": [],
+  "excluded": [],
+  "symlinks_as_text": [],
+  "repository": "https://github.com/JimLiu/baoyu-skills",
+  "checked_at": "2026-11-27T08:47:56.120Z"
+}

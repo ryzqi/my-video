@@ -1,0 +1,245 @@
+{
+  "repository": "https://github.com/coreyhaines31/marketingskills",
+  "commit": "68882ca594fc09dccb6385118df4b06ded66a26e",
+  "installed_at": "2026-12-02T08:01:17.586Z",
+  "files": [
+    {
+      "source_path": "LICENSE",
+      "git_blob": "7c48dd638a9ebed49a8ef0c0c4eea90105381cdf",
+      "sha256": "b70d71e24e40fce5da8f4b6f9cd862096a048e433db7f3c8cac5e348e6d34591",
+      "bytes": 1069,
+      "local_path": ".pi/skills/marketingskills/LICENSE"
+    },
+    {
+      "source_path": "skills/content-strategy/evals/evals.json",
+      "git_blob": "23310228166d5b0bf579299c40e9a5e4b33d5779",
+      "sha256": "10167e7125ee77cbabe4f03953750dd99ea147f7461027fdbb0cf8e089e5506d",
+      "bytes": 10190,
+      "local_path": ".pi/skills/marketingskills/skills/content-strategy/evals/evals.json"
+    },
+    {
+      "source_path": "skills/content-strategy/references/content-distribution.md",
+      "git_blob": "6f4a3c38a15e9949727ebcf621f0054710a02a83",
+      "sha256": "1861a1aab0627ab29c279000879a9889242da1ba85e677acdc759c66a6241778",
+      "bytes": 5576,
+      "local_path": ".pi/skills/marketingskills/skills/content-strategy/references/content-distribution.md"
+    },
+    {
+      "source_path": "skills/content-strategy/references/headless-cms.md",
+      "git_blob": "fa01433bf3b29a33fef40c3a580a6087495d3fcc",
+      "sha256": "efc796ae9596d1efcb876683db2d9b7c10c83e76e1cb69e527097907d5b4fc3f",
+      "bytes": 8583,
+      "local_path": ".pi/skills/marketingskills/skills/content-strategy/references/headless-cms.md"
+    },
+    {
+      "source_path": "skills/content-strategy/SKILL.md",
+      "git_blob": "61a9c7ad6dd9ec215d28f8bfe72820ab3f6a1023",
+      "sha256": "6bc1c8df711a6c9466e312dca9c99a895bd76989b7a52d0f39dca340db3bc5f5",
+      "bytes": 19040,
+      "local_path": ".pi/skills/marketingskills/skills/content-strategy/SKILL.md"
+    },
+    {
+      "source_path": "skills/copy-editing/evals/evals.json",
+      "git_blob": "583b3289c20d1f3f581192192210a0b4f4a8b0e6",
+      "sha256": "cc18c9f51094058759267d465cfcc50da65f248f66b923326781aa642d622ca7",
+      "bytes": 11880,
+      "local_path": ".pi/skills/marketingskills/skills/copy-editing/evals/evals.json"
+    },
+    {
+      "source_path": "skills/copy-editing/references/checklist.md",
+      "git_blob": "1f33b2100a1d49db4858987e4b6bcbbd783d5b79",
+      "sha256": "4cf94c922286223681fc53721fcc65ae7299f1e36e797e7397d369d674580c60",
+      "bytes": 4505,
+      "local_path": ".pi/skills/marketingskills/skills/copy-editing/references/checklist.md"
+    },
+    {
+      "source_path": "skills/copy-editing/references/content-refresh.md",
+      "git_blob": "5def44f806c36e66b1d69400c33ec63a4e0d024d",
+      "sha256": "ba73cdf278fe6b552eee27eb1452494f11f9d17ef67d720657e0982f76fb961b",
+      "bytes": 4662,
+      "local_path": ".pi/skills/marketingskills/skills/copy-editing/references/content-refresh.md"
+    },
+    {
+      "source_path": "skills/copy-editing/references/plain-english-alternatives.md",
+      "git_blob": "2fc323557dabdee6ee9f0a52e2a4c24f473fc775",
+      "sha256": "df4f820d4c63ae8a517c64a243c101658352cd07d002355bf3c97de0a00f3775",
+      "bytes": 8258,
+      "local_path": ".pi/skills/marketingskills/skills/copy-editing/references/plain-english-alternatives.md"
+    },
+    {
+      "source_path": "skills/copy-editing/SKILL.md",
+      "git_blob": "2065709be9c2571fc34ad79a0f453fb040d8c1c0",
+      "sha256": "ef6bf9e792edac9ff524576a7eea6980fd13e605e5561736b045136341cde63e",
+      "bytes": 17963,
+      "local_path": ".pi/skills/marketingskills/skills/copy-editing/SKILL.md"
+    },
+    {
+      "source_path": "skills/copywriting/evals/evals.json",
+      "git_blob": "f903d8b9db5b201c71589278aff29bf3293043fa",
+      "sha256": "ccec86052a0edd8646d0e50e63c08e0e971f443d8f6e9178843a1629f79efdb0",
+      "bytes": 12995,
+      "local_path": ".pi/skills/marketingskills/skills/copywriting/evals/evals.json"
+    },
+    {
+      "source_path": "skills/copywriting/references/ai-tells.md",
+      "git_blob": "0a93ab3b88fc2c683ff6280db187644a7aa04612",
+      "sha256": "b98c3a19b3a75c714d69e80a0076e4c07244b0e833c2ce81ff2631224fb7f7b2",
+      "bytes": 20804,
+      "local_path": ".pi/skills/marketingskills/skills/copywriting/references/ai-tells.md"
+    },
+    {
+      "source_path": "skills/copywriting/references/copy-frameworks.md",
+      "git_blob": "c19bc984e6f64e89d7c234ee110a368e60284ab4",
+      "sha256": "4db06c481a904be3e4571ad8f671532c97ec186ddf0fb8aee3e3a56ef8e3d441",
+      "bytes": 14409,
+      "local_path": ".pi/skills/marketingskills/skills/copywriting/references/copy-frameworks.md"
+    },
+    {
+      "source_path": "skills/copywriting/references/natural-transitions.md",
+      "git_blob": "5fba31a5d3bf0f35a9cc62605af5ceaa454a6186",
+      "sha256": "9bd61b0de5be2c4de4ce130c68236b4f290b12737823827a458bb2b4c8584683",
+      "bytes": 5561,
+      "local_path": ".pi/skills/marketingskills/skills/copywriting/references/natural-transitions.md"
+    },
+    {
+      "source_path": "skills/copywriting/SKILL.md",
+      "git_blob": "d70d0b8855f2dc1ed06b9d72a373cdc448ed4e8e",
+      "sha256": "86dc0466493e8ac59ab17a8f28fd1403e2a322921ed2a8f96b2d0c442ad99d01",
+      "bytes": 15238,
+      "local_path": ".pi/skills/marketingskills/skills/copywriting/SKILL.md"
+    },
+    {
+      "source_path": "skills/social/evals/evals.json",
+      "git_blob": "e01bedd340988f8e52658714c806869fb7bfab87",
+      "sha256": "4d7a21a7675efc30d24ee276a6d38f004d483d4142e2a49c944aa355ed2ba686",
+      "bytes": 17109,
+      "local_path": ".pi/skills/marketingskills/skills/social/evals/evals.json"
+    },
+    {
+      "source_path": "skills/social/references/carousel-frameworks.md",
+      "git_blob": "76c65c3d34dfb43f9fdd672a9e55e48037a670aa",
+      "sha256": "e703aa530ec9f68cdf5b58e8e0d4d1a5cc3f22b9e2d3e3222f16a9763d423247",
+      "bytes": 11124,
+      "local_path": ".pi/skills/marketingskills/skills/social/references/carousel-frameworks.md"
+    },
+    {
+      "source_path": "skills/social/references/chinese-platforms.md",
+      "git_blob": "91b9104edfaf11d0d1d3e9715c72a4297f090cd9",
+      "sha256": "71e814cd2af184350f626b547ee852774f74e07e91a68f019ad7b6567770865c",
+      "bytes": 14886,
+      "local_path": ".pi/skills/marketingskills/skills/social/references/chinese-platforms.md"
+    },
+    {
+      "source_path": "skills/social/references/listening-sources-template.md",
+      "git_blob": "286ca03a013ddfd23ef807cffd650ae04c6b7e02",
+      "sha256": "c68bc6f57b0a48c432b1ce72c9324d41a04d0e7784d0bab91afb4a6065a43e38",
+      "bytes": 3479,
+      "local_path": ".pi/skills/marketingskills/skills/social/references/listening-sources-template.md"
+    },
+    {
+      "source_path": "skills/social/references/listening.md",
+      "git_blob": "c6ff5c933e4e3f59b629cabd7777b381c9361c60",
+      "sha256": "f0101e9401fec8a60177f922b35453ffbedc1c04c97c0ab196c7777e811fb2a8",
+      "bytes": 14476,
+      "local_path": ".pi/skills/marketingskills/skills/social/references/listening.md"
+    },
+    {
+      "source_path": "skills/social/references/platform-limits.md",
+      "git_blob": "94e1df9f22128ffc59e826c702c8a492b0e1bb03",
+      "sha256": "6ecc6b40ff82b95c48906341f7d3c58337671d4d94f624c858764f1ed5a77c3c",
+      "bytes": 2830,
+      "local_path": ".pi/skills/marketingskills/skills/social/references/platform-limits.md"
+    },
+    {
+      "source_path": "skills/social/references/platforms.md",
+      "git_blob": "ed4408a0e601a234bf51632b631a07f1ac83c715",
+      "sha256": "bb8c2f466184518a1290edbea99eef6b7dcad8e1f8091453d4dc5a21831b66b9",
+      "bytes": 8434,
+      "local_path": ".pi/skills/marketingskills/skills/social/references/platforms.md"
+    },
+    {
+      "source_path": "skills/social/references/post-templates.md",
+      "git_blob": "10be33fe2104b3b984902deaa285d89963e18702",
+      "sha256": "9cca4680c95801daedfd8acadf9089d0083784c2567784888807569896f71d9b",
+      "bytes": 4016,
+      "local_path": ".pi/skills/marketingskills/skills/social/references/post-templates.md"
+    },
+    {
+      "source_path": "skills/social/references/reverse-engineering.md",
+      "git_blob": "6d6b8f9d8a497fbefd9ab17f5a4d281c7035edf9",
+      "sha256": "c27bef59d463b3b11331c1770f4a23e9e6bbce7d7c8db1e7f7f4f14ba206243f",
+      "bytes": 5551,
+      "local_path": ".pi/skills/marketingskills/skills/social/references/reverse-engineering.md"
+    },
+    {
+      "source_path": "skills/social/references/ship-post.md",
+      "git_blob": "6e9818ebe4ed2d6ea4b4f1c75e5ccd51f21e4fb2",
+      "sha256": "b9c60b300bc72d2540aef367bb1588b0e955dc1423303c5265b27a3dfb75f9b6",
+      "bytes": 6355,
+      "local_path": ".pi/skills/marketingskills/skills/social/references/ship-post.md"
+    },
+    {
+      "source_path": "skills/social/references/short-form-video.md",
+      "git_blob": "5cbe710a66e18ef2a0740fbdc9366bae9016ea03",
+      "sha256": "04b567900eaac90833f3abf370a3e1c4d650f83a0672108e07a7f01bde3a64ad",
+      "bytes": 10546,
+      "local_path": ".pi/skills/marketingskills/skills/social/references/short-form-video.md"
+    },
+    {
+      "source_path": "skills/social/references/x-algorithm.md",
+      "git_blob": "af6aef741f893d644ec4d56617c1f8ace3ee82c1",
+      "sha256": "943b2c5a819aad53ebf62a1652adc47956d6fdf738e18cd98eeb609819a66180",
+      "bytes": 7113,
+      "local_path": ".pi/skills/marketingskills/skills/social/references/x-algorithm.md"
+    },
+    {
+      "source_path": "skills/social/SKILL.md",
+      "git_blob": "a99a03ad0d176d77021b197f83921d8ab4069845",
+      "sha256": "d432139c55f101161116037978f3a4e73e83019788f5de62aea05308e849e991",
+      "bytes": 19326,
+      "local_path": ".pi/skills/marketingskills/skills/social/SKILL.md"
+    },
+    {
+      "source_path": "skills/video/evals/evals.json",
+      "git_blob": "33100dd8d5504e5dcb222daf389596f5fc57e83d",
+      "sha256": "9af22d18b221899d0f803dbaa87552c5bb1cf0d68385608a8ff3be0a30f9624c",
+      "bytes": 14569,
+      "local_path": ".pi/skills/marketingskills/skills/video/evals/evals.json"
+    },
+    {
+      "source_path": "skills/video/references/ai-video-prompting.md",
+      "git_blob": "49304d8e5e4b2a6fbcc6e9a3ebc0e2824dff189d",
+      "sha256": "46b14c35b6d3950ee6f9f6ca4e71860873559663fa08008ec0e13604ccaff2bd",
+      "bytes": 5248,
+      "local_path": ".pi/skills/marketingskills/skills/video/references/ai-video-prompting.md"
+    },
+    {
+      "source_path": "skills/video/references/code-rendered-product-films.md",
+      "git_blob": "0d4c6fc15e28f1ff1a4840efc4c2eda3c64291c9",
+      "sha256": "d16af2f7b651c38383cc6c4f869cb19dac3dcce91cddae295f72edac44d80e05",
+      "bytes": 8825,
+      "local_path": ".pi/skills/marketingskills/skills/video/references/code-rendered-product-films.md"
+    },
+    {
+      "source_path": "skills/video/references/edit-anatomy.md",
+      "git_blob": "301212d82fd2c8d82ec00e987803cab4973e3892",
+      "sha256": "3d59e1f01d46eb04bcdbf88e2165bbf5aa80f626beb955522432ec4aede3c9fb",
+      "bytes": 7593,
+      "local_path": ".pi/skills/marketingskills/skills/video/references/edit-anatomy.md"
+    },
+    {
+      "source_path": "skills/video/references/product-demo-recording.md",
+      "git_blob": "ad5fb6da35a7b70f16facb37c21d0409f4a4c966",
+      "sha256": "4bbc44e02f963df8c36e06d96ae195d3e8af911f604cb08fd7b7ea72c974fba5",
+      "bytes": 10635,
+      "local_path": ".pi/skills/marketingskills/skills/video/references/product-demo-recording.md"
+    },
+    {
+      "source_path": "skills/video/SKILL.md",
+      "git_blob": "72c85ba93dc63082c56a846f2975012bbb50421f",
+      "sha256": "cbc6483db9cd316dc49166c8ab03340c1a1fbac5ff0101b61bd2131f91aaebdd",
+      "bytes": 18638,
+      "local_path": ".pi/skills/marketingskills/skills/video/SKILL.md"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/common.defs.schema.json",
+  "title": "公共定义",
+  "description": "所有契约共享的类型。新增字段先加到这里，再加到具体契约。",
+  "definitions": {
+    "schemaVersion": { "const": "1.0.0" },
+    "contentId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$" },
+    "isoDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "isoDateTime": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$",
+      "description": "必须带时区。不带时区的时间在跨机器复查时无法比较。"
+    },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "claimId": { "type": "string", "pattern": "^C[0-9]{2,3}$" },
+    "assetId": { "type": "string", "pattern": "^A[0-9]{2,3}$" },
+    "sceneId": { "type": "string", "pattern": "^S[0-9]{2,3}$" },
+    "lineId": { "type": "string", "pattern": "^L[0-9]{2,3}$" },
+    "voiceSegmentId": { "type": "string", "pattern": "^V[0-9]{2,3}$" },
+    "claimType": {
+      "enum": ["official_statement", "editorial_judgment", "observed_result"],
+      "description": "official_statement=厂商或帮助中心明确陈述；editorial_judgment=适用性判断；observed_result=有真实测试记录的观察结果"
+    },
+    "verificationMethod": { "enum": ["document_review", "page_snapshot", "hands_on_test", "community_signal"] },
+    "evidenceLevel": { "enum": ["official", "help_center", "community", "unknown"] },
+    "claimStatus": { "enum": ["verified", "unconfirmed", "disputed"] },
+    "releaseState": {
+      "enum": ["shipped", "rolling_out", "public_preview", "waitlist", "announced", "unknown"],
+      "description": "已普遍开放 / 开始逐步推送 / 公开预览 / 邀请制或候补名单 / 已宣布未上线 / 未知"
+    },
+    "stageStatus": { "enum": ["OK", "BLOCKED", "FAILED", "SKIPPED"] },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![A-Za-z]:)(?![/\\\\])(?!.*\\.\\.).+$",
+      "description": "必须是相对 run 目录的路径，不允许绝对路径与 .. 上跳"
+    },
+    "producer": {
+      "type": "object",
+      "required": ["stage", "executor", "executor_version", "mode"],
+      "additionalProperties": true,
+      "properties": {
+        "stage": { "type": "string" },
+        "executor": { "type": "string" },
+        "executor_version": { "type": "string" },
+        "mode": { "enum": ["dev", "prod"], "description": "dev=智能体开发；prod=固定程序的生产运行" }
+      }
+    },
+    "sourceRef": {
+      "type": "object",
+      "required": ["source_id", "layer", "url", "fetched_at"],
+      "additionalProperties": true,
+      "properties": {
+        "source_id": { "type": "string" },
+        "layer": { "enum": ["official", "discovery", "community", "manual"] },
+        "url": { "type": "string", "pattern": "^https?://" },
+        "published_at": { "anyOf": [{ "$ref": "#/definitions/isoDateTime" }, { "type": "null" }] },
+        "page_updated_at": { "anyOf": [{ "$ref": "#/definitions/isoDateTime" }, { "type": "null" }] },
+        "fetched_at": { "$ref": "#/definitions/isoDateTime" },
+        "note": { "type": "string" }
+      }
+    },
+    "costRecord": {
+      "type": "object",
+      "required": ["amount", "currency"],
+      "additionalProperties": false,
+      "properties": {
+        "amount": { "type": "number", "minimum": 0 },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 3 },
+        "note": { "type": "string" }
+      }
+    },
+    "hashBindings": {
+      "type": "object",
+      "required": ["script_hash", "storyboard_hash", "facts_hash", "assets_manifest_hash", "captions_hash", "video_hash", "production_hash"],
+      "additionalProperties": true,
+      "properties": {
+        "production_hash": { "$ref": "#/definitions/sha256" },
+        "script_hash": { "$ref": "#/definitions/sha256" },
+        "storyboard_hash": { "$ref": "#/definitions/sha256" },
+        "facts_hash": { "$ref": "#/definitions/sha256" },
+        "assets_manifest_hash": { "$ref": "#/definitions/sha256" },
+        "captions_hash": { "$ref": "#/definitions/sha256" },
+        "video_hash": { "$ref": "#/definitions/sha256" }
+      }
+    }
+  }
+}

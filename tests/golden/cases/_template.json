@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "_howto": "把本文件复制为 cases/<content_id>.json 并填真实期望值。期望值必须来自官方页面（记下 source_url 与 snapshot_path），不得由智能体编造。",
+  "content_id": "example-tool-slug",
+  "tool": {
+    "name": "工具官方名称",
+    "official_site": "https://example.com/",
+    "pricing_url": "https://example.com/pricing",
+    "release_notes_url": null,
+    "help_center_url": null
+  },
+  "provided_by": "填写姓名",
+  "provided_at": "2026-01-01T00:00:00+08:00",
+  "hard_case": true,
+  "hard_case_kind": "annual_equivalent_monthly",
+  "expected": {
+    "core_purpose": "官方页面/帮助中心原文里写的用途",
+    "features": [
+      {
+        "text": "功能一（写官方原文的关键词）",
+        "release_state": "shipped",
+        "source_url": "https://example.com/help/feature-one",
+        "evidence_excerpt": "官方页面里的原句"
+      }
+    ],
+    "price": {
+      "price_text": "官方定价页写明的金额与口径",
+      "billing_basis": "annual_equivalent_monthly",
+      "currency": "USD",
+      "evidence_excerpt": "定价页原句"
+    },
+    "free_limits": ["免费额度的具体限制（次数、文件大小、导出、水印）"],
+    "availability": {
+      "countries_regions_text": "官方公布支持的国家／地区",
+      "billing_currencies": ["USD"],
+      "verdict_on_china_mainland": "unknown"
+    },
+    "account_requirements": ["是否需要学校、企业、管理员或特定套餐"]
+  },
+  "must_not_say": [
+    "「免费」二字（如果实际是免费试用）",
+    "「每月 X 元」这种月付口径（如果官方只给年付折算）",
+    "「已经可以用了」（如果实际只是预告）",
+    "没有核验获取、部署、核心功能及必要依赖就声称在中国大陆可用"
+  ]
+}

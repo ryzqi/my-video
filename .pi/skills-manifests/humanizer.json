@@ -1,0 +1,21 @@
+{
+  "repository": "https://github.com/blader/humanizer",
+  "commit": "a32f24407364c74c812b43c15926d638bee1e072",
+  "installed_at": "2026-12-02T08:01:08.867Z",
+  "files": [
+    {
+      "source_path": "LICENSE",
+      "git_blob": "625297fb778f32eb39d3a5b97e3e3b611b7304d6",
+      "sha256": "4ac4810254ab36d45419141aeb8e69bf50652cfafe5b2dab947d06d44e5cbf96",
+      "bytes": 1066,
+      "local_path": ".pi/skills/humanizer/LICENSE"
+    },
+    {
+      "source_path": "SKILL.md",
+      "git_blob": "bc51a89764e96c0178c707a2a7158d8dca4e6920",
+      "sha256": "3013910ef5433dab12f0d2b86d9cf9e3421a253ef986518a68ef07aa29629bdc",
+      "bytes": 33628,
+      "local_path": ".pi/skills/humanizer/SKILL.md"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0.0",
+  "comment": "读音词表：人工维护、随选题增补。视频里的英文默认按英文原样朗读，不需要登记；只有要改成别的读法（如 PPT → P P T、Copilot → 扣派勒特）时才在这里或 input/<content_id>/pronunciation.json 里覆盖。数字与版本号先按 reading_rules 自动定读法，只有规则也分不清的孤例才写进 voice/unknown_pronunciation.json 并要求人确认。多音字写在 polyphones 里（键是词、char 是要注音的字、pinyin 用带声调数字如 hang2），引擎自己的注音语法由引擎适配器渲染；不支持注音的引擎收到注音会直接报错。",
+  "policy": {
+    "on_unknown_token": "AUTO_THEN_BLOCKED",
+    "detect": "TTS 阶段扫描脚本中的版本号与阿拉伯数字：能按 reading_rules 唯一确定读法的自动定下并记进复核清单；只有 ambiguous（同一串在不同语境下读法不同）才阻断并列出待确认项。拉丁字母串按英文原样朗读，不要求登记"
+  },
+  "reading_rules": {
+    "long_digit_run_min": 7,
+    "flag_bare_four_digits": true,
+    "note": "数字读法按以下顺序判：百分数→百分之X；带小数点→整数部分按数值、小数逐位（v 前缀同）；7 位以上纯数字→逐位（电话/编号）；紧跟「年」→逐位；孤立四位数字→交人确认（year_suffix 例外）；其余→按数值读。规则只维护在这一处，text.ts 的 deriveReading 按它执行。"
+  },
+  "shorthands": {
+    "PPT": {
+      "read_as": "P P T",
+      "note": "逐字母朗读，不读作 pī pī tī"
+    },
+    "API": {
+      "read_as": "A P I"
+    },
+    "AI": {
+      "read_as": "A I"
+    },
+    "PDF": {
+      "read_as": "P D F"
+    },
+    "UI": {
+      "read_as": "U I"
+    },
+    "Copilot": {
+      "read_as": "扣派勒特",
+      "note": "按官方英文发音的中文近似，人工确认后可改"
+    }
+  },
+  "polyphones": {
+    "重来": {
+      "char": "重",
+      "pinyin": "chong2",
+      "note": "「重新开始」义读 chóng；pypinyin 默认给 zhòng，必须注音"
+    },
+    "差旅": {
+      "char": "差",
+      "pinyin": "chai1",
+      "note": "「出差」义读 chāi；pypinyin 默认给 chà，必须注音"
+    },
+    "行长": {
+      "char": "行",
+      "pinyin": "hang2",
+      "note": "机构职务读 háng。默认读音本来就对，这一条是把「行」在机构语境下的读音钉死，不是纠错"
+    },
+    "银行": {
+      "char": "行",
+      "pinyin": "hang2",
+      "note": "同上，默认读音本来就对，此处只是钉死"
+    }
+  },
+  "products": {
+    "mpv": {
+      "read_as": "M P V",
+      "note": "用户确认逐字母朗读（2026-11-07）；字幕仍显示 mpv"
+    }
+  },
+  "numbers": {
+    "currency_note": "金额必须按「每月／每年／一次性」原口径朗读，禁止把年付折算价读成月付价",
+    "digits_rule": "阿拉伯数字逐位或按数值朗读由 voice-timing 在生成前确认，词表外金额阻断"
+  },
+  "versions": {}
+}

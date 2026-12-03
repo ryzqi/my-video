@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/voice_index.schema.json",
+  "title": "voice_index.json — 按句配音的音频清单与真实时长",
+  "description": "按语义句拆分生成音频：一个工具名读错只重做那一句；改一句文案不必重合成整条音频。",
+  "type": "object",
+  "required": ["schema_version", "content_id", "generated_at", "producer", "engine", "segments"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/schemaVersion" },
+    "content_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/contentId" },
+    "generated_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+    "producer": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/producer" },
+    "approved_script_hash": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" },
+    "lexicon_hash": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" },
+    "engine": {
+      "type": "object",
+      "required": ["name", "model", "voice", "sample_rate", "speed", "device"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "model": { "type": "string" },
+        "voice": { "type": "string" },
+        "sample_rate": { "type": "integer", "minimum": 8000 },
+        "speed": { "type": "number", "exclusiveMinimum": 0 },
+        "device": { "enum": ["cpu", "cuda"] }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["voice_segment_id", "line_ids", "approved_text", "audio_path", "audio_duration_s", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "voice_segment_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/voiceSegmentId" },
+          "line_ids": { "type": "array", "minItems": 1, "items": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/lineId" } },
+          "approved_text": { "type": "string", "minLength": 1, "description": "批准文本即字幕文本，ASR 结果不得覆盖它" },
+          "speech_text": { "type": "string", "minLength": 1, "description": "实际送进 TTS 的朗读文本：只在读音词表/人工读音表命中处做过替换（例如把 9.99 换成「九点九九」）；批准文本本身保持原样" },
+          "readings_applied": {
+            "type": "array",
+            "description": "本条朗读文本里实际做过的读音替换。source=table 是词表命中，derived 是按 reading_rules 自动推定的数字读法（人只需事后复核，不必事前逐个确认）。",
+            "items": {
+              "type": "object",
+              "required": ["token", "read_as"],
+              "additionalProperties": false,
+              "properties": {
+                "token": { "type": "string" },
+                "read_as": { "type": "string" },
+                "source": { "enum": ["table", "derived", "confirmed"] }
+              }
+            }
+          },
+          "audio_path": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/relativePath" },
+          "audio_duration_s": { "type": "number", "minimum": 0 },
+          "speech_duration_s": { "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }], "description": "强制对齐得到的最后一个字结束时间；与 audio_duration_s 的差值就是句尾静音" },
+          "rtf": { "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }] },
+          "status": { "enum": ["ok", "redo"] },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "unknown_tokens": {
+      "type": "array",
+      "description": "词表外读音（工具名、缩写、版本号、金额）。非空即阻断，不许猜读音。",
+      "items": {
+        "type": "object",
+        "required": ["token", "segment_id"],
+        "additionalProperties": false,
+        "properties": {
+          "token": { "type": "string" },
+          "segment_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/voiceSegmentId" }
+        }
+      }
+    },
+    "blocked_reasons": { "type": "array", "items": { "type": "string" } }
+  }
+}

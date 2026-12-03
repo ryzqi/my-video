@@ -1,0 +1,191 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/installation.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "content_id",
+    "test_record_id",
+    "plan_hash",
+    "commit",
+    "started_at",
+    "finished_at",
+    "environment",
+    "attempts",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "content_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "test_record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "plan_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "commands_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "批准与执行绑定的命令哈希（步骤/args/cwd/一键脚本）；前提与限制这类散文改动不影响它。"
+    },
+    "step_hashes": {
+      "type": "object",
+      "description": "步骤命令、相关启动器与构件的哈希，用于判断是否可安全复用。",
+      "additionalProperties": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+    },
+    "commit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "started_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$"
+    },
+    "finished_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$"
+    },
+    "retry": {
+      "type": "object",
+      "description": "同一 run 内重试时记录：这是第几次、哪些步骤沿用原记录、清空了哪些中断留下的半成品。",
+      "additionalProperties": false,
+      "required": ["attempt", "reused_steps", "cleared_paths"],
+      "properties": {
+        "attempt": { "type": "integer", "minimum": 2 },
+        "reused_steps": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "cleared_paths": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "history": { "type": "array", "items": { "$ref": "#/properties/attempts/items" } },
+        "history_complete": { "type": "boolean", "description": "是否完整保留所有前次失败记录；旧记录缺失时不得推断为无报错。" }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "platform",
+        "release",
+        "arch",
+        "node"
+      ],
+      "properties": {
+        "platform": {
+          "type": "string",
+          "minLength": 1
+        },
+        "release": {
+          "type": "string",
+          "minLength": 1
+        },
+        "arch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "node": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "attempts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "step_id",
+          "kind",
+          "command",
+          "args",
+          "cwd",
+          "started_at",
+          "finished_at",
+          "exit_code",
+          "matched",
+          "timed_out",
+          "log_path",
+          "log_sha256",
+          "screenshot_path",
+          "screenshot_sha256"
+        ],
+        "properties": {
+          "step_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "probe",
+              "install",
+              "fix",
+              "verify",
+              "one_click"
+            ]
+          },
+          "command": {
+            "type": "string",
+            "minLength": 1
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 0
+          },
+          "cwd": {
+            "type": "string",
+            "minLength": 1
+          },
+          "started_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$"
+          },
+          "finished_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$"
+          },
+          "exit_code": {
+            "type": "integer"
+          },
+          "matched": {
+            "type": "boolean"
+          },
+          "timed_out": {
+            "type": "boolean"
+          },
+          "log_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "log_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "screenshot_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "screenshot_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "status": {
+      "enum": [
+        "passed",
+        "blocked"
+      ]
+    }
+  }
+}

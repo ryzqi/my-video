@@ -1,0 +1,178 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/facts.schema.json",
+  "title": "facts.json — 哪些事实被核验",
+  "description": "事实卡 + claim 索引。claim_id 是最重要的索引：它把事实钉到脚本行、素材与场景。",
+  "type": "object",
+  "required": ["schema_version", "content_id", "generated_at", "producer", "tool", "fact_card", "claims"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/schemaVersion" },
+    "content_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/contentId" },
+    "generated_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+    "producer": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/producer" },
+    "tool": {
+      "type": "object",
+      "required": ["name", "product_domain", "official_site"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 36, "description": "项目名称；供正文、图卡与标题使用" },
+        "product_domain": { "type": "string", "minLength": 3 },
+        "official_site": { "type": "string", "pattern": "^https?://" },
+        "pricing_url": { "anyOf": [{ "type": "string", "pattern": "^https?://" }, { "type": "null" }] },
+        "release_notes_url": { "anyOf": [{ "type": "string", "pattern": "^https?://" }, { "type": "null" }] },
+        "help_center_url": { "anyOf": [{ "type": "string", "pattern": "^https?://" }, { "type": "null" }] }
+      }
+    },
+    "fact_card": {
+      "type": "object",
+      "description": "第八节事实卡字段：每个字段回答一个问题。未确认的写 unconfirmed，不允许智能体补齐。",
+      "required": ["core_purpose", "features", "price", "availability"],
+      "additionalProperties": false,
+      "properties": {
+        "core_purpose": { "type": "string", "minLength": 1, "maxLength": 108, "description": "帮谁完成什么任务；使用简洁且经核验的表述，供图卡、正文与标题使用" },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["text", "release_state", "claim_id"],
+            "additionalProperties": false,
+            "properties": {
+              "text": { "type": "string", "minLength": 1 },
+              "release_state": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/releaseState" },
+              "claim_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/claimId" }
+            }
+          }
+        },
+        "price": {
+          "type": "object",
+          "required": ["price_text", "billing_basis", "claim_ids"],
+          "additionalProperties": false,
+          "properties": {
+            "price_text": { "type": "string", "minLength": 1 },
+            "billing_basis": {
+              "enum": ["free", "free_tier_only", "monthly", "annual_only", "annual_equivalent_monthly", "one_time", "tiered", "enterprise_only", "unconfirmed"],
+              "description": "annual_equivalent_monthly 表示官方只给年付金额并折算月价——不得写成月付价格"
+            },
+            "trial_text": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+            "currency": { "anyOf": [{ "type": "string", "minLength": 3, "maxLength": 3 }, { "type": "null" }] },
+            "claim_ids": { "type": "array", "minItems": 1, "items": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/claimId" } }
+          }
+        },
+        "free_limits": {
+          "type": "array",
+          "description": "免费额度、次数、文件大小、导出、水印等限制。漏写限制是常见的四类误写之一。",
+          "items": { "type": "string" }
+        },
+        "platforms": { "type": "array", "items": { "type": "string" } },
+        "languages": {
+          "type": "object",
+          "required": ["ui_languages", "processing_languages", "confirmed_separately"],
+          "additionalProperties": false,
+          "properties": {
+            "ui_languages": { "type": "array", "items": { "type": "string" } },
+            "processing_languages": { "type": "array", "items": { "type": "string" } },
+            "confirmed_separately": { "type": "boolean", "description": "中文界面与中文处理能力必须分别确认" }
+          }
+        },
+        "availability": {
+          "type": "object",
+          "required": ["countries_regions_text", "billing_currencies", "verdict_on_china_mainland", "claim_ids"],
+          "additionalProperties": false,
+          "properties": {
+            "countries_regions_text": { "type": "string", "description": "只引官方公布内容；未公布写「官方未公布」" },
+            "billing_currencies": { "type": "array", "items": { "type": "string" } },
+            "source_url": { "anyOf": [{ "type": "string", "pattern": "^https?://" }, { "type": "null" }] },
+            "verdict_on_china_mainland": {
+              "enum": ["yes", "no", "unknown"],
+              "description": "是否有依据确认中国大陆普通网络下可获取、部署并使用核心功能，含必要账号、API、模型和依赖。不要求为 yes，允许 no/unknown；yes/no 须有已核验依据，unknown 可不绑定 claim。"
+            },
+            "claim_ids": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/claimId" },
+              "description": "地区结论依据；yes/no 必须引用至少一条已核验的官方资料或真实测试；unknown 可为空，非空引用仍须可信且已核验。"
+            }
+          }
+        },
+        "account_requirements": { "type": "array", "items": { "type": "string" }, "description": "是否需要学校、企业、管理员或特定套餐" },
+        "data_handling": { "type": "string", "description": "是否上传文件，是否有敏感资料提醒；未确认写「尚未确认」" },
+        "recheck": {
+          "type": "object",
+          "required": ["price_and_quota_due", "feature_ui_availability_due"],
+          "additionalProperties": false,
+          "properties": {
+            "price_and_quota_due": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDate" },
+            "feature_ui_availability_due": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDate" }
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "text", "claim_type", "verification_method", "status", "evidence_level"],
+        "additionalProperties": false,
+        "properties": {
+          "claim_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/claimId" },
+          "text": { "type": "string", "minLength": 1 },
+          "claim_type": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/claimType" },
+          "verification_method": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/verificationMethod" },
+          "test_record_id": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+          "source_url": { "anyOf": [{ "type": "string", "pattern": "^https?://" }, { "type": "null" }] },
+          "final_url": { "anyOf": [{ "type": "string", "pattern": "^https?://" }, { "type": "null" }] },
+          "evidence_excerpt": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+          "snapshot_path": {
+            "anyOf": [
+              { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/relativePath" },
+              { "type": "null" }
+            ],
+            "description": "指向可逐字比对的正文快照文件（例如 capture/text/<page>.txt）。证据片段必须能在本文件中原样找到，content_hash 必须是本文件的 sha256。"
+          },
+          "content_hash": { "anyOf": [{ "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" }, { "type": "null" }] },
+          "retrieved_at": { "anyOf": [{ "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" }, { "type": "null" }] },
+          "checked_at": { "anyOf": [{ "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" }, { "type": "null" }] },
+          "status": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/claimStatus" },
+          "evidence_level": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/evidenceLevel" },
+          "recheck_after": { "anyOf": [{ "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDate" }, { "type": "null" }] },
+          "used_in": {
+            "type": "array",
+            "description": "可选。check/qa 会从 script/storyboard/assets 自动派生这条事实的落点；这里只是人工补充说明，不是必填账本。",
+            "items": { "type": "string", "pattern": "^(script|assets|storyboard|voice|captions):[A-Za-z0-9_]+$" }
+          },
+          "unused_reason": {
+            "type": "string",
+            "description": "已核验但本片没用到时写清理由（例如「这条只用于抽帧图卡」）；不写则必须能被产物派生到落点"
+          },
+          "expected_wording": {
+            "type": "string",
+            "description": "这条事实允许的措辞依据（例如「根据官方介绍」）；脚本校验据此判定"
+          }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "claim_type": { "const": "observed_result" } }, "required": ["claim_type"] },
+            "then": { "required": ["test_record_id"], "properties": { "test_record_id": { "type": "string", "minLength": 1 } } }
+          },
+          {
+            "if": { "properties": { "status": { "const": "verified" } }, "required": ["status"] },
+            "then": {
+              "required": ["source_url", "evidence_excerpt", "snapshot_path", "content_hash", "retrieved_at", "checked_at"],
+              "properties": {
+                "source_url": { "type": "string", "pattern": "^https?://" },
+                "evidence_excerpt": { "type": "string", "minLength": 1 },
+                "snapshot_path": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/relativePath" },
+                "content_hash": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" },
+                "retrieved_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+                "checked_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "blocked_reasons": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "bundle": "humanizer-zh",
+  "commit": "f4518a8eab97b8bfebc66a89d34320a89bef6930",
+  "files": [
+    {
+      "source_path": "CHANGELOG.md",
+      "local_path": "skills/humanizer-zh/CHANGELOG.md",
+      "git_blob": "0d3baa3141530723c7e1b016c8ffe65f7f8fe3b2",
+      "sha256": "050d24b10e1d95b28ad89833e4e174d6d5dda83266b7e4a6ca224e4495b632ef",
+      "bytes": 1497,
+      "mode": "100644",
+      "change": "unchanged",
+      "normalization": "local CRLF retained"
+    },
+    {
+      "source_path": "LICENSE",
+      "local_path": "skills/humanizer-zh/LICENSE",
+      "git_blob": "e43848adc64286ff652e9be646e18ae0606162c7",
+      "sha256": "4a02596d4fbad0e71215c7ce107fb13056ee2ad1f02a8ca778399c356fa04843",
+      "bytes": 1084,
+      "mode": "100644",
+      "change": "unchanged",
+      "normalization": "local CRLF retained"
+    },
+    {
+      "source_path": "README.md",
+      "local_path": "skills/humanizer-zh/README.md",
+      "git_blob": "fc4d0389efd586e4c468bcee1793d060c4ece28c",
+      "sha256": "c35775bf108f593b3d3a2b1553d0dc9c922e9ba647bfba1ca034c9e9112d4583",
+      "bytes": 6600,
+      "mode": "100644",
+      "change": "unchanged",
+      "normalization": "local CRLF retained"
+    },
+    {
+      "source_path": "SKILL.md",
+      "local_path": "skills/humanizer-zh/SKILL.md",
+      "git_blob": "ef07b54da21a41d4a7e4fe0b0afb928f597eb684",
+      "sha256": "dc87c4a46ba0ac587db9328cfd532fab6984884d2f3e288051ada1141c337c0d",
+      "bytes": 20935,
+      "mode": "100644",
+      "change": "unchanged",
+      "normalization": "local CRLF retained"
+    },
+    {
+      "source_path": "tests/check_structure.py",
+      "local_path": "skills/humanizer-zh/tests/check_structure.py",
+      "git_blob": "5429b8bc34382bce2ff7852ff6217b80acaf57fb",
+      "sha256": "3cb789c337aa13674ac46d90d3cf6ef9f2d4be8507ed1b9b3ec7b8bdd07ce3dc",
+      "bytes": 1409,
+      "mode": "100644",
+      "change": "unchanged",
+      "normalization": "local CRLF retained"
+    },
+    {
+      "source_path": "tests/fixtures/cases.json",
+      "local_path": "skills/humanizer-zh/tests/fixtures/cases.json",
+      "git_blob": "7cc4a236437bb1670ea52cdc7a739eddd0e07a93",
+      "sha256": "4dc7a7b194a403bbc54b06722e928923c3f66135f09527fbda34b44296e34263",
+      "bytes": 5389,
+      "mode": "100644",
+      "change": "unchanged",
+      "normalization": "local CRLF retained"
+    },
+    {
+      "source_path": "tests/fixtures/structure.md",
+      "local_path": "skills/humanizer-zh/tests/fixtures/structure.md",
+      "git_blob": "5c90a33fc7837c3f63c2beb5254ff8b32315e2db",
+      "sha256": "3b55044f6ce249dbd96ddad4b09823b6aa8b8aff548717a449bc02f395059b3c",
+      "bytes": 885,
+      "mode": "100644",
+      "change": "unchanged",
+      "normalization": "local CRLF retained"
+    },
+    {
+      "source_path": "tests/README.md",
+      "local_path": "skills/humanizer-zh/tests/README.md",
+      "git_blob": "00568235a2cb53f2d5f517bcebd5e5e5a8ff62dd",
+      "sha256": "8e5e45cf9375d65717ccf0df9e74f5caaa567fc39f36ad9cdd4cc6e26a380cda",
+      "bytes": 2329,
+      "mode": "100644",
+      "change": "unchanged",
+      "normalization": "local CRLF retained"
+    }
+  ],
+  "removed": [],
+  "excluded": [],
+  "symlinks_as_text": [],
+  "repository": "https://github.com/op7418/Humanizer-zh",
+  "checked_at": "2026-11-27T08:47:55.857Z"
+}

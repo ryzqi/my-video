@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/cleanup.schema.json",
+  "title": "checks/cleanup.json — 交付成功后的清理记录",
+  "description": "交付校验通过后删除本次 run 的现场，只保留 output/ 下的视频与教程包。记录删了什么、留下什么、为什么；交付包因此自带可复核的清理依据。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "content_id",
+    "run_id",
+    "cleaned_at",
+    "delivery_hash",
+    "qa_hash",
+    "deleted",
+    "retained",
+    "purged_cache",
+    "note"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/schemaVersion" },
+    "content_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/contentId" },
+    "run_id": { "type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z-[a-z0-9]{4,12}$" },
+    "cleaned_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+    "delivery_hash": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" },
+    "qa_hash": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" },
+    "deleted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "kind", "removed"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1, "description": "项目根相对路径" },
+          "kind": { "enum": ["workspace", "run", "scan", "input", "scratch", "cache"] },
+          "removed": { "type": "boolean", "description": "false = 交付时就不存在（例如被 --no-cleanup 后的重跑处理过）" }
+        }
+      }
+    },
+    "retained": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "项目根相对的保留文件；只应有 output/ 下的视频与教程包"
+    },
+    "purged_cache": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "清理时一并删除的可重建缓存（例如 Remotion bundle）"
+    },
+    "note": { "type": "string", "minLength": 1 }
+  }
+}

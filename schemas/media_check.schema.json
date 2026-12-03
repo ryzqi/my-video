@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/media_check.schema.json",
+  "title": "media_check.json — 实际成片参数、完整解码和响度测量",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "content_id", "video_sha256", "tool_versions", "profile", "integrated_lufs", "true_peak_dbtp", "fully_decoded"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "content_id": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/contentId" },
+    "video_sha256": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" },
+    "tool_versions": {
+      "type": "object", "additionalProperties": false, "required": ["ffmpeg", "ffprobe"],
+      "properties": {
+        "ffmpeg": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" },
+        "ffprobe": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" }
+      }
+    },
+    "profile": {
+      "type": "object", "additionalProperties": false,
+      "required": ["duration", "fps", "nominal_fps", "width", "height", "audio", "video_codec", "audio_codec", "sample_rate", "channels", "sample_aspect_ratio", "display_aspect_ratio", "pixel_format", "rotations", "video_streams", "audio_streams"],
+      "properties": {
+        "duration": { "type": "number", "exclusiveMinimum": 0 },
+        "fps": { "const": 30 }, "nominal_fps": { "const": 30 },
+        "width": { "const": 1080 }, "height": { "const": 1920 }, "audio": { "const": true },
+        "video_codec": { "const": "h264" }, "audio_codec": { "const": "aac" },
+        "sample_rate": { "const": 48000 }, "channels": { "const": 2 },
+        "sample_aspect_ratio": { "const": "1:1" }, "display_aspect_ratio": { "const": "9:16" },
+        "pixel_format": { "enum": ["yuv420p", "yuvj420p"] },
+        "rotations": { "type": "array", "items": { "const": 0 } },
+        "video_streams": { "const": 1 }, "audio_streams": { "const": 1 }
+      }
+    },
+    "integrated_lufs": { "type": "number" },
+    "true_peak_dbtp": { "type": "number" },
+    "fully_decoded": { "const": true }
+  }
+}

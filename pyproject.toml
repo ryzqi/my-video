@@ -1,0 +1,56 @@
+[project]
+name = "mmm-voice"
+version = "0.1.0"
+description = "Local CosyVoice3 synthesis and FunASR fa-zh forced alignment"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "conformer==0.3.2",
+    "diffusers==0.29.0",
+    "einops>=0.8",
+    "funasr==1.4.17",
+    "gdown==5.1.0",
+    "huggingface-hub==0.36.2",
+    "hyperpyyaml==1.2.3",
+    "inflect==7.3.1",
+    "librosa==0.10.2",
+    "lightning==2.2.4",
+    "matplotlib==3.7.5",
+    "modelscope==1.20.0",
+    "numpy==1.26.4",
+    "onnxruntime==1.18.0",
+    "openai-whisper==20231117",
+    "pyarrow==18.1.0",
+    "pyworld==0.3.5",
+    "rich==13.7.1",
+    "setuptools<81",
+    "soundfile==0.12.1",
+    "tensorrt-cu12-bindings==10.13.3.9",
+    "tensorrt-cu12-libs==10.13.3.9",
+    "torch==2.3.1+cu121",
+    "torchaudio==2.3.1+cu121",
+    "transformers==4.51.3",
+    "wetext==0.0.4",
+    "wget==3.2",
+    "x-transformers==2.11.24",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
+# 固定的 Whisper 音频前端在构建时仍导入 pkg_resources。
+build-constraint-dependencies = ["setuptools<81"]
+
+[tool.uv.sources]
+tensorrt-cu12-libs = { index = "nvidia" }
+torch = { index = "pytorch-cu121" }
+torchaudio = { index = "pytorch-cu121" }
+
+[[tool.uv.index]]
+name = "pytorch-cu121"
+url = "https://download.pytorch.org/whl/cu121"
+explicit = true
+
+[[tool.uv.index]]
+name = "nvidia"
+url = "https://pypi.nvidia.com/"
+explicit = true

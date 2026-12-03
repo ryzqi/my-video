@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/apmantza/pi-lens/master/docs/schema/pi-lens-config-v1.json",
+  "ignore": [
+    "scan",
+    "runs",
+    "output",
+    "publish",
+    "third_party",
+    ".cache",
+    ".venv",
+    ".venv-cosyvoice",
+    "assets"
+  ]
+}

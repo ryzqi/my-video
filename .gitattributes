@@ -1,0 +1,13 @@
+# 代码与文档统一使用 LF，避免 Windows 自动转换影响跨平台使用。
+* text=auto eol=lf
+
+# 技能及来源清单按原始字节校验 SHA-256，必须保留原始换行。
+.pi/skills/** -text
+.pi/skills-manifests/** -text
+.pi/skills-lock.json -text
+
+# 本地渲染所需字体作为二进制文件保存。
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary

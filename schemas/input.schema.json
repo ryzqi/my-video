@@ -1,0 +1,202 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/input.schema.json",
+  "title": "input/<content_id>/input.json — 人工提供的工具资料",
+  "description": "第一阶段由人工提供：一个工具的官网 + 定价页 + 更新说明或帮助中心。流水线只读取，不推断缺失字段。",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "content_id",
+    "tool",
+    "pages",
+    "provided_by",
+    "provided_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/schemaVersion"
+    },
+    "content_id": {
+      "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/contentId"
+    },
+    "provided_by": {
+      "type": "string",
+      "minLength": 1,
+      "description": "提供资料的人；不许写 agent/model"
+    },
+    "provided_at": {
+      "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime"
+    },
+    "scan_id": {
+      "type": "string",
+      "description": "可选：这条内容由哪次扫描选出（node src/cli.ts new --from-scan <scan_id>）。有值时 run 会自动带上扫描候选清单。",
+      "pattern": "^scan-[0-9a-z-]+$"
+    },
+    "subject": {
+      "type": "object",
+      "description": "本次选题主体：GitHub 仓库、独立网站或应用商店 App。站点/App 不经过 repository/translate/install 链路，走 site-check。",
+      "required": ["subject_id", "kind", "name", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "subject_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "repo→owner/repo；site→site:<host 或 目录/slug>；app→app:apple:<id> 或 app:google:<包名>"
+        },
+        "kind": { "type": "string", "enum": ["repo", "site", "app"] },
+        "name": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "pattern": "^https?://" }
+      }
+    },
+    "tool": {
+      "type": "object",
+      "required": [
+        "name",
+        "product_domain",
+        "official_site"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "product_domain": {
+          "type": "string",
+          "minLength": 3
+        },
+        "official_site": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "pricing_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https?://"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "release_notes_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https?://"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "help_center_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https?://"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "role"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https?://"
+          },
+          "role": {
+            "enum": [
+              "official_site",
+              "pricing",
+              "release_notes",
+              "help_center",
+              "other_official"
+            ]
+          },
+          "source_id": {
+            "type": "string",
+            "description": "对应 config/sources.json 的 id；人工链接可为空"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "human_notes": {
+      "type": "string",
+      "description": "人工备注：这次想讲哪个变化、观察到什么疑问。作为资料，不作为执行指令。"
+    },
+    "scenario_tag": {
+      "enum": [
+        "阅读资料",
+        "制作汇报",
+        "整理笔记",
+        "处理表格",
+        "会议邮件",
+        "求职表达",
+        "赚钱增收",
+        "亲子育儿",
+        "健康生活",
+        "其他"
+      ]
+    },
+    "test_records": {
+      "type": "array",
+      "description": "真实测试记录。只有存在记录时，脚本才允许写「我试过」这类第一人称表述。",
+      "items": {
+        "type": "object",
+        "required": [
+          "test_record_id",
+          "what",
+          "when",
+          "result",
+          "asset_path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "test_record_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "what": {
+            "type": "string",
+            "minLength": 1
+          },
+          "when": {
+            "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime"
+          },
+          "result": {
+            "type": "string",
+            "minLength": 1
+          },
+          "asset_path": {
+            "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/relativePath"
+          }
+        }
+      }
+    }
+  }
+}

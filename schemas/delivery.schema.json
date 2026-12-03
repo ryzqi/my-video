@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/delivery.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "content_id",
+    "generated_at",
+    "status",
+    "artifacts",
+    "sources"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "content_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "generated_at": {
+      "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime"
+    },
+    "status": {
+      "const": "passed"
+    },
+    "artifacts": {
+      "type": "object",
+      "minProperties": 4,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    },
+    "sources": {
+      "type": "object",
+      "minProperties": 10,
+      "maxProperties": 24,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    },
+    "artifact_probe": {
+      "type": "array",
+      "description": "交付时对安装计划里构件 URL 的回源探测：只靠本地缓存不能证明读者拿得到。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "url", "sha256", "bytes", "status", "reachable", "checked_at"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "pattern": "^https://" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "bytes": { "type": "integer", "minimum": 1 },
+          "status": { "type": "integer", "minimum": 0 },
+          "content_length": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }] },
+          "reachable": { "type": "boolean" },
+          "checked_at": {
+            "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/site_check.schema.json",
+  "title": "site_check.json — 站点/App 主体的真实页面核验记录",
+  "description": "闭源网站或应用商店 App 没有可安装的源码，教程依据只能是本次真实打开的公开页面：每个页面记 HTTP 状态、标题、正文与截图，以及它们的哈希。",
+  "type": "object",
+  "required": ["schema_version", "content_id", "subject", "status", "checked_at", "environment", "pages", "limitations"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "content_id": { "type": "string", "minLength": 1 },
+    "subject": {
+      "type": "object",
+      "required": ["subject_id", "kind", "name", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "subject_id": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["site", "app"] },
+        "name": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "pattern": "^https?://" }
+      }
+    },
+    "status": { "type": "string", "enum": ["passed", "failed"] },
+    "checked_at": { "type": "string", "minLength": 10 },
+    "environment": {
+      "type": "object",
+      "required": ["engine", "viewport", "platform", "user_agent"],
+      "additionalProperties": false,
+      "properties": {
+        "engine": { "type": "string", "minLength": 1 },
+        "viewport": { "type": "string", "minLength": 1 },
+        "platform": { "type": "string", "minLength": 1 },
+        "user_agent": { "type": "string", "minLength": 1 }
+      }
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["page_id", "role", "url", "final_url", "http_status", "title", "text_path", "text_sha256", "screenshot_path", "screenshot_sha256", "text_chars", "observations"],
+        "additionalProperties": false,
+        "properties": {
+          "page_id": { "type": "string", "minLength": 1 },
+          "role": { "type": "string", "enum": ["official_site", "pricing", "release_notes", "help_center", "other_official"] },
+          "url": { "type": "string", "pattern": "^https?://" },
+          "final_url": { "type": "string", "pattern": "^https?://" },
+          "http_status": { "type": "integer", "minimum": 100, "maximum": 599 },
+          "title": { "type": "string" },
+          "text_path": { "type": "string", "minLength": 1 },
+          "text_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "screenshot_path": { "type": "string", "minLength": 1 },
+          "screenshot_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "text_chars": { "type": "integer", "minimum": 0 },
+          "observations": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "limitations": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+  }
+}

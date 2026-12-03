@@ -1,0 +1,32 @@
+{
+  "schema_version": "2.0.0",
+  "media": {
+    "ffmpeg": "D:/ffmpeg/ffmpeg-2026-08-30-git-818cecc6e1-essentials_build/bin/ffmpeg.exe",
+    "ffprobe": "D:/ffmpeg/ffmpeg-2026-08-30-git-818cecc6e1-essentials_build/bin/ffprobe.exe",
+    "timeout_seconds": 300
+  },
+  "narrative": {
+    "max_features": 3,
+    "max_sentence_chars": 18,
+    "max_pricing_lines": 1,
+    "hook_max_seconds": 3,
+    "max_caption_chars": 12
+  },
+  "layout": {
+    "top": 250,
+    "bottom": 430,
+    "right": 168,
+    "left": 64,
+    "caption_height": 120
+  },
+  "audio": {
+    "sample_rate": 48000,
+    "target_lufs": -16,
+    "true_peak_dbtp": -1.5,
+    "tolerance_lu": 1,
+    "bgm_gain_db": -25,
+    "ducking_ratio": 8,
+    "sfx_gain_db": -25,
+    "max_scene_gap_s": 0.35
+  }
+}

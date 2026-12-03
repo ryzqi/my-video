@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/draft_bundle.schema.json",
+  "title": "一次导入的内容草稿",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "content_id", "artifacts"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "content_id": { "type": "string", "minLength": 1 },
+    "artifacts": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "facts": { "$ref": "facts.schema.json" },
+        "brief": { "$ref": "brief.schema.json" },
+        "script": { "$ref": "script.schema.json" },
+        "editorial_review": { "$ref": "editorial_review.schema.json" },
+        "recording_plan": { "$ref": "recording_plan.schema.json" },
+        "storyboard": { "$ref": "storyboard.schema.json" },
+        "assets": { "$ref": "assets.schema.json" },
+        "install_plan": { "$ref": "install_plan.schema.json" },
+        "translation": { "$ref": "translation.schema.json" },
+        "tutorial": { "$ref": "tutorial.schema.json" }
+      }
+    }
+  }
+}

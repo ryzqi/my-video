@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/scan.schema.json",
+  "title": "scan/<scan_id>/sources.json — 一次触发的来源扫描账本",
+  "description": "多来源扫描账本：保存各来源原始 HTML、正文、Markdown 与哈希；并行获取后完整汇总去重的候选板见 candidates.json，GitHub 原榜（最多十条）另存 trending.json。",
+  "type": "object",
+  "required": ["schema_version", "scan_id", "scanned_at", "producer", "scope", "sources", "failures", "note"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/schemaVersion" },
+    "scan_id": {
+      "type": "string",
+      "pattern": "^scan-[0-9]{4}-[0-9]{2}-[0-9]{2}t[0-9]{6}z$",
+      "description": "扫描标识，绑定 trending.json 与 selection.json；每次扫描独立保存。"
+    },
+    "scanned_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+    "sources_config_hash": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256", "description": "来源配置的稳定哈希。新扫描必写；旧扫描仍可按原合同复核，缺少此绑定时不允许 scan --reuse。" },
+    "producer": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/producer" },
+    "scope": {
+      "type": "object",
+      "required": ["layers", "source_ids"],
+      "additionalProperties": false,
+      "properties": {
+        "layers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "enum": ["official", "discovery", "community"] }
+        },
+        "source_ids": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "per_layer_limit": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 0,
+      "description": "成功取得的来源；失败时可为空，原因保存在 failures。",
+      "items": {
+        "type": "object",
+        "required": ["source_id", "layer", "name", "url", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "source_id": { "type": "string", "minLength": 1 },
+          "layer": { "enum": ["official", "discovery", "community"] },
+          "name": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "pattern": "^https?://" },
+          "final_url": { "anyOf": [{ "type": "string", "pattern": "^https?://" }, { "type": "null" }] },
+          "status": {
+            "enum": ["ok", "failed", "skipped"],
+            "description": "扫描来源状态；抓取失败记录在 failures"
+          },
+          "note": { "type": "string" },
+          "title": { "type": ["string", "null"] },
+          "retrieved_at": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/isoDateTime" },
+          "http_status": { "type": ["integer", "null"] },
+          "text_path": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/relativePath" },
+          "content_hash": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" },
+          "html_path": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/relativePath" },
+          "html_hash": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/sha256" },
+          "markdown_path": { "$ref": "https://gmmm.local/schemas/common.defs.schema.json#/definitions/relativePath" },
+          "text_chars": { "type": "integer", "minimum": 0 },
+          "feed_items": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "该来源实际解析出的候选条目数（含 feed、JSON 和页面），在去重及板容量截取前计数。"
+          },
+          "injection_markers": { "type": "array", "items": { "type": "string" } },
+          "secret_hits": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source_id", "url", "error"],
+        "additionalProperties": false,
+        "properties": {
+          "source_id": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "pattern": "^https?://" },
+          "error": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "note": { "type": "string" }
+  }
+}

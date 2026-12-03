@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gmmm.local/schemas/discovery_policy.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "selection_mode",
+    "require_mainland_china"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "operator_pick"
+        ]
+      },
+      "then": {
+        "required": [
+          "operator_pick_note"
+        ]
+      }
+    }
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "selection_mode": {
+      "const": "public_compare"
+    },
+    "require_mainland_china": {
+      "type": "boolean",
+      "description": "是否把中国大陆核心使用路径作为选题门槛。false 时 no/unknown 不淘汰或阻断比较，地区条件仍照实记录；true 时须有依据确认获取、部署、账号、模型/API 和核心功能可用。"
+    },
+    "allow_paid_ai_core": {
+      "type": "boolean",
+      "description": "用户明确授权后，核心功能依赖付费第三方 AI 账号可作为例外；free_core 仍须按实际填写，public_compare 不接受 unknown，教程与视频必须写明账号和费用前提。"
+    },
+    "allow_documented_verification": {
+      "type": "boolean",
+      "description": "用户明确授权后，本机没有的设备/系统步骤可按官方资料交付：verifiable 仍按实际填 no，教程须标 verification_scope=documented、逐条绑定官方证据，并写明未在本机验证。"
+    },
+    "allow_paid_prerequisite": {
+      "type": "boolean",
+      "description": "用户明确授权后，核心前提可能是付费平台账号（如 Apple 开发者计划）不再构成免费条件淘汰项；free_core 仍按实际填写，教程与视频必须写明账号与费用前提。"
+    },
+    "allow_developer_tool": {
+      "type": "boolean",
+      "description": "用户明确授权后，面向开发流程的工具、库和基础设施可作为例外；public_use 仍须按实际填写 no，public_compare 优先真正大众用途，教程与视频必须写明适用人群、宿主条件与不适用场景。"
+    },
+    "operator_pick": {
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+|site:[A-Za-z0-9_.:/-]+|app:(?:apple|google):[A-Za-z0-9_.]+)$",
+      "description": "用户明确指定本期选题：owner/repo、site:<host/路径> 或 app:apple:<id> / app:google:<包名>；只审这一项，其余候选跳过并记原因；指定项仍须在当日候选板上、未重复，并满足本次有效规则。"
+    },
+    "operator_pick_note": {
+      "type": "string",
+      "minLength": 1,
+      "description": "指定选题的授权说明（谁、何时、为什么），写进 selection 的 notes 留档。"
+    }
+  }
+}
