@@ -1,7 +1,9 @@
 ---
 name: tool-factcheck
-description: 核验入选工具的官方功能、价格、范围与门槛，输出带证据、哈希和 claim_id 的 facts.json。
+description: 仅显式工具实测介绍流程。核验入选工具的官方功能、价格、范围与门槛，输出带证据、哈希和 claim_id 的 facts.json。
 ---
+
+> 「普通人生活研究所」账号内容走 `life-video-pipeline`，不使用本技能的工具实测默认规则。
 
 # 核验事实
 

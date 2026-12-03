@@ -1,7 +1,9 @@
 ---
 name: zh-scriptwriter
-description: 根据 brief.json 和 facts.json 编写原创中文介绍脚本及两平台标题；按 claim 类型措辞，保留价格口径、范围及 AI 声明。
+description: 仅显式工具实测介绍流程。根据 brief.json 和 facts.json 编写原创中文介绍脚本及两平台标题；按 claim 类型措辞，保留价格口径、范围及 AI 声明。
 ---
+
+> 「普通人生活研究所」账号内容走 `life-video-pipeline`，不使用本技能的工具实测默认规则。
 
 # 编写脚本
 

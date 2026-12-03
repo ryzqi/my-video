@@ -1,0 +1,85 @@
+{
+  "files": [],
+  "adapter_files": [
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/asset-planner/SKILL.md",
+      "bytes": 5201,
+      "sha256": "0900d85f250303852acff1d7f1677b98c4b3fc05d1596b16dd7ead0e2c90664e"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/content-qa/SKILL.md",
+      "bytes": 5045,
+      "sha256": "644708a63b56cad95a9e2988c8624eb667ff215167a938fdbe637eb33625a026"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/life-distribution/SKILL.md",
+      "bytes": 1270,
+      "sha256": "4af3a9d3b756deab82bb6b8c3e4ffb4d451ffd14e00f084c28380c450c6d034c"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/life-editorial/SKILL.md",
+      "bytes": 1796,
+      "sha256": "cbac94d11813f54278104f0884d534fb8a3c0cc32260c2208779e0c5fabd86b4"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/life-topic-research/SKILL.md",
+      "bytes": 1641,
+      "sha256": "9922ecc913f60d7113cffb3a165e99c8f32e323cf7d405bfdfc1646f37662aa5"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/life-video-pipeline/SKILL.md",
+      "bytes": 1632,
+      "sha256": "a53ffe17d143600ef30bb7f1733c6549c5637ad7471279389d84e2a4780811a0"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/metrics-review/SKILL.md",
+      "bytes": 1480,
+      "sha256": "702299e8c0abcd90d91db3f71435dd20ebd74934c482559d3103454435d9b5f6"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/source-radar/SKILL.md",
+      "bytes": 4524,
+      "sha256": "7ccb4f6f091ebf3e4908b2c618281ddac07a062c5bae6ad3277528c862c67a9b"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/storyboard-planner/SKILL.md",
+      "bytes": 7610,
+      "sha256": "0eb3daa16a6d404468a4607f2ec9186283134389552e1aaf50885bba4f3450ed"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/tool-factcheck/SKILL.md",
+      "bytes": 3903,
+      "sha256": "4584654deb04edacab0915263b5b7881b88b9d49b14bdca1e9d5a21405658ce8"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/tool-video-pipeline/SKILL.md",
+      "bytes": 7617,
+      "sha256": "3b03d3d7ed256f0ef3a77e7b6d36e0767cc714b2d5b7572dc00a42bd1679d3d2"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/topic-screen/SKILL.md",
+      "bytes": 13701,
+      "sha256": "fcaba33b9c26a5e552d8ef4e461f4e79f131ef657ce9bcea8de4d5f212a8e0e4"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/topic-selector/SKILL.md",
+      "bytes": 2390,
+      "sha256": "6271c7a9ba6ad58cd790e0727a717ccd71ed53a4278f3404625a8bf4099f3892"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/video-art-direction/SKILL.md",
+      "bytes": 10381,
+      "sha256": "bc7d21cc11dc9699f53f141938c183d1bbf7369d697fb4cebe2890426b345909"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/voice-timing/SKILL.md",
+      "bytes": 4970,
+      "sha256": "9b8ffa84fb30d6031a77cc52808e17a13cbe305c46ad0dacd193623d0ffb3cbf"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/zh-scriptwriter/SKILL.md",
+      "bytes": 5345,
+      "sha256": "92c437c04eb385f053dbcb1bf7d7afe677f5ac12569210d7d63402402da1c919"
+    }
+  ]
+}

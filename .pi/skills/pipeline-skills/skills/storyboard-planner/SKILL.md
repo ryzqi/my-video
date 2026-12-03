@@ -1,7 +1,9 @@
 ---
 name: storyboard-planner
-description: 将脚本、事实与素材编排为 storyboard.json，按 16 种已实现模板安排画面、色彩与镜头节奏，价格与限制同屏。
+description: 仅显式工具实测介绍流程。将脚本、事实与素材编排为 storyboard.json，按 16 种已实现模板安排画面、色彩与镜头节奏，价格与限制同屏。
 ---
+
+> 「普通人生活研究所」账号内容走 `life-video-pipeline`，不使用本技能的工具实测默认规则。
 
 # 编排分镜
 

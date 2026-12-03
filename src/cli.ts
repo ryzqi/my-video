@@ -633,7 +633,9 @@ const commandSelftest = async (flags: Flags): Promise<number> => {
   }
 };
 
-const HELP = `AI 工具介绍生产线 CLI
+const HELP = `
+生活研究所账号内容：npm run life -- help（以下为旧工具实测 CLI）。
+AI 工具介绍生产线 CLI
 
 用法: node src/cli.ts <命令> [参数]
 

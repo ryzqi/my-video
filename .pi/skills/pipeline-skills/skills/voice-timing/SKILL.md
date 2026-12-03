@@ -1,7 +1,9 @@
 ---
 name: voice-timing
-description: 按句生成中文配音及真实字级时间轴，核对读音词表、声波裁剪、强制对齐与字幕覆盖，输出 voice_index.json 和 captions.json。
+description: 仅显式工具实测介绍流程。按句生成中文配音及真实字级时间轴，核对读音词表、声波裁剪、强制对齐与字幕覆盖，输出 voice_index.json 和 captions.json。
 ---
+
+> 「普通人生活研究所」账号内容走 `life-video-pipeline`，不使用本技能的工具实测默认规则。
 
 # 配音与对齐
 

@@ -1,7 +1,9 @@
 ---
 name: source-radar
-description: 扫描当天已登记渠道候选板，保存各来源快照、失败记录与交付历史，交给 topic-screen 完整比较普通大众可用的工具、网站和 App。
+description: 仅显式工具实测介绍流程。扫描当天已登记渠道候选板，保存各来源快照、失败记录与交付历史，交给 topic-screen 完整比较普通大众可用的工具、网站和 App。
 ---
+
+> 「普通人生活研究所」账号内容走 `life-video-pipeline`，不使用本技能的工具实测默认规则。
 
 # 扫描
 

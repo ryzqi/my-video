@@ -115,8 +115,12 @@
       "repository": "local (this project)",
       "commit": null,
       "path": ".pi/skills/pipeline-skills/skills",
-      "role": "多来源大众选题、真实核验、介绍视频与两平台标题的本地交付和自动清理",
+      "role": "普通人生活研究所双语三平台内容工作流；工具实测流程供显式请求使用",
       "installed_skills": [
+        "life-video-pipeline",
+        "life-topic-research",
+        "life-editorial",
+        "life-distribution",
         "tool-video-pipeline",
         "source-radar",
         "topic-screen",
@@ -132,9 +136,11 @@
         "content-qa",
         "metrics-review"
       ],
-      "source_profile": "由本项目维护，无上游仓库。技能提供操作知识；采集、TTS、对齐、渲染和检查由 node src/cli.ts 执行。涉及契约或检查行为的修改才同步 schemas/、src/stages/checks.ts 与执行能力；纯文案、路由和操作说明做静态核对，不虚构自动闸门。现行工作流见 docs/production-workflow.md，来源与适用边界见各技能本地参考；不自动升级第三方技能或依赖。",
-      "stage_map": "选题（scan/完整screening/select） → 准备与真实核验（capture/固定提交安装或site-check/内容包） → run --bundle（自动录屏/配音/字幕/时间线/混音/渲染/QA/交付/清理/复核；译文/教程/封面按需）",
-      "runtime_requirements": "Node 26、Git、仓库内 Chromium/Remotion、config/pipeline.json 指定的分离 TTS/ASR 环境；搜索工具由当前会话提供，未配置不得冒充搜索。"
+      "source_profile": "由本项目维护；新流程的可执行合同见 src/life/，工作流见 docs/life-workflow.md，旧工具流程见 docs/production-workflow.md。不自动升级第三方技能或依赖。",
+      "stage_map": "life select → life check → life run → life verify / maitian-check → feedback；旧工具工作流单独使用",
+      "runtime_requirements": "生活流程使用 Node、FFmpeg/FFprobe、独立双语 TTS；麦田、扩展与真人登录仅在显式对接时需要。旧工具流程使用原 Chromium/Remotion/配音和对齐环境。",
+      "integrity_manifest": ".pi/skills-manifests/pipeline-skills.json",
+      "integrity_manifest_sha256": "5abe6646028c0494f4a6690863cec913fc09a5386bbc0b1945e523911cc3eaf3"
     },
     {
       "bundle": "humanizer-zh",

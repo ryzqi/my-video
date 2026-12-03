@@ -36,8 +36,6 @@ for (const source of lock.sources) {
 if (refresh) {
   const pipeline = lock.sources.find(source => source.bundle === 'pipeline-skills');
   if (!pipeline) throw new Error('技能来源缺少 pipeline-skills');
-  pipeline.role = '多来源大众选题、真实核验、介绍视频与两平台标题的本地交付和自动清理';
-  pipeline.stage_map = '选题（scan/完整screening/select） → 准备与真实核验（capture/固定提交安装或site-check/内容包） → run --bundle（自动录屏/配音/字幕/时间线/混音/渲染/QA/交付/清理/复核；译文/教程/封面按需）';
   await writeJson(at('.pi/skills-lock.json'), lock);
 }
 console.log(`技能来源完整性通过：${count} 文件，${lock.sources.length} 个来源（含本地技能与只读参考）。`);

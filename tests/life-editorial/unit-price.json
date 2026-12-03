@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0.0",
+  "id": "unit-price-demo",
+  "pillar": "wealth",
+  "topic": "大包装一定更划算吗？先把价格换算到同一单位",
+  "risk": "low",
+  "risk_factors": [],
+  "sources": [
+    {
+      "id": "nist-unit-pricing",
+      "kind": "primary",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/1181e2025/NIST.SP.1181e2025.html",
+      "title": "NIST SP 1181: Unit Pricing Guide, 2025 edition",
+      "accessed_at": "2026-12-03",
+      "excerpt": "In order to compare price and value, the unit of measure used for the unit price should be the same"
+    }
+  ],
+  "claims": [
+    {
+      "id": "same-measure",
+      "source_ids": ["nist-unit-pricing"],
+      "zh": "比较同类商品的单位价格，应使用相同计量单位。",
+      "en": "Compare the price of similar products using the same unit of measure."
+    }
+  ],
+  "versions": {
+    "zh": {
+      "scenes": [
+        {"narration": "货架上有两包燕麦，一大一小。包装更大，就一定更划算吗？", "headline": "大包装不一定更划算", "detail": "情境示意：同种燕麦", "claim_ids": []},
+        {"narration": "比较这两包之前，先统一单位。把每包的标价除以对应的克数，再换算出每一百克多少钱。", "headline": "先把两包换算成同一单位", "detail": "标价除以重量，再用同一单位比较", "claim_ids": ["same-measure"]},
+        {"narration": "下次买同类商品，先看单位价格，再想想自己用不用得完。这两步比只看包装大小更有用。", "headline": "看单价，也看用量", "detail": "规格相近时，先看单位价格", "claim_ids": ["same-measure"]}
+      ]
+    },
+    "en": {
+      "scenes": [
+        {"narration": "You're in the cereal aisle, looking at two bags of the same oats. The bigger bag looks like the better deal. Is it?", "headline": "Which bag is the better deal?", "detail": "An illustrative grocery aisle", "claim_ids": []},
+        {"narration": "Look for the unit price on the shelf tag. If the units differ, divide each price by the package weight. Then compare the cost per ounce.", "headline": "Compare the cost per ounce", "detail": "Use one unit for both packages", "claim_ids": ["same-measure"]},
+        {"narration": "Then ask how much you'll actually use. Buy the smaller bag if the rest would sit in your pantry.", "headline": "Buy what you'll actually use", "detail": "The unit price isn't the only consideration", "claim_ids": ["same-measure"]}
+      ]
+    }
+  },
+  "copy": {
+    "douyin": {"title": "大袋燕麦真便宜？把两袋换算到同一单位", "body": "同种燕麦大小两袋摆在眼前，先别猜，看看哪包的单位价格更低。", "topics": ["消费常识", "超市购物"]},
+    "xhs": {"title": "超市比价技巧｜同类商品怎么算单价", "body": "看净含量，再把标价换算成每一百克的价格。最后估一下自己用不用得完，买菜时可以照着做。", "topics": ["超市购物攻略", "单位价格"]},
+    "youtube": {"title": "How to Compare Grocery Prices Without Guessing", "desc": "Two bags of oats, one simple check. See how to compare grocery unit prices and decide what you will actually use. This is an illustrated scenario.", "tags": ["unit pricing", "grocery shopping"]}
+  }
+}

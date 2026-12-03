@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "fixture": true,
+  "topics": [
+    {
+      "id": "unit-price-demo",
+      "pillar": "wealth",
+      "topic": "大包装一定更划算吗？先把价格换算到同一单位",
+      "audience": "自己买菜、希望看懂包装规格的上班族",
+      "payoff": "下次逛超市，能用同一计量单位对比同类商品",
+      "format": "calculation",
+      "track": "evergreen",
+      "clarity": 3,
+      "visual": 3,
+      "observations": [
+        {
+          "platform": "owned",
+          "kind": "comments",
+          "provenance": "first_party",
+          "url": "https://example.com/life-test-fixture",
+          "observed_at": "2026-12-03T12:00:00Z",
+          "note": "仅用于演示结构的模拟输入，不是已取得的观众数据。"
+        }
+      ]
+    }
+  ],
+  "history": []
+}

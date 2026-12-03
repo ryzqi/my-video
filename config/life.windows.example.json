@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "ffmpeg": "ffmpeg",
+  "ffprobe": "ffprobe",
+  "zh": {
+    "ttsExecutable": "powershell.exe",
+    "ttsArgs": ["-NoProfile", "-NonInteractive", "-File", "scripts/life/tts-windows.ps1", "{language}", "{textFile}", "{output}"],
+    "fontFile": "assets/fonts/NotoSansSC-VF.ttf"
+  },
+  "en": {
+    "ttsExecutable": "powershell.exe",
+    "ttsArgs": ["-NoProfile", "-NonInteractive", "-File", "scripts/life/tts-windows.ps1", "{language}", "{textFile}", "{output}"],
+    "fontFile": "assets/fonts/NotoSansSC-VF.ttf"
+  }
+}
