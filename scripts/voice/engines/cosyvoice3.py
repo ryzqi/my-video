@@ -138,6 +138,12 @@ def main() -> int:
         fp16_requested = bool(settings.get("fp16", False))
         half_weights = bool(settings.get("half_weights", False))
         cache_reference = bool(settings.get("cache_reference", True))
+        cuda_graph = settings.get("cuda_graph", False)
+        graph_max_tokens = settings.get("cuda_graph_max_tokens", 1024)
+        if not isinstance(cuda_graph, bool):
+            raise contract.JobError("engine.settings.cuda_graph 必须是布尔值")
+        if isinstance(graph_max_tokens, bool) or not isinstance(graph_max_tokens, int) or graph_max_tokens < 2:
+            raise contract.JobError("engine.settings.cuda_graph_max_tokens 必须是至少 2 的整数")
         if not isinstance(reference_text, str) or not reference_text:
             raise contract.JobError("engine.settings.reference_text 必须是非空字符串（克隆需要参考音的原话）")
         if not isinstance(prompt_prefix, str) or not isinstance(instruct, str):
@@ -212,7 +218,10 @@ def main() -> int:
     try:
         with inference.inference_initialization():
             model = AutoModel(model_dir=str(model_dir), fp16=fp16)
-        inference.accelerate_decoder(model.model.llm)
+        decoder = inference.accelerate_decoder(
+            model.model.llm, cuda_graph=cuda_graph and use_half_weights,
+            graph_max_tokens=graph_max_tokens, log=contract.log,
+        )
         acoustic = {"backend": "pytorch"}
         if use_half_weights and settings.get("tensorrt", False):
             from _cosy_trt import enable_tensorrt
@@ -331,6 +340,7 @@ def main() -> int:
             "fp16": fp16,
             "half_weights": use_half_weights,
             "acoustic": acoustic,
+            "decoder": decoder,
             "text_frontend": model.frontend.text_frontend,
             "text_frontend_source": wetext_source,
             "reference_features_cached": bool(prompt_spk_id),

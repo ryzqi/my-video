@@ -20,6 +20,7 @@
     "test:injection": "node tests/injection/run.ts",
     "test:pronunciation": "node tests/pronunciation/run.ts",
     "test:align": "node tests/align/run.ts",
+    "test:voice": "node tests/voice/run.ts",
     "test:robots": "node tests/robots/run.ts",
     "test:golden": "node tests/golden/run.ts",
     "test:workflow": "node tests/workflow/run.ts",
@@ -30,7 +31,7 @@
     "test:authoring": "node tests/authoring/run.ts",
     "test:final-delivery": "node tests/final-delivery/run.ts",
     "test:production": "node tests/production/run.ts",
-    "test": "npm run typecheck && npm run test:cli && npm run test:trending && npm run test:discovery && npm run test:site && npm run test:authoring && npm run test:workflow && npm run test:final-delivery && npm run test:injection && npm run test:robots && npm run test:align && npm run test:pronunciation && npm run test:golden"
+    "test": "npm run typecheck && npm run test:cli && npm run test:trending && npm run test:discovery && npm run test:site && npm run test:authoring && npm run test:workflow && npm run test:final-delivery && npm run test:injection && npm run test:robots && npm run test:align && npm run test:voice && npm run test:pronunciation && npm run test:golden"
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",

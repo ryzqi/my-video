@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import tempfile
+import time
 from contextlib import ExitStack, contextmanager
 from functools import partial
 from pathlib import Path
@@ -18,10 +19,11 @@ import torch
 def inference_initialization():
     """只建供最终 llm.pt 严格赋值的 Qwen 骨架，参考音 ONNX 在首次使用时加载。"""
     import onnxruntime
-    from cosyvoice.cli import cosyvoice, frontend
+    from cosyvoice.cli import cosyvoice, frontend  # pyright: ignore[reportMissingImports] - 由适配器加入固定源码路径
     from hyperpyyaml import load_hyperpyyaml
-    from transformers import Qwen2Config, Qwen2ForCausalLM
     from transformers.modeling_utils import no_init_weights
+    from transformers.models.qwen2.configuration_qwen2 import Qwen2Config
+    from transformers.models.qwen2.modeling_qwen2 import Qwen2ForCausalLM
 
     # 上游先加载近 1 GB 的基座，再用 llm.pt 覆盖全部参数；RoPE 的非持久缓冲必须在真设备生成。
     def qwen_skeleton(model_path):
@@ -31,7 +33,7 @@ def inference_initialization():
 
     def inference_config(stream, overrides):
         # 固定 YAML 把训练集管线和推理网络放在一起。跳过这些解析项也省去 pyarrow、pyworld 导入。
-        unused = dict.fromkeys((
+        unused: dict[str, None] = dict.fromkeys((
             "data_pipeline", "data_pipeline_gan", "parquet_opener", "tokenize", "filter", "resample", "truncate",
             "compute_fbank", "compute_f0", "parse_embedding", "shuffle", "sort", "batch", "padding",
         ))
@@ -85,17 +87,22 @@ def sample_speech_token(scores, decoded_tokens, sampling, top_p=0.8, top_k=25, w
     return token
 
 
-def accelerate_decoder(language_model):
-    """只算音频 token 用到的最后隐藏层，沿用 Qwen 的掩码与 KV 缓存。"""
-    from cosyvoice.utils.common import ras_sampling
+def accelerate_decoder(language_model, *, cuda_graph: bool = False, graph_max_tokens: int = 1024, log=None) -> dict:
+    """只算最后隐藏层；可选静态 KV + CUDA Graph 减少单 token 的 CPU 调度。"""
+    from _cosy_graph import CudaGraphDecoder
+    from cosyvoice.utils.common import ras_sampling  # pyright: ignore[reportMissingImports] - 由适配器加入固定源码路径
 
     encoder = language_model.llm
     backbone = encoder.model.model
+    graph: CudaGraphDecoder | None = None
+    graph_attempted = False
+    graph_enabled = cuda_graph and next(backbone.parameters()).device.type == "cuda"
+    status = {"backend": "eager", "graph_tokens": 0, "eager_tokens": 0, "cache_overflows": 0}
 
-    def forward_one_step(xs, masks, cache=None):
+    def forward_one_step(xs, masks=None, cache=None):
         result = backbone(
             inputs_embeds=xs,
-            attention_mask=masks[:, -1, :],
+            attention_mask=masks[:, -1, :] if masks is not None else None,
             past_key_values=cache,
             use_cache=True,
             output_hidden_states=False,
@@ -104,11 +111,67 @@ def accelerate_decoder(language_model):
         return result.last_hidden_state, result.past_key_values
 
     encoder.forward_one_step = forward_one_step
+    original_wrapper = language_model.inference_wrapper
+
+    @torch.inference_mode()
+    def decode_single(lm_input, sampling, min_len, max_len, uuid):
+        nonlocal graph, graph_attempted
+        if lm_input.shape[0] != 1 or hasattr(language_model, "vllm"):
+            yield from original_wrapper(lm_input, sampling, min_len, max_len, uuid)
+            return
+        if graph_enabled and not graph_attempted and lm_input.shape[1] < graph_max_tokens:
+            graph_attempted = True
+            started = time.perf_counter()
+            try:
+                graph = CudaGraphDecoder(backbone, graph_max_tokens)
+            except RuntimeError as exc:
+                # 捕获前失败可以完整退回普通解码；运行中的图错误则由正式适配器报失败。
+                status["reason"] = str(exc)
+                if log:
+                    log(f"CUDA Graph 初始化失败，使用普通解码：{exc}")
+                torch.cuda.empty_cache()
+            else:
+                status.update(backend="cuda_graph", max_cache_tokens=graph_max_tokens,
+                              capture_s=round(time.perf_counter() - started, 3))
+                if log:
+                    log(f"CUDA Graph 已捕获，KV 容量 {graph_max_tokens} tokens，跨句复用")
+        use_graph = graph is not None and lm_input.shape[1] < graph_max_tokens
+        # zero_shot / instruct2 拼接的是一条无 padding 的提示。首步由 SDPA 做因果注意力，
+        # 之后每步只有一个 query，使用全部已有 KV；传 None 与上游全 1 掩码等价。
+        # 同时避免每 token 的 ones/tril/bool 分配和 HF 对全 1 掩码的 GPU→CPU 检查。
+        out_tokens = []
+        cache = None
+        for index in range(max_len):
+            if use_graph and graph is not None and index > 0 and graph.length >= graph.capacity:
+                cache = graph.dynamic_cache()
+                use_graph = False
+                status["cache_overflows"] += 1
+                if log:
+                    log("本句达到静态 KV 容量，保留全部上下文继续普通解码")
+            if use_graph and graph is not None:
+                if index == 0:
+                    prediction = graph.prefill(lm_input)
+                else:
+                    prediction = graph.step(lm_input)
+                    status["graph_tokens"] += 1
+            else:
+                prediction, cache = encoder.forward_one_step(lm_input, cache=cache)
+                status["eager_tokens"] += 1
+            logp = language_model.llm_decoder(prediction[:, -1]).log_softmax(dim=-1)
+            token = language_model.sampling_ids(logp.squeeze(0), out_tokens, sampling, ignore_eos=index < min_len)
+            if token in language_model.stop_token_ids:
+                break
+            yield token
+            out_tokens.append(token)
+            lm_input = language_model.speech_embedding.weight[token].reshape(1, 1, -1)
+
+    language_model.inference_wrapper = decode_single
     sampler = language_model.sampling
     if isinstance(sampler, partial) and sampler.func is ras_sampling:
         language_model.sampling = partial(sample_speech_token, *sampler.args, **sampler.keywords)
     elif sampler is ras_sampling:
         language_model.sampling = sample_speech_token
+    return status
 
 
 def cache_reference(model, model_dir: Path, audio: Path, prompt: str, cache_dir: Path) -> str:

@@ -52,6 +52,8 @@
           "half_weights": true,
           "cache_reference": true,
           "tensorrt": true,
+          "cuda_graph": true,
+          "cuda_graph_max_tokens": 1024,
           "vram_required_mib": 2600,
           "reference_audio": "third_party/cosyvoice/asset/zero_shot_prompt.wav",
           "reference_text": "希望你以后能够做的比我还好呦。",

@@ -32,10 +32,11 @@ export async function runPythonScript(options: PythonRunOptions): Promise<Proces
   await prepareScratch(scratch);
   return runProcess({
     command: python,
-    args: ['-B', at(options.scriptRel), ...options.args],
+    args: ['-X', `pycache_prefix=${at('.cache', 'python')}`, at(options.scriptRel), ...options.args],
     cwd: options.cwd,
     scope: options.scriptRel,
-    env: { PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', ...scratchEnv(scratch), ...(options.extraEnv ?? {}) },
+    // 共享字节码缓存留在项目内，避免每次重编译 torch / transformers / FunASR 及其依赖。
+    env: { PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', ...scratchEnv(scratch), ...(options.extraEnv ?? {}), PYTHONDONTWRITEBYTECODE: '' },
     timeoutMs: options.timeoutMs,
     onLine: (line) => log.info(options.scriptRel, line),
   });

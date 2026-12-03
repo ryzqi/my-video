@@ -40,7 +40,8 @@ def main() -> int:
     folder = ROOT / ".scratch/voice-smoke/current"
     temp = folder / "tmp"
     temp.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="",
+               OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
     env.update({key: str(temp) for key in ("TMP", "TEMP", "TMPDIR")})
     env.update({key: str(ROOT / ".cache/home") for key in ("HOME", "USERPROFILE")})
     job_path = folder / "tts_job.json"
@@ -54,7 +55,7 @@ def main() -> int:
     trim = config["content"]["audio_trim"]
     write_json(job_path, {"job_version": "1.0.0", "engine": engine, "audio_trim": trim, "segments": tts_segments})
     command = [
-        sys.executable, "-B", str(ROOT / engine["script"]), "--job", str(job_path),
+        sys.executable, "-X", f"pycache_prefix={ROOT / '.cache/python'}", str(ROOT / engine["script"]), "--job", str(job_path),
         "--device", os.environ.get("COSYVOICE_DEVICE", voice["device_default"]), "--fallback", voice["device_fallback"],
     ]
     process = subprocess.run(command, cwd=ROOT, env=env)

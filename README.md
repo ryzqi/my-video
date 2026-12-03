@@ -71,6 +71,12 @@ node 'G:\mmm\src\cli.ts' delivery-check --delivered 'output/<日期>/<content>-<
 
 同一条视频的旁白共用一次模型加载，后续启动从 `.cache/cosyvoice-reference/` 复用参考音特征。RTX 3060 Laptop 使用本机编译的 TensorRT FP16 声学引擎。换显卡、换模型或清理 `.cache/cosyvoice-trt/` 后，在项目根运行下面的构建命令。计划缺失或输入超出编译范围时，配音自动使用 PyTorch 并记录原因。
 
+RTX 3060 Laptop 6 GB 默认同时启用 Qwen2 单 token CUDA Graph，减少逐 token 的 CPU 调度；图和静态 KV 在同一作业内跨句复用。`voice.engines.cosyvoice3.settings.cuda_graph` 控制开关，`cuda_graph_max_tokens` 默认 1024。长句达到容量后保留全部 KV 继续普通解码；图初始化失败时记录原因并使用普通解码，运行中的错误仍按合成失败处理。`tts_result.json` 的 `decoder` 保存实际后端、图执行次数、普通解码次数、容量与捕获时间。
+
+正式 Python 入口与烟测统一把字节码缓存写入 `.cache/python/`，避免重复编译 PyTorch、Transformers、FunASR 及其依赖。首次生成缓存，以后由 Python 按源码校验；删除该目录后会自动重建。音色、采样、语速和声波裁剪沿用原配置。
+
+2026-12-03 在 i7-12700H、31.69 GiB 内存、RTX 3060 Laptop 6 GB、PyTorch 2.3.1+cu121 / Transformers 4.51.3 上实测：同一组四句样音共 15.59 秒，三轮交错对照，不清空系统文件缓存。配音完整调用中位数 35.81→20.76 秒，其中模型合成 12.51→5.63 秒；字幕完整调用 19.36→12.05 秒；每轮配音加字幕合计再取中位数为 57.91→33.17 秒。优化后的三轮样音及裁剪前 WAV 均与原版 SHA-256 一致，每轮字幕 88/88 字符完整覆盖。PyTorch 峰值预留显存 1168→1222 MiB（不含桌面及 TensorRT 的全部占用）。这些结果只覆盖上述样本与本机环境。
+
 运行临时文件进入 `.scratch/<content>/<run>/`，子进程 HOME 进入 `.cache/home`。第三方安装须经过脚本审阅和精确计划批准。需要操作系统级隔离时使用容器或虚拟机。
 
 ```powershell
@@ -86,7 +92,7 @@ npm run smoke:align
 node 'G:\mmm\src\cli.ts' selftest
 ```
 
-`npm test` 包含类型检查、CLI、选题/站点、工作流、最终交付生命周期、错误注入、robots、对齐和读音回归。金标准尚无真实案例时会明确提示，不当作真实工具质量已验证。报告只说明实际执行的自动检查，不生成或要求人工审片结论。
+`npm test` 包含类型检查、CLI、选题/站点、工作流、最终交付生命周期、错误注入、robots、对齐和读音回归。`npm run test:voice` 另用小型真实 Qwen2 检查解码等价、采样和停止边界、显式掩码、字节码缓存及失效；有 CUDA 时再检查图复用、长句回退和图初始化失败。该离线回归不加载正式配音权重，真实样音仍用上面的烟测验证。金标准尚无真实案例时会明确提示，不当作真实工具质量已验证。报告只说明实际执行的自动检查，不生成或要求人工审片结论。
 
 三阶段工作流、内容包、真实录屏、口语审阅、三层混音、安全区和自动媒体检查见 [生产工作流](docs/production-workflow.md)。规则见 [AGENTS.md](AGENTS.md)，合同见 [schemas/](schemas/)。
 

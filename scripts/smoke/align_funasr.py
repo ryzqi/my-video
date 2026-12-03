@@ -27,10 +27,10 @@ def main() -> int:
     tmp = SMOKE_DIR / "tmp"
     tmp.mkdir(exist_ok=True)
     home = str(ROOT / ".cache/home")
-    device = os.environ.get("ALIGN_DEVICE", config["device_default"])
+    device = os.environ.get("ALIGN_DEVICE", str(config["device_default"]))
     completed = subprocess.run(
         [
-            sys.executable, "-B", str(ROOT / "scripts/voice/align_sentences.py"),
+            sys.executable, "-X", f"pycache_prefix={ROOT / '.cache/python'}", str(ROOT / "scripts/voice/align_sentences.py"),
             "--job", str(job_path), "--device", device, "--fallback", config["device_fallback"],
         ],
         cwd=ROOT,
@@ -43,6 +43,7 @@ def main() -> int:
             "TMPDIR": str(tmp),
             "PYTHONIOENCODING": "utf-8",
             "PYTHONUTF8": "1",
+            "PYTHONDONTWRITEBYTECODE": "",
         },
     )
     if completed.returncode:
