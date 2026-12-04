@@ -23,7 +23,7 @@ test('rank and observations cannot imply reach; popular awareness does not beat 
   const better = { ...example, id: 'b-direct', premise_key: 'direct-need', topic: '比较包装后的具体决定', clarity: 2, visual: 2 };
   const shallower = { ...example, id: 'a-curious', premise_key: 'thin-curiosity', topic: '只有一个真正的问题', clarity: 3, visual: 3,
     observations: [{ ...decision, kind: 'board', intent: 'curiosity', likes: 9_000_000 }, query] };
-  assert.deepEqual(select([shallower, better]).shortlist.map(x => x.id), ['b-direct', 'a-curious']);
+  assert.deepEqual(select([shallower, better]).shortlist.map(x => x.id), ['b-direct']);
   const boards = [{ ...decision, kind: 'board' }, { ...query, kind: 'board' }];
   assert.equal(select([{ ...example, observations: boards }]).shortlist.length, 0);
 });
@@ -86,5 +86,51 @@ test('bad IDs, example domains in production, private URLs and legacy score-only
     { ...example, observations: [{ ...decision, url }] }
   ])]) assert.throws(() => select(topics));
   assert.throws(() => selectLifeTopics({ ...fixture, fixture: false }, now), /示例域名/);
-  assert.throws(() => selectLifeTopics({ ...fixture, schema_version: '1.0.0' }, now), /重新采集需求板/);
+  for (const schema_version of ['1.0.0','2.0.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
+});
+
+test('rejects the reported USB-C checklist even with two valid signals and a filled decision form', () => {
+  const usb = { ...structuredClone(example), id: 'usb-c-no-video', premise_key: 'usb-c-no-video-troubleshooting',
+    topic: 'USB-C 能充电却没画面，先查哪三处', format: 'checklist', lane: 'basic-troubleshooting' };
+  for (const topic of [usb, { ...usb, lane: 'life-decision' }, { ...usb, topic: '外接显示器接口常见问题' }]) {
+    const result = select([topic]);
+    assert.equal(result.rows[0]?.independent, 2);
+    assert.equal(result.shortlist.length, 0);
+    assert.match(result.rows[0]!.reasons.join(), /基础排查/);
+  }
+});
+test('Chinese evidence, an independent cost case, separate facts and a genuine A/B reversal are required', () => {
+  const cases = [
+    { row: { ...example, observations: [{...decision, market:'en'}, query] }, failure: /缺少中文受众/ },
+    { row: { ...example, observations: [{ ...decision, consequence: undefined }, query] }, failure: /具体现实代价/ },
+    { row: { ...example, decision: {...example.decision, case_id:query.id} }, failure: /具体现实代价/ },
+    { row: { ...example, decision: {...example.decision, fact_basis: [{...example.decision.fact_basis[0],url:decision.url}]} }, failure: /事实依据/ },
+    { row: { ...example, decision: {...example.decision, options: [example.decision.options[0], {...example.decision.options[1], action:example.decision.options[0].action}]} }, failure: /改变选择和结果/ },
+  ];
+  for (const { row, failure } of cases) {
+    const result = select([row]);
+    assert.equal(result.shortlist.length, 0);
+    assert.match(result.rows[0]!.reasons.join(), failure);
+  }
+});
+test('multiple discovery signals never displace independently sourced audience intent', () => {
+  const clue = { ...query, id: 'large-trend', platform: 'douyin', kind: 'board', role: 'discovery', market: 'zh', origin: 'one-chart',
+    url: 'https://example.org/trend-list', excerpt: '只在榜单看到热词，不知道观众为什么点开', likes: 100_000_000 };
+  const same = select([{ ...example, observations: [clue, decision, query] }]);
+  assert.deepEqual(same.shortlist[0]?.corroborated_by, ['fixture-query','fixture-question']);
+  assert.equal(same.shortlist[0]?.score, select().shortlist[0]?.score);
+  assert.equal(select([{ ...example, observations: [clue, decision] }]).shortlist.length, 0);
+});
+
+test('trend dashboards and help articles cannot masquerade as a first-person demand source', () => {
+  for (const url of ['https://www.dell.com/support/kbdoc/zh-cn/000217958/',
+    'https://support.google.com/youtube/answer/17232321',
+    'https://trends.google.com/trends/explore?q=usb-c']) {
+    const result = select([{ ...example, observations: [{ ...decision, url }, query] }]);
+    assert.equal(result.rows[0]?.independent, 1);
+    assert.equal(result.shortlist.length, 0);
+  }
+  const a = {...decision, url:'https://global.v2ex.co/t/1261160'};
+  const b = {...query, url:'https://www.v2ex.com/t/1261160?utm_source=copied'};
+  assert.equal(select([{...example, observations:[a,b]}]).rows[0]?.independent, 1);
 });

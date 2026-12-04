@@ -4,7 +4,8 @@ import { createReadStream } from 'node:fs';
 import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { selectLifeTopics } from './selection.ts';
+import { lifeEvidenceKey, selectLifeTopics } from './selection.ts';
+import { LIFE_TOPIC_SOURCES } from './topic-sources.ts';
 import { LIFE_MOTION_RENDERER } from './motion.ts';
 import { lifeTtsMode, prepareLifeScenes } from './media.ts';
 import { exportLifeDelivery, lifeDeliveryDate, lifeInventory as inventory, locateLifeDelivery, materializeLifeDelivery, verifyLifeDelivery } from './delivery.ts';
@@ -13,6 +14,7 @@ const root = resolve(import.meta.dirname, '../..');
 const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const usage = `普通人生活研究所
 
+  npm run life -- sources
   npm run life -- select --board <项目内 JSON>
   npm run life -- check --episode <项目内 JSON>
   npm run life -- run --board <项目内 JSON> --episode <项目内 JSON> --config <本机可信配置 JSON>
@@ -100,6 +102,11 @@ export async function lifeMain(args: string[]): Promise<number> {
   const [command = 'help', ...tail] = args;
   if (command === 'help' || command === '--help') { console.log(usage); return 0; }
   if (await realpath(process.cwd()) !== await realpath(root)) throw new Error('请在项目根运行 life 命令');
+  if (command === 'sources') {
+    flags(tail, []);
+    json(LIFE_TOPIC_SOURCES);
+    return 0;
+  }
   if (command === 'select') {
     const opt = flags(tail, ['--board']);
     const result = selectLifeTopics(await input(opt('--board')), new Date().toISOString());
@@ -126,6 +133,17 @@ export async function lifeMain(args: string[]): Promise<number> {
     if (!preview && selected.fixture) throw new Error('测试需求板不能用于正式交付，请用 life preview');
     const chosen = selected.shortlist.find(x => x.id === draft.id);
     if (!chosen || chosen.pillar !== draft.pillar || chosen.topic !== draft.topic) throw new Error('稿件未对应当前入围选题，或选题信息不一致');
+    const factAnchors = new Set(chosen.decision.fact_basis.map(row => lifeEvidenceKey(row.url)));
+    const matchedSources = new Set(draft.sources.filter(source =>
+      source.kind === 'primary' && factAnchors.has(lifeEvidenceKey(source.url))).map(source => source.id));
+    const mechanismClaims = new Set(draft.claims.filter(claim =>
+      claim.source_ids.some(id => matchedSources.has(id))).map(claim => claim.id));
+    for (const {scenes} of Object.values(draft.versions)) {
+      if (!scenes.some(scene => scene.beat === 'mechanism' && scene.claim_ids.some(id => mechanismClaims.has(id)))) {
+        throw new Error('双语机制分镜须引用选题板 decision.fact_basis 中实际使用的一手出处');
+      }
+    }
+
     prepareLifeScenes(draft.versions.zh.scenes, 'zh-CN');
     prepareLifeScenes(draft.versions.en.scenes, 'en-US');
     const c = config(await input(opt('--config')));

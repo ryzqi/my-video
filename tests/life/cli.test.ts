@@ -43,6 +43,12 @@ test('preview CLI exports four public files without covers and verifies internal
     for (const [name, data] of [['board', board], ['episode', episode], ['config', config]] as const) {
       await writeFile(join(temp, `${name}.json`), JSON.stringify(data));
     }
+    const bogus = structuredClone(board);
+    bogus.topics[0].decision.fact_basis[0].url = 'https://example.org/unrelated-facts';
+    await writeFile(join(temp, 'unbound.json'), JSON.stringify(bogus));
+    const unbound = cli('preview', '--board', join(temp, 'unbound.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'missing-config.json'));
+    assert.equal(unbound.status, 1);
+    assert.match(unbound.stderr, /双语机制分镜须引用/);
     const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
     const motion = { renderer: 'continuous-hero-v1', matched: 2, handoffs: 2 };
@@ -67,4 +73,13 @@ test('preview CLI exports four public files without covers and verifies internal
     }
     await rm(temp, { recursive: true, force: true });
   }
+});
+
+test('exposes separate demand, discovery and fact collection routes', () => {
+  const result = cli('sources');
+  assert.equal(result.status, 0, result.stderr);
+  const {routes} = JSON.parse(result.stdout);
+  assert.ok(routes.some((x: {role: string; market: string}) => x.role === 'audience_case' && x.market === 'zh'));
+  assert.ok(routes.some((x: {role: string}) => x.role === 'discovery'));
+  assert.ok(routes.some((x: {role: string}) => x.role === 'fact_only'));
 });

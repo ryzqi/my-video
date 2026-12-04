@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0.0",
+  "schema_version": "3.0.0",
   "fixture": true,
   "topics": [
     {
@@ -26,7 +26,9 @@
           "signal_at": "2026-12-03T11:15:00Z",
           "window": "夹具模拟大陆中文评论样本，非真实统计",
           "excerpt": "夹具模拟：结账前想知道两款燕麦按同等重量谁更省",
-          "intent": "decision"
+          "intent": "decision",
+          "role": "audience_case",
+          "consequence": "模拟案例：小份够吃却买了大包，开封后剩余燕麦未使用"
         },
         {
           "id": "fixture-query",
@@ -41,7 +43,8 @@
           "signal_at": "2026-12-03T12:00:00Z",
           "note": "仅用于演示独立证据结构，不是已取得的公开数据。",
           "window": "Fixture: thirty-day search window, English, hypothetical",
-          "excerpt": "Fixture: how to compare price per unit across pack sizes."
+          "excerpt": "Fixture: how to compare price per unit across pack sizes.",
+          "role": "audience_intent"
         }
       ],
       "premise_key": "grocery-pack-size-per-unit",
@@ -66,6 +69,32 @@
           {
             "url": "https://example.net/fixture-waste-article",
             "observation": "夹具模拟第二条同题内容，讲大包装吃不完但不画时间线"
+          }
+        ]
+      },
+      "lane": "life-decision",
+      "decision": {
+        "cost_axis": "money",
+        "case_id": "fixture-question",
+        "hidden_cost": "买回去实际吃掉的重量少于包装规格，没吃完的部分也付了钱",
+        "hinge": "在大包吃不完，且小包已够覆盖实际需求时，低标价单价不一定省钱",
+        "model": "示意：用到手总价分别除以实际会吃掉的重量，保持商品和用量单位一致",
+        "options": [
+          {
+            "when": "两袋都能在保质期内用完，且后面还会购买同类商品",
+            "action": "统一到每百克价格后选更低的一袋",
+            "outcome": "大包装在这个特定示例里有更低的每百克成本"
+          },
+          {
+            "when": "近期只吃得完小包装，剩余大袋会被浪费",
+            "action": "用预计吃掉的重量重算两袋，再选小袋",
+            "outcome": "例中多付的三块没有得到额外可用份量"
+          }
+        ],
+        "fact_basis": [
+          {
+            "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/1181e2025/NIST.SP.1181e2025.html",
+            "finding": "比较相似商品的单位价格，应使用相同计量单位；估算实际用量是本样片的示意模型，并非该指南的实测结论。"
           }
         ]
       }
