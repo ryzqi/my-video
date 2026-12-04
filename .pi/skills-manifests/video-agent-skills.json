@@ -8,63 +8,63 @@
       "git_blob": "d4cae1a9bd4d1ce24c4b6505df00e60bfd340d5f",
       "sha256": "8954db8e00ded3d5a4716d66e9409c4007e458a7bb1c028cd6a254033011cc2b",
       "bytes": 1072,
-      "local_path": ".pi/skills/video-agent-skills/LICENSE"
+      "local_path": ".pi/reference-library/video-agent-skills/LICENSE"
     },
     {
       "source_path": "skills/studio-script/references/ai-tells.md",
       "git_blob": "8465ce59c9ca917d1c06e45f634494800063fa9b",
       "sha256": "5201a2573e1f832cd29211129dd30ed39ec0d48bb84eddd4656d8f50277f6993",
       "bytes": 6708,
-      "local_path": ".pi/skills/video-agent-skills/skills/studio-script/references/ai-tells.md"
+      "local_path": ".pi/reference-library/video-agent-skills/skills/studio-script/references/ai-tells.md"
     },
     {
       "source_path": "skills/studio-script/references/funnel.md",
       "git_blob": "9ee3356636af6b41cd954776d1792865811d47fc",
       "sha256": "4df7d19a2f96df70eb8d77a4445d077b4f59efec71357c6d254957d49f4ef098",
       "bytes": 5578,
-      "local_path": ".pi/skills/video-agent-skills/skills/studio-script/references/funnel.md"
+      "local_path": ".pi/reference-library/video-agent-skills/skills/studio-script/references/funnel.md"
     },
     {
       "source_path": "skills/studio-script/references/hooks.md",
       "git_blob": "ab0b41c260aa24d7280b668434fb02eefa4c3790",
       "sha256": "8f9c64d17131ff5a8aaee266317ce69bef85fd55e662e15d77793da7f39f256f",
       "bytes": 8076,
-      "local_path": ".pi/skills/video-agent-skills/skills/studio-script/references/hooks.md"
+      "local_path": ".pi/reference-library/video-agent-skills/skills/studio-script/references/hooks.md"
     },
     {
       "source_path": "skills/studio-script/references/humanize.md",
       "git_blob": "15d9f2ef053df4a41c63011a22268507b24653d7",
       "sha256": "8774fb38ce39011e3ae7238cd08e7a58b172b5552e0805208d0fcd9f8ed324bc",
       "bytes": 5061,
-      "local_path": ".pi/skills/video-agent-skills/skills/studio-script/references/humanize.md"
+      "local_path": ".pi/reference-library/video-agent-skills/skills/studio-script/references/humanize.md"
     },
     {
       "source_path": "skills/studio-script/references/making-of.md",
       "git_blob": "34d6b2ee43cc537fc9543f111e8b79c31e62afe1",
       "sha256": "1f8b3b4b54d217388fa801f1d719ee8fe057fbf7bde0103ba5499c282d7d2252",
       "bytes": 2916,
-      "local_path": ".pi/skills/video-agent-skills/skills/studio-script/references/making-of.md"
+      "local_path": ".pi/reference-library/video-agent-skills/skills/studio-script/references/making-of.md"
     },
     {
       "source_path": "skills/studio-script/references/script-rules.md",
       "git_blob": "1e38172cd1963d5caff9d00b821a10e68245cbb5",
       "sha256": "eb0beaf782e979e31d26ca82c68d7a9df739ac612e7e34d38ddce9ed30e6c53c",
       "bytes": 6704,
-      "local_path": ".pi/skills/video-agent-skills/skills/studio-script/references/script-rules.md"
+      "local_path": ".pi/reference-library/video-agent-skills/skills/studio-script/references/script-rules.md"
     },
     {
       "source_path": "skills/studio-script/references/viral-research.md",
       "git_blob": "bc9f39c6e971fcdc853d2725f3da6be030e1d76b",
       "sha256": "98f55112e5b2b6d585176007b91900058c175738ca178f32c3e0079420f33fc3",
       "bytes": 6874,
-      "local_path": ".pi/skills/video-agent-skills/skills/studio-script/references/viral-research.md"
+      "local_path": ".pi/reference-library/video-agent-skills/skills/studio-script/references/viral-research.md"
     },
     {
       "source_path": "skills/studio-script/references/viral.md",
       "git_blob": "685b1f84fd50c3c04220db1ac3ebc244b54bb4a3",
       "sha256": "edbe5b888a1ad1a9d493b7068592fa3404fac058fc37b40df08f62653c17888a",
       "bytes": 4470,
-      "local_path": ".pi/skills/video-agent-skills/skills/studio-script/references/viral.md"
+      "local_path": ".pi/reference-library/video-agent-skills/skills/studio-script/references/viral.md"
     },
     {
       "source_path": "skills/studio-script/SKILL.md",
@@ -74,7 +74,7 @@
       "normalization": "Existing local frontmatter adaptation: description shortened from 1084 to 997 characters to fit Pi's 1024-character limit; body unchanged against the fixed upstream Git blob.",
       "sha256": "5b6a714220fcff91a3ca796b4d45d5cdbfd789290b2648ff44e724b47633396c",
       "bytes": 11462,
-      "local_path": ".pi/skills/video-agent-skills/skills/studio-script/SKILL.md"
+      "local_path": ".pi/reference-library/video-agent-skills/skills/studio-script/SKILL.md"
     }
   ]
 }

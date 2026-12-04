@@ -11,8 +11,10 @@ const temp = await mkdtemp(join(area, 'life-media-test-'));
 const input: LifeMediaInput = {
   language: 'en-US',
   scenes: [
-    { headline: 'Before a free trial', detail: 'Check the renewal price and date.', narration: 'Start with the renewal date. Write it down before you sign up.' },
-    { headline: 'Keep a record', detail: 'Save the terms with the date.', narration: 'Keep a copy of what the screen said.' },
+    { headline: 'Before a free trial', detail: 'Check the renewal price and date.', narration: 'Start with the renewal date. Write it down before you sign up.',
+      visual: {layout: 'compare', prop: 'calendar', labels: ['Trial', 'Renewal']} },
+    { headline: 'Keep a record', detail: 'Save the terms with the date.', narration: 'Keep a copy of what the screen said.',
+      visual: {layout: 'steps', prop: 'phone', labels: ['Check', 'Save', 'Confirm']} },
   ],
   outputDir: join(temp, 'normal'),
   ...(process.env.FFMPEG ? { ffmpeg: process.env.FFMPEG } : {}),
@@ -29,6 +31,26 @@ try {
   assert.ok(srt.startsWith('1\n00:00:00,000 --> '));
   assert.ok(srt.includes('Start with the renewal date.'));
   assert.ok(srt.includes('Keep a copy'));
+  const artworkAt = (seconds: number): Buffer => {
+    const frame = spawnSync(input.ffmpeg ?? 'ffmpeg', [
+      '-v', 'error', '-ss', String(seconds), '-i', result.videoPath, '-frames:v', '1', '-an',
+      '-vf', 'crop=780:480:80:570,scale=78:48,format=gray', '-threads', '1', '-f', 'rawvideo', '-',
+    ]);
+    assert.equal(frame.status, 0, frame.stderr.toString());
+    assert.equal(frame.stdout.length, 78 * 48);
+    return frame.stdout;
+  };
+  const start = artworkAt(0), settled = artworkAt(.90);
+  const delta = (a: Buffer, b: Buffer) => a.reduce((total, channel, i) => total + Math.abs(channel - b[i]!), 0) / a.length;
+  assert.ok(delta(start, settled) > 2, 'central artwork must actually move within one cue');
+  const end = srt.match(/--> 00:00:(\d+),(\d+)/u);
+  assert.ok(end);
+  const cueBoundary = Number(end[1]) + Number(end[2]) / 1000;
+  assert.ok(delta(artworkAt(cueBoundary - .1), artworkAt(cueBoundary + .1)) < 1.5,
+    'one scene must not replay its entrance when narration moves to its next cue');
+  await assert.rejects(() => renderLifeVideo({ ...input, scenes: [
+    {headline: 'Invalid comparison', narration: 'A valid narration.', visual: {layout:'compare',prop:'book',labels:['one']}},
+  ] }), /视觉标签/);
   const batchInput = { ...input, outputDir: join(temp, 'batch'),
     ttsArgs: [join(projectRoot(), 'tests', 'life-media', 'tts-batch-fixture.mjs'), '{jobFile}'] };
   const batch = await renderLifeVideo(batchInput);
@@ -48,7 +70,7 @@ try {
     ...await renderLifeCovers({ ...coverInput, language: 'en-US', headline: 'Before a Free Trial' }),
   };
   for (const [platform, expected] of [
-    ['douyin', '1440x1080'], ['xiaohongshu', '1080x1440'], ['youtube', '1920x1080'],
+    ['douyin', '1440x1080'], ['xiaohongshu', '1080x1440'], ['youtube', '1920x1080'], ['youtubeShorts', '1080x1920'],
   ] as const) {
     const path = covers[platform];
     assert.ok(path, platform);
@@ -57,7 +79,7 @@ try {
     ], { encoding: 'utf8' });
     assert.equal(image.status, 0, image.stderr);
     assert.equal(image.stdout.trim(), expected);
-    assert.ok(path.endsWith(platform === 'youtube' ? '.jpg' : '.png'));
+    assert.ok(path.endsWith(platform === 'youtube' || platform === 'youtubeShorts' ? '.jpg' : '.png'));
   }
   await assert.rejects(() => renderLifeCovers({ ...coverInput, language: 'zh-CN', headline: '测试', platforms: ['youtube'] }), /语言不匹配/);
   process.env.LIFE_TEST_SILENCE = '1';
@@ -66,9 +88,10 @@ try {
   await assert.rejects(() => renderLifeVideo({ ...batchInput, outputDir: join(temp, 'batch-silent') }), /静音/);
   await assert.rejects(() => stat(join(silentDir, 'video.mp4')), /ENOENT/);
   await assert.rejects(() => renderLifeVideo({ ...input, outputDir: '..' }), /项目目录内/);
-  console.log('English speech, bilingual-renderer English MP4/SRT, three cover formats, silent-input rejection and project path boundary passed.');
+  console.log('English speech, MP4/SRT, scene motion + cue continuity, four cover formats, silent-input rejection and project path boundary passed.');
 } finally {
   delete process.env.LIFE_TEST_SILENCE;
   delete process.env.LIFE_TEST_MISSING;
-  await rm(temp, { recursive: true, force: true });
+  if (process.env.LIFE_TEST_KEEP === '1') console.log(temp);
+  else await rm(temp, { recursive: true, force: true });
 }

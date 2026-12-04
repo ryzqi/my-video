@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assertLifePublicationAllowed, LIFE_PILLAR_MIX, validateLifeEditorial, type LifeEditorial } from '../../src/life/editorial.ts';
+import { assertLifeNarrativeReady, assertLifePublicationAllowed, LIFE_PILLAR_MIX, validateLifeEditorial, type LifeEditorial } from '../../src/life/editorial.ts';
 
 const fixture = (): LifeEditorial => JSON.parse(readFileSync(new URL('./unit-price.json', import.meta.url), 'utf8'));
 const edited = (edit: (draft: LifeEditorial) => void): LifeEditorial => {
@@ -21,8 +21,8 @@ test('accepts a localized bilingual fixture and preserves the evidence reference
   const draft = validateLifeEditorial(fixture());
   assert.deepEqual(draft, fixture());
   assert.doesNotThrow(() => assertLifePublicationAllowed(draft));
-  assert.match(draft.versions.en.scenes[1]!.headline, /ounce/);
-  assert.match(draft.versions.zh.scenes[1]!.headline, /同一单位/);
+  assert.match(draft.versions.en.scenes[2]!.headline, /ounce/);
+  assert.match(draft.versions.zh.scenes[2]!.headline, /每百克/);
 });
 
 test('rejects secondary-only and unknown evidence', () => {
@@ -80,4 +80,56 @@ test('rejects guaranteed outcomes and false expert framing even when labeled rev
       draft.risk_factors = ['unverified_sensitive_claim'];
     })), /不得承诺|不得冒充/);
   }
+});
+
+test('production requires complete narrative beats without breaking structural review of old drafts', () => {
+  assert.deepEqual(assertLifeNarrativeReady(fixture()), fixture());
+  const legacy = edited(draft => {
+    for (const version of Object.values(draft.versions)) {
+      version.scenes = version.scenes.filter((_, i) => [0, 2, 4].includes(i))
+        .map(({ narration, headline, detail, claim_ids }) => ({ narration, headline, detail, claim_ids }));
+    }
+  });
+  assert.doesNotThrow(() => validateLifeEditorial(legacy));
+  assert.throws(() => assertLifeNarrativeReady(legacy), /5–10 镜/);
+  assert.throws(() => assertLifeNarrativeReady(edited(draft => { delete draft.versions.en.scenes[0]!.beat; })), /缺少 beat/);
+  assert.throws(() => assertLifeNarrativeReady(edited(draft => {
+    draft.versions.en.scenes[1]!.beat = 'example';
+  })), /顺序应为/);
+  assert.throws(() => assertLifeNarrativeReady(edited(draft => {
+    draft.versions.en.scenes[2]!.claim_ids = [];
+  })), /机制解释至少绑定/);
+});
+
+test('production reads clear, advancing transitions and rejects unrelated or generic openings and endings', () => {
+  assert.throws(() => assertLifeNarrativeReady(edited(draft => { delete draft.versions.en.scenes[2]!.bridge; })), /bridge/);
+  assert.throws(() => assertLifeNarrativeReady(edited(draft => {
+    draft.versions.en.scenes[1]!.bridge = draft.versions.en.scenes[2]!.bridge!;
+  })), /不得重复/);
+  assert.throws(() => assertLifeNarrativeReady(edited(draft => {
+    draft.versions.zh.scenes[0]!.narration = '大家好，今天我们来说说怎么购物。';
+  })), /用具体处境/);
+  assert.throws(() => assertLifeNarrativeReady(edited(draft => {
+    draft.versions.en.scenes.at(-1)!.narration = 'Thanks for watching this video today.';
+  })), /可执行/);
+  assert.throws(() => assertLifeNarrativeReady(edited(draft => {
+    draft.versions.zh.scenes[0]!.visual!.prop = 'clock';
+  })), /开场道具/);
+});
+
+test('visible scene briefs are bounded and cannot introduce invented evidence', () => {
+  assert.throws(() => assertLifeNarrativeReady(edited(draft => { delete draft.versions.en.scenes[0]!.visual; })), /缺少 visual/);
+  assert.throws(() => assertLifeNarrativeReady(edited(draft => { delete draft.versions.en.scenes[0]!.visual!.labels; })), /真实、可读/);
+  assert.throws(() => validateLifeEditorial(edited(draft => {
+    draft.versions.en.scenes[0]!.visual!.labels = ['$4.00'];
+  })), /必须有 2–2 项/);
+  assert.throws(() => validateLifeEditorial(edited(draft => {
+    draft.versions.zh.scenes[0]!.visual!.labels = ['一个有九字的长标签', '另一个'];
+  })), /8 个显示单位/);
+  assert.throws(() => validateLifeEditorial(edited(draft => {
+    draft.versions.zh.scenes[0]!.visual!.labels = ['降低50%', '另一个'];
+  })), /百分比 50%/);
+  assert.throws(() => validateLifeEditorial(edited(draft => {
+    draft.versions.en.scenes[0]!.visual!.labels = ['便宜', '$6.40'];
+  })), /目标语言/);
 });

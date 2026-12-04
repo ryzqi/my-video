@@ -72,4 +72,4 @@ description: 仅显式工具实测介绍流程。为本项目工具介绍视频�
 
 静帧不能证明动效与声音正常；按需诊断的观察不能替代或扩大自动检查结论。onetake 的 carry score、still share 与完全静止要求未接入本地检查，不以模板切换、轻微推近或笔记内容宣称通过连续性评分。不下载或复制参考片素材，不把上游审美编号写成项目 QA 断言。
 
-在同一操作笔记记下实际时间点、scene_id、所看帧/片段路径、问题与修复复核结果；未检查项写未检查。沿用 [content-qa](../content-qa/SKILL.md) 与 [恢复与重跑](../tool-video-pipeline/references/recovery.md)，修复后重新生成受影响产物及 QA。报告实际检查范围，不凭技能安装或自动 QA 宣称留存已验证。
+在同一操作笔记记下实际时间点、scene_id、所看帧/片段路径、问题与修复复核结果；未检查项写未检查。沿用 [content-qa](../content-qa/SKILL.md) 与 [恢复与重跑](../../../../skills/tool-video-pipeline/references/recovery.md)，修复后重新生成受影响产物及 QA。报告实际检查范围，不凭技能安装或自动 QA 宣称留存已验证。

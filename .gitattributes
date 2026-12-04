@@ -3,6 +3,7 @@
 
 # 技能及来源清单按原始字节校验 SHA-256，必须保留原始换行。
 .pi/skills/** -text
+.pi/reference-library/** -text
 .pi/skills-manifests/** -text
 .pi/skills-lock.json -text
 

@@ -19,7 +19,7 @@
       "bytes": 4653,
       "mode": "100644",
       "normalization": "none",
-      "local_path": ".pi/skills/onetake/upstream/LICENSE",
+      "local_path": ".pi/reference-library/onetake/upstream/LICENSE",
       "change": "added"
     },
     {
@@ -29,7 +29,7 @@
       "bytes": 19704,
       "mode": "100644",
       "normalization": "none",
-      "local_path": ".pi/skills/onetake/upstream/README.md",
+      "local_path": ".pi/reference-library/onetake/upstream/README.md",
       "change": "added"
     },
     {
@@ -39,7 +39,7 @@
       "bytes": 34095,
       "mode": "100644",
       "normalization": "none",
-      "local_path": ".pi/skills/onetake/upstream/SKILL.md",
+      "local_path": ".pi/reference-library/onetake/upstream/SKILL.md",
       "change": "added"
     },
     {
@@ -49,7 +49,7 @@
       "bytes": 13771,
       "mode": "100644",
       "normalization": "none",
-      "local_path": ".pi/skills/onetake/upstream/references/3d.md",
+      "local_path": ".pi/reference-library/onetake/upstream/references/3d.md",
       "change": "added"
     },
     {
@@ -59,7 +59,7 @@
       "bytes": 17741,
       "mode": "100644",
       "normalization": "none",
-      "local_path": ".pi/skills/onetake/upstream/references/composition.md",
+      "local_path": ".pi/reference-library/onetake/upstream/references/composition.md",
       "change": "added"
     },
     {
@@ -69,7 +69,7 @@
       "bytes": 12443,
       "mode": "100644",
       "normalization": "none",
-      "local_path": ".pi/skills/onetake/upstream/references/motion-library.md",
+      "local_path": ".pi/reference-library/onetake/upstream/references/motion-library.md",
       "change": "added"
     },
     {
@@ -79,7 +79,7 @@
       "bytes": 22662,
       "mode": "100644",
       "normalization": "none",
-      "local_path": ".pi/skills/onetake/upstream/references/product-demo.md",
+      "local_path": ".pi/reference-library/onetake/upstream/references/product-demo.md",
       "change": "added"
     },
     {
@@ -89,7 +89,7 @@
       "bytes": 5715,
       "mode": "100644",
       "normalization": "none",
-      "local_path": ".pi/skills/onetake/upstream/references/reference-deconstruction.md",
+      "local_path": ".pi/reference-library/onetake/upstream/references/reference-deconstruction.md",
       "change": "added"
     },
     {
@@ -99,7 +99,7 @@
       "bytes": 13353,
       "mode": "100644",
       "normalization": "none",
-      "local_path": ".pi/skills/onetake/upstream/references/rhythm.md",
+      "local_path": ".pi/reference-library/onetake/upstream/references/rhythm.md",
       "change": "added"
     },
     {
@@ -109,7 +109,7 @@
       "bytes": 14292,
       "mode": "100644",
       "normalization": "none",
-      "local_path": ".pi/skills/onetake/upstream/references/sound.md",
+      "local_path": ".pi/reference-library/onetake/upstream/references/sound.md",
       "change": "added"
     },
     {
@@ -119,25 +119,25 @@
       "bytes": 14035,
       "mode": "100644",
       "normalization": "none",
-      "local_path": ".pi/skills/onetake/upstream/references/ui-reel.md",
+      "local_path": ".pi/reference-library/onetake/upstream/references/ui-reel.md",
       "change": "added"
     }
   ],
   "adapter_files": [
     {
-      "local_path": ".pi/skills/onetake/SKILL.md",
+      "local_path": ".pi/reference-library/onetake/SKILL.md",
       "sha256": "59271f362fc9703cd11d2292e01c9f5aebbdd9f78a24408bf5225bd5ee5ec25a",
       "bytes": 5783,
       "origin": "project-local Pi adapter; not upstream original"
     },
     {
-      "local_path": ".pi/skills/onetake/INSTALLATION.md",
+      "local_path": ".pi/reference-library/onetake/INSTALLATION.md",
       "sha256": "0b7e75c1c9a9a8b9157da79f19f178c403bd74e7a62903d63f6ec459ac4670cf",
       "bytes": 2357,
       "origin": "project-local Pi adapter; not upstream original"
     },
     {
-      "local_path": ".pi/skills/onetake/references/workflow-integration.md",
+      "local_path": ".pi/reference-library/onetake/references/workflow-integration.md",
       "sha256": "19be21259821398d18c3d041a7f5c893e8b8fa41dd186d2291305b8c0e520619",
       "bytes": 3288,
       "origin": "project-local Pi adapter; not upstream original"

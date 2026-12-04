@@ -1,6 +1,6 @@
 /** 精简后的技能来源与本地适配完整性；不联网、不升级。 */
-import { readdir, stat } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 import { at, readJson, writeJson } from '../../src/lib/fsx.ts';
 import { sha256File } from '../../src/lib/hash.ts';
 import { assertCurrentDirectoryIsProjectRoot } from '../../src/lib/boundary.ts';
@@ -8,10 +8,11 @@ import { assertCurrentDirectoryIsProjectRoot } from '../../src/lib/boundary.ts';
 assertCurrentDirectoryIsProjectRoot();
 type Item = { local_path: string; sha256: string; bytes: number };
 type Source = { bundle: string; path: string; integrity_manifest?: string; integrity_manifest_sha256?: string; [key: string]: unknown };
-const lock = await readJson<{ sources: Source[] }>(at('.pi/skills-lock.json'));
+const lock = await readJson<{ schema_version: number; entrypoints: string[]; sources: Source[] }>(at('.pi/skills-lock.json'));
 const refresh = process.argv.includes('--refresh-adapter');
 let count = 0;
-const trackedSkillFiles = new Set<string>();
+const trackedFiles = new Set<string>();
+if (lock.schema_version !== 4 || !Array.isArray(lock.entrypoints)) throw new Error('技能清单版本无效');
 for (const source of lock.sources) {
   if (!source.integrity_manifest) continue;
   const manifest = await readJson<{ files: Item[]; adapter_files?: Item[] }>(at(source.integrity_manifest));
@@ -26,23 +27,38 @@ for (const source of lock.sources) {
   }
   if (await sha256File(at(source.integrity_manifest)) !== source.integrity_manifest_sha256) throw new Error(`来源清单哈希不一致：${source.bundle}`);
   for (const item of [...manifest.files, ...(manifest.adapter_files ?? [])]) {
-    let path = at('.pi/skills', source.bundle, item.local_path);
-    if (item.local_path.startsWith('.pi/')) path = at(item.local_path);
-    else if (source.path.startsWith('.pi/references/')) path = at(source.path, item.local_path);
-    if (path.endsWith(`${sep}SKILL.md`)) trackedSkillFiles.add(path);
+    const path = item.local_path.startsWith('.pi/')
+      ? at(item.local_path)
+      : at('.pi/reference-library', source.bundle, item.local_path);
+    trackedFiles.add(path);
     const actualHash = await sha256File(path);
     const { size } = await stat(path);
     if (actualHash !== item.sha256 || size !== item.bytes) throw new Error(`技能文件哈希或长度不符：${path}`);
     count++;
   }
 }
-// Pi discovers SKILL.md recursively. An obsolete, unlisted directory can still become callable.
+// Pi may discover recursive SKILL.md files and stand-alone Markdown from its discovery root.
 const discoveryRoot = at('.pi/skills');
+const expected = new Set(lock.entrypoints);
+for (const name of expected) {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) || name.length > 64) throw new Error(`技能名无效：${name}`);
+  const path = join(discoveryRoot, name, 'SKILL.md');
+  if (!trackedFiles.has(path)) throw new Error(`入口未登记在完整性清单：${name}`);
+  const doc = await readFile(path, 'utf8');
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(doc)?.[1] ?? '';
+  const identity = /^name: ([^\r\n]+)$/m.exec(frontmatter)?.[1]?.trim();
+  const description = /^description: (\S[^\r\n]*)$/m.exec(frontmatter)?.[1];
+  if (identity !== name || !description || description.length > 1024) throw new Error(`技能元数据无效：${name}`);
+}
 async function checkDiscovery(dir: string): Promise<void> {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
+    if (dir === discoveryRoot && (!entry.isDirectory() || !expected.has(entry.name))) {
+      throw new Error(`发现未登记的技能入口或根资源：${entry.name}`);
+    }
+    if (entry.isSymbolicLink()) throw new Error(`技能目录不接收链接：${relative(discoveryRoot, path)}`);
     if (entry.isDirectory()) await checkDiscovery(path);
-    else if (entry.name === 'SKILL.md' && !trackedSkillFiles.has(path)) {
+    else if (entry.name === 'SKILL.md' && !lock.entrypoints.some(name => path === join(discoveryRoot, name, 'SKILL.md'))) {
       throw new Error(`发现未登记的技能入口：${relative(discoveryRoot, path)}`);
     }
   }

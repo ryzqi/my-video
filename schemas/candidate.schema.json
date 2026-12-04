@@ -64,7 +64,7 @@
     },
     "screen": {
       "type": "object",
-      "description": "候选初筛结论，由 .pi/skills/pipeline-skills/skills/topic-screen 写入。初筛只有淘汰权、没有通过权：正式评分在 facts 之后由 topic-selector 判。存在时 check/qa 的 CR-05 校验它与候选清单一致。",
+      "description": "候选初筛结论，由 .pi/reference-library/pipeline-skills/skills/topic-screen 写入。初筛只有淘汰权、没有通过权：正式评分在 facts 之后由 topic-selector 判。存在时 check/qa 的 CR-05 校验它与候选清单一致。",
       "required": ["screened_at", "chosen_event_key", "rejected"],
       "additionalProperties": false,
       "properties": {

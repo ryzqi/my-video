@@ -34,7 +34,7 @@ node 'G:\mmm\src\cli.ts' run --run '<绝对run目录>' --bundle '<项目内内�
 
 [onetake 本地适配](../../../onetake/SKILL.md) 提供的镜头承接、节奏和阅读笔记属于上游内容规划。本地 QA 未实现其 carry score、still share、probe 或 verify_promo，不新增相关编号或通过声明；自动媒体检查也不证明一镜到底或实际观感。仅主动排错时按美术技能观察受影响片段并记录实际范围，正常交付无需审片。
 
-QA 绑定 script、storyboard、facts、assets、captions、video 六项哈希与 production_hash（内容合同、配置、media_check 实测记录和真实媒体字节）。任一改变后重新生成受影响产物并运行 QA。按 [恢复与重跑](../tool-video-pipeline/references/recovery.md) 选阶段；只重跑 QA 不能修复过期配音、时间轴或画面。
+QA 绑定 script、storyboard、facts、assets、captions、video 六项哈希与 production_hash（内容合同、配置、media_check 实测记录和真实媒体字节）。任一改变后重新生成受影响产物并运行 QA。按 [恢复与重跑](../../../../skills/tool-video-pipeline/references/recovery.md) 选阶段；只重跑 QA 不能修复过期配音、时间轴或画面。
 
 ## 内容核验与交付
 

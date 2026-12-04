@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "fixture": true,
   "topics": [
     {
@@ -19,9 +19,56 @@
           "provenance": "first_party",
           "url": "https://example.com/life-test-fixture",
           "observed_at": "2026-12-03T12:00:00Z",
-          "note": "仅用于演示结构的模拟输入，不是已取得的观众数据。"
+          "note": "仅用于演示结构的模拟输入，不是已取得的观众数据。",
+          "id": "fixture-question",
+          "origin": "fixture-channel-a",
+          "market": "zh",
+          "signal_at": "2026-12-03T11:15:00Z",
+          "window": "夹具模拟大陆中文评论样本，非真实统计",
+          "excerpt": "夹具模拟：结账前想知道两款燕麦按同等重量谁更省",
+          "intent": "decision"
+        },
+        {
+          "id": "fixture-query",
+          "origin": "fixture-channel-b",
+          "market": "en",
+          "platform": "search",
+          "kind": "search",
+          "provenance": "official",
+          "intent": "problem",
+          "url": "https://example.net/life-test-query?q=compare+unit+price",
+          "observed_at": "2026-12-03T12:37:00Z",
+          "signal_at": "2026-12-03T12:00:00Z",
+          "note": "仅用于演示独立证据结构，不是已取得的公开数据。",
+          "window": "Fixture: thirty-day search window, English, hypothetical",
+          "excerpt": "Fixture: how to compare price per unit across pack sizes."
         }
-      ]
+      ],
+      "premise_key": "grocery-pack-size-per-unit",
+      "angle": {
+        "moment": "下班路过超市，两袋燕麦拿起来才发现一个标克数、一个写大包装",
+        "tension": "想囤一袋省事，可总价高和单位价低是两件事",
+        "stakes": "赶着结账时被规格带跑，多花钱还可能吃不完",
+        "mechanism": "把到手价除以净含量，再乘 100 克，消掉不同包装规格",
+        "counterpoint": "同款只按可比单位比较；买回去吃不完时，低单价不等于更省",
+        "actionable_step": "货架前把两包到手价和净含量圈出来，再用手机各算一次",
+        "first_frame": "手悬在两个无品牌燕麦袋之间，促销大吊牌和小规格标识同屏",
+        "reveal": "两袋缩放到同一份量后，便宜的那袋才在价格轴上浮出来"
+      },
+      "gap": {
+        "common_answer": "同类内容通常只提示先对比每百克标价",
+        "new_angle": "演示两种份量标价的同尺换算，再把吃不完的那一截扣掉",
+        "references": [
+          {
+            "url": "https://example.com/fixture-price-article",
+            "observation": "夹具模拟第一条同题内容，只用购买重量推导单价"
+          },
+          {
+            "url": "https://example.net/fixture-waste-article",
+            "observation": "夹具模拟第二条同题内容，讲大包装吃不完但不画时间线"
+          }
+        ]
+      }
     }
   ],
   "history": []

@@ -8,77 +8,77 @@
       "git_blob": "7c48dd638a9ebed49a8ef0c0c4eea90105381cdf",
       "sha256": "b70d71e24e40fce5da8f4b6f9cd862096a048e433db7f3c8cac5e348e6d34591",
       "bytes": 1069,
-      "local_path": ".pi/skills/marketingskills/LICENSE"
+      "local_path": ".pi/reference-library/marketingskills/LICENSE"
     },
     {
       "source_path": "skills/content-strategy/evals/evals.json",
       "git_blob": "23310228166d5b0bf579299c40e9a5e4b33d5779",
       "sha256": "10167e7125ee77cbabe4f03953750dd99ea147f7461027fdbb0cf8e089e5506d",
       "bytes": 10190,
-      "local_path": ".pi/skills/marketingskills/skills/content-strategy/evals/evals.json"
+      "local_path": ".pi/reference-library/marketingskills/skills/content-strategy/evals/evals.json"
     },
     {
       "source_path": "skills/content-strategy/references/content-distribution.md",
       "git_blob": "6f4a3c38a15e9949727ebcf621f0054710a02a83",
       "sha256": "1861a1aab0627ab29c279000879a9889242da1ba85e677acdc759c66a6241778",
       "bytes": 5576,
-      "local_path": ".pi/skills/marketingskills/skills/content-strategy/references/content-distribution.md"
+      "local_path": ".pi/reference-library/marketingskills/skills/content-strategy/references/content-distribution.md"
     },
     {
       "source_path": "skills/content-strategy/references/headless-cms.md",
       "git_blob": "fa01433bf3b29a33fef40c3a580a6087495d3fcc",
       "sha256": "efc796ae9596d1efcb876683db2d9b7c10c83e76e1cb69e527097907d5b4fc3f",
       "bytes": 8583,
-      "local_path": ".pi/skills/marketingskills/skills/content-strategy/references/headless-cms.md"
+      "local_path": ".pi/reference-library/marketingskills/skills/content-strategy/references/headless-cms.md"
     },
     {
       "source_path": "skills/content-strategy/SKILL.md",
       "git_blob": "61a9c7ad6dd9ec215d28f8bfe72820ab3f6a1023",
       "sha256": "6bc1c8df711a6c9466e312dca9c99a895bd76989b7a52d0f39dca340db3bc5f5",
       "bytes": 19040,
-      "local_path": ".pi/skills/marketingskills/skills/content-strategy/SKILL.md"
+      "local_path": ".pi/reference-library/marketingskills/skills/content-strategy/SKILL.md"
     },
     {
       "source_path": "skills/video/evals/evals.json",
       "git_blob": "33100dd8d5504e5dcb222daf389596f5fc57e83d",
       "sha256": "9af22d18b221899d0f803dbaa87552c5bb1cf0d68385608a8ff3be0a30f9624c",
       "bytes": 14569,
-      "local_path": ".pi/skills/marketingskills/skills/video/evals/evals.json"
+      "local_path": ".pi/reference-library/marketingskills/skills/video/evals/evals.json"
     },
     {
       "source_path": "skills/video/references/ai-video-prompting.md",
       "git_blob": "49304d8e5e4b2a6fbcc6e9a3ebc0e2824dff189d",
       "sha256": "46b14c35b6d3950ee6f9f6ca4e71860873559663fa08008ec0e13604ccaff2bd",
       "bytes": 5248,
-      "local_path": ".pi/skills/marketingskills/skills/video/references/ai-video-prompting.md"
+      "local_path": ".pi/reference-library/marketingskills/skills/video/references/ai-video-prompting.md"
     },
     {
       "source_path": "skills/video/references/code-rendered-product-films.md",
       "git_blob": "0d4c6fc15e28f1ff1a4840efc4c2eda3c64291c9",
       "sha256": "d16af2f7b651c38383cc6c4f869cb19dac3dcce91cddae295f72edac44d80e05",
       "bytes": 8825,
-      "local_path": ".pi/skills/marketingskills/skills/video/references/code-rendered-product-films.md"
+      "local_path": ".pi/reference-library/marketingskills/skills/video/references/code-rendered-product-films.md"
     },
     {
       "source_path": "skills/video/references/edit-anatomy.md",
       "git_blob": "301212d82fd2c8d82ec00e987803cab4973e3892",
       "sha256": "3d59e1f01d46eb04bcdbf88e2165bbf5aa80f626beb955522432ec4aede3c9fb",
       "bytes": 7593,
-      "local_path": ".pi/skills/marketingskills/skills/video/references/edit-anatomy.md"
+      "local_path": ".pi/reference-library/marketingskills/skills/video/references/edit-anatomy.md"
     },
     {
       "source_path": "skills/video/references/product-demo-recording.md",
       "git_blob": "ad5fb6da35a7b70f16facb37c21d0409f4a4c966",
       "sha256": "4bbc44e02f963df8c36e06d96ae195d3e8af911f604cb08fd7b7ea72c974fba5",
       "bytes": 10635,
-      "local_path": ".pi/skills/marketingskills/skills/video/references/product-demo-recording.md"
+      "local_path": ".pi/reference-library/marketingskills/skills/video/references/product-demo-recording.md"
     },
     {
       "source_path": "skills/video/SKILL.md",
       "git_blob": "72c85ba93dc63082c56a846f2975012bbb50421f",
       "sha256": "cbc6483db9cd316dc49166c8ab03340c1a1fbac5ff0101b61bd2131f91aaebdd",
       "bytes": 18638,
-      "local_path": ".pi/skills/marketingskills/skills/video/SKILL.md"
+      "local_path": ".pi/reference-library/marketingskills/skills/video/SKILL.md"
     }
   ]
 }

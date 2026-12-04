@@ -18,7 +18,9 @@
   "claims": [
     {
       "id": "same-measure",
-      "source_ids": ["nist-unit-pricing"],
+      "source_ids": [
+        "nist-unit-pricing"
+      ],
       "zh": "比较同类商品的单位价格，应使用相同计量单位。",
       "en": "Compare the price of similar products using the same unit of measure."
     }
@@ -26,22 +28,201 @@
   "versions": {
     "zh": {
       "scenes": [
-        {"narration": "货架上有两包燕麦，一大一小。包装更大，就一定更划算吗？", "headline": "大包装不一定更划算", "detail": "情境示意：同种燕麦", "claim_ids": []},
-        {"narration": "比较这两包之前，先统一单位。把每包的标价除以对应的克数，再换算出每一百克多少钱。", "headline": "先把两包换算成同一单位", "detail": "标价除以重量，再用同一单位比较", "claim_ids": ["same-measure"]},
-        {"narration": "下次买同类商品，先看单位价格，再想想自己用不用得完。这两步比只看包装大小更有用。", "headline": "看单价，也看用量", "detail": "规格相近时，先看单位价格", "claim_ids": ["same-measure"]}
+        {
+          "narration": "两包同款燕麦，一包十二块，一包十五块。哪包更省？",
+          "headline": "十二块还是十五块？",
+          "detail": "示例价格｜同款燕麦",
+          "claim_ids": [],
+          "beat": "hook",
+          "visual": {
+            "layout": "compare",
+            "prop": "bag",
+            "labels": [
+              "12 元",
+              "15 元"
+            ]
+          }
+        },
+        {
+          "narration": "如果只看标价，十二块那包赢了。但小包是三百克，大包有五百克。这两张价签，藏着不同的分母。",
+          "headline": "少花三块，不等于单价低",
+          "detail": "两袋的净含量不同",
+          "claim_ids": [],
+          "beat": "stakes",
+          "visual": {
+            "layout": "moment",
+            "prop": "receipt",
+            "labels": [
+              "净含量"
+            ]
+          },
+          "bridge": "保留两包燕麦，推进到两张价签，亮出先前没显示的重量。"
+        },
+        {
+          "narration": "比较这两包，要先统一单位。把每包的标价除以重量，再乘一百，就知道每一百克多少钱。",
+          "headline": "把价签换算到每百克",
+          "detail": "标价 ÷ 克数 × 一百",
+          "claim_ids": [
+            "same-measure"
+          ],
+          "beat": "mechanism",
+          "visual": {
+            "layout": "explain",
+            "prop": "receipt",
+            "labels": [
+              "每百克"
+            ]
+          },
+          "bridge": "承接刚出现的重量，两张价签改为每百克的同一标尺。"
+        },
+        {
+          "narration": "十二块的三百克小包，每一百克四块。十五块的五百克大包，每一百克三块。原来结账贵三块的那袋，单价反而低。",
+          "headline": "大袋单价低一元",
+          "detail": "两袋均为示例，不代表市价",
+          "claim_ids": [
+            "same-measure"
+          ],
+          "beat": "example",
+          "visual": {
+            "layout": "compare",
+            "prop": "bag",
+            "labels": [
+              "小袋 4 元",
+              "大袋 3 元"
+            ]
+          },
+          "bridge": "用同一标尺回看开头两包，揭示标价排序和单价排序翻转。"
+        },
+        {
+          "narration": "所以，下次先看同单位的单价，再估计自己用得完多少。如果大包吃不完，没必要只为单价更低而买它。",
+          "headline": "先比单价，再看用量",
+          "detail": "回到货架，做自己的选择",
+          "claim_ids": [
+            "same-measure"
+          ],
+          "beat": "takeaway",
+          "visual": {
+            "layout": "resolve",
+            "prop": "bag",
+            "labels": [
+              "看用量"
+            ]
+          },
+          "bridge": "保留胜出的单位价标签，把选择条件从最低单价推进到实际用量。"
+        }
       ]
     },
     "en": {
       "scenes": [
-        {"narration": "You're in the cereal aisle, looking at two bags of the same oats. The bigger bag looks like the better deal. Is it?", "headline": "Which bag is the better deal?", "detail": "An illustrative grocery aisle", "claim_ids": []},
-        {"narration": "Look for the unit price on the shelf tag. If the units differ, divide each price by the package weight. Then compare the cost per ounce.", "headline": "Compare the cost per ounce", "detail": "Use one unit for both packages", "claim_ids": ["same-measure"]},
-        {"narration": "Then ask how much you'll actually use. Buy the smaller bag if the rest would sit in your pantry.", "headline": "Buy what you'll actually use", "detail": "The unit price isn't the only consideration", "claim_ids": ["same-measure"]}
+        {
+          "narration": "Four dollars or six forty? Which bag of oats is the better deal?",
+          "headline": "Which bag is the better deal?",
+          "detail": "An illustrative grocery aisle",
+          "claim_ids": [],
+          "beat": "hook",
+          "visual": {
+            "layout": "compare",
+            "prop": "bag",
+            "labels": [
+              "$4.00",
+              "$6.40"
+            ]
+          }
+        },
+        {
+          "narration": "Four dollars feels like the easy choice. That bag holds sixteen ounces. The other holds thirty-two. The tag leaves out the difference that matters.",
+          "headline": "The sticker leaves something out",
+          "detail": "One bag holds twice as much",
+          "claim_ids": [],
+          "beat": "stakes",
+          "visual": {
+            "layout": "moment",
+            "prop": "receipt",
+            "labels": [
+              "Net weight"
+            ]
+          },
+          "bridge": "Keep the two shelf prices visible and reveal the net weights beside them."
+        },
+        {
+          "narration": "Look for unit price on the shelf tag. No unit price? Divide each price by its weight. Compare the two prices per ounce.",
+          "headline": "Compare the cost per ounce",
+          "detail": "Divide price by ounces",
+          "claim_ids": [
+            "same-measure"
+          ],
+          "beat": "mechanism",
+          "visual": {
+            "layout": "explain",
+            "prop": "receipt",
+            "labels": [
+              "Per ounce"
+            ]
+          },
+          "bridge": "Turn the weights we just revealed into a shared price-per-ounce scale."
+        },
+        {
+          "narration": "The small bag is twenty-five cents per ounce. The big one is twenty cents per ounce. The bigger bag wins on unit price.",
+          "headline": "Now the bigger bag wins",
+          "detail": "Illustrative prices, not a market survey",
+          "claim_ids": [
+            "same-measure"
+          ],
+          "beat": "example",
+          "visual": {
+            "layout": "compare",
+            "prop": "bag",
+            "labels": [
+              "25¢/oz",
+              "20¢/oz"
+            ]
+          },
+          "bridge": "Return to the opening bags and replace each sticker price with its cost per ounce."
+        },
+        {
+          "narration": "Next time, compare the unit price. Then ask how much you will actually use. Will half the big bag sit in your pantry? The smaller one may make more sense.",
+          "headline": "Buy what you will actually use",
+          "detail": "Use the shelf tag to make your own call",
+          "claim_ids": [
+            "same-measure"
+          ],
+          "beat": "takeaway",
+          "visual": {
+            "layout": "resolve",
+            "prop": "bag",
+            "labels": [
+              "Use it up"
+            ]
+          },
+          "bridge": "Hold the lower unit price briefly, then put actual use beside it as the second decision filter."
+        }
       ]
     }
   },
   "copy": {
-    "douyin": {"title": "大袋燕麦真便宜？把两袋换算到同一单位", "body": "同种燕麦大小两袋摆在眼前，先别猜，看看哪包的单位价格更低。", "topics": ["消费常识", "超市购物"]},
-    "xhs": {"title": "超市比价技巧｜同类商品怎么算单价", "body": "看净含量，再把标价换算成每一百克的价格。最后估一下自己用不用得完，买菜时可以照着做。", "topics": ["超市购物攻略", "单位价格"]},
-    "youtube": {"title": "How to Compare Grocery Prices Without Guessing", "desc": "Two bags of oats, one simple check. See how to compare grocery unit prices and decide what you will actually use. This is an illustrated scenario.", "tags": ["unit pricing", "grocery shopping"]}
+    "douyin": {
+      "title": "大袋燕麦真便宜？把两袋换算到同一单位",
+      "body": "同种燕麦大小两袋摆在眼前，先别猜，看看哪包的单位价格更低。",
+      "topics": [
+        "消费常识",
+        "超市购物"
+      ]
+    },
+    "xhs": {
+      "title": "超市比价技巧｜同类商品怎么算单价",
+      "body": "看净含量，再把标价换算成每一百克的价格。最后估一下自己用不用得完，买菜时可以照着做。",
+      "topics": [
+        "超市购物攻略",
+        "单位价格"
+      ]
+    },
+    "youtube": {
+      "title": "How to Compare Grocery Prices Without Guessing",
+      "desc": "Two bags of oats, one simple check. See how to compare grocery unit prices and decide what you will actually use. This is an illustrated scenario.",
+      "tags": [
+        "unit pricing",
+        "grocery shopping"
+      ]
+    }
   }
 }

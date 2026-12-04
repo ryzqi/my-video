@@ -38,7 +38,7 @@
 
 全文翻译和教程不属于默认必经流程；制作时仍绑定固定提交、真实安装或 site_check 页面，校验后随现场清理。最小主体/哈希/清理信息嵌在抖音标题尾部（明确不属于标题），用于清理后复核与去重。
 
-三阶段及技能路由见 `docs/production-workflow.md`。recording_plan 经审阅后真实采集，editorial_review 绑定 config/voice.md 和事实/脚本；QA 自动检查通过后直接交付，不配置多模态服务，不要求审片或预览。`run` 按输入、输出、执行器指纹自动复用或重建录屏、配音、字幕、时间线、混音及视频；媒体解码与响度结果只有在成片、配置、检查器和工具版本不变时复用，清理前仍逐项复核哈希。缺旧指纹则重建一次，模板变更会自动使渲染失效。`review`、`render --cover`、`deliver --preview` 与 PDF 仅供按需排错。恢复见 `.pi/skills/pipeline-skills/skills/tool-video-pipeline/references/recovery.md`。
+三阶段及技能路由见 `docs/production-workflow.md`。recording_plan 经审阅后真实采集，editorial_review 绑定 config/voice.md 和事实/脚本；QA 自动检查通过后直接交付，不配置多模态服务，不要求审片或预览。`run` 按输入、输出、执行器指纹自动复用或重建录屏、配音、字幕、时间线、混音及视频；媒体解码与响度结果只有在成片、配置、检查器和工具版本不变时复用，清理前仍逐项复核哈希。缺旧指纹则重建一次，模板变更会自动使渲染失效。`review`、`render --cover`、`deliver --preview` 与 PDF 仅供按需排错。恢复见 `.pi/skills/tool-video-pipeline/references/recovery.md`。
 
 ## 开发与生产边界
 

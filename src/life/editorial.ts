@@ -27,11 +27,25 @@ export interface LifeClaim {
   en: string;
 }
 
+export const LIFE_SCENE_BEATS = ['hook', 'stakes', 'mechanism', 'example', 'takeaway'] as const;
+export type LifeSceneBeat = typeof LIFE_SCENE_BEATS[number];
+export const LIFE_VISUAL_LAYOUTS = ['moment', 'compare', 'explain', 'steps', 'resolve'] as const;
+export const LIFE_VISUAL_PROPS = ['phone', 'receipt', 'clock', 'calendar', 'chat', 'bag', 'book'] as const;
+export interface LifeVisualBrief {
+  layout: typeof LIFE_VISUAL_LAYOUTS[number];
+  prop: typeof LIFE_VISUAL_PROPS[number];
+  labels?: string[];
+}
+
 export interface LifeScene {
   narration: string;
   headline: string;
   detail?: string;
   claim_ids: string[];
+  beat?: LifeSceneBeat;
+  /** Internal transition note, never an overlay or a line of narration. */
+  bridge?: string;
+  visual?: LifeVisualBrief;
 }
 
 export interface LifeEditorial {
@@ -53,12 +67,11 @@ export interface LifeEditorial {
 
 type JsonObject = Record<string, unknown>;
 const fail = (label: string, reason: string): never => { throw new Error(`编辑契约 ${label}：${reason}`); };
-const optional = new Set(['detail']);
-const object = (raw: unknown, label: string, keys: string[]): JsonObject => {
+const object = (raw: unknown, label: string, keys: string[], optional: string[] = []): JsonObject => {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return fail(label, '必须是对象');
   const row = raw as JsonObject;
   for (const key of Object.keys(row)) if (!keys.includes(key)) fail(`${label}.${key}`, '未知字段');
-  for (const key of keys) if (!optional.has(key) && !Object.hasOwn(row, key)) fail(`${label}.${key}`, '缺少字段');
+  for (const key of keys) if (!optional.includes(key) && !Object.hasOwn(row, key)) fail(`${label}.${key}`, '缺少字段');
   return row;
 };
 const multi = (raw: unknown, label: string, min: number, max: number): unknown[] => {
@@ -142,8 +155,27 @@ const checkPercents = (value: string, supported: Set<string>, label: string): vo
   for (const token of percentTokens(value)) if (!supported.has(token)) fail(label, `百分比 ${token}% 没有对应有据事实`);
 };
 
+const visualBrief = (raw: unknown, label: string, language: 'zh' | 'en'): LifeVisualBrief => {
+  const value = object(raw, label, ['layout', 'prop', 'labels'], ['labels']);
+  const layout = oneOf(value.layout, LIFE_VISUAL_LAYOUTS, `${label}.layout`);
+  const prop = oneOf(value.prop, LIFE_VISUAL_PROPS, `${label}.prop`);
+  if (value.labels === undefined) return { layout, prop };
+  const min = layout === 'compare' || layout === 'steps' ? 2 : 1;
+  const max = layout === 'steps' ? 3 : 2;
+  const labels = multi(value.labels, `${label}.labels`, min, max).map((entry, index) => {
+    const path = `${label}.labels[${index}]`;
+    const text = string(entry, path, 1, 13, true);
+    const units = Array.from(text).reduce((sum, part) => sum + (part.codePointAt(0)! < 128 ? 62 : 100), 0);
+    if (units > 800 || (language === 'en' && /\p{Script=Han}/u.test(text))) fail(path, '需用目标语言短标签，不超过 8 个显示单位');
+    return text;
+  });
+  distinct(labels.map(text => text.normalize('NFKC').toLowerCase()), `${label}.labels`);
+  return { layout, prop, labels };
+};
+
 const scene = (raw: unknown, label: string, language: 'zh' | 'en'): LifeScene => {
-  const row = object(raw, label, ['narration', 'headline', 'detail', 'claim_ids']);
+  const extra = ['detail', 'beat', 'bridge', 'visual'];
+  const row = object(raw, label, ['narration', 'headline', 'claim_ids', ...extra], extra);
   const local = (value: unknown, key: string, min: number, max: number, words: number) => {
     const path = `${label}.${key}`;
     const result = string(value, path, min, max, true);
@@ -153,9 +185,15 @@ const scene = (raw: unknown, label: string, language: 'zh' | 'en'): LifeScene =>
     narration: local(row.narration, 'narration', 8, language === 'zh' ? 180 : 450, 4),
     headline: local(row.headline, 'headline', 2, language === 'zh' ? 32 : 80, 2),
     ...(row.detail === undefined ? {} : { detail: local(row.detail, 'detail', 2, language === 'zh' ? 80 : 200, 2) }),
+    ...(row.beat === undefined ? {} : { beat: oneOf(row.beat, LIFE_SCENE_BEATS, `${label}.beat`) }),
+    ...(row.bridge === undefined ? {} : { bridge: local(row.bridge, 'bridge', 5, language === 'zh' ? 90 : 200, 4) }),
+    ...(row.visual === undefined ? {} : { visual: visualBrief(row.visual, `${label}.visual`, language) }),
     claim_ids: ids(row.claim_ids, `${label}.claim_ids`, 0, 12),
   };
 };
+
+const scenePublicText = (item: LifeScene): string[] =>
+  [item.narration, item.headline, item.detail ?? '', ...(item.visual?.labels ?? [])];
 
 const tagList = (raw: unknown, label: string, isEnglish: boolean): string[] => {
   const values = multi(raw, label, 1, 8).map((value, index) => {
@@ -222,7 +260,7 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
         referenced.add(key);
         for (const token of percentTokens(claim[language])) allowed.add(token);
       }
-      checkPercents([item.narration, item.headline, item.detail ?? ''].join('\n'), allowed, path);
+      checkPercents(scenePublicText(item).join('\n'), allowed, path);
     }
     for (const claim of claims) if (!referenced.has(claim.id)) fail(path, `缺少对事实 ${claim.id} 的场景引用；中英必须覆盖同一组事实`);
     return [language, { scenes }];
@@ -258,7 +296,7 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
   const publicText = [
     topic,
     ...claims.flatMap(claim => [claim.zh, claim.en]),
-    ...Object.values(versions).flatMap(version => version.scenes.flatMap(item => [item.narration, item.headline, item.detail ?? ''])),
+    ...Object.values(versions).flatMap(version => version.scenes.flatMap(scenePublicText)),
     copy.douyin.title, copy.douyin.body, ...copy.douyin.topics, copy.xhs.title, copy.xhs.body, ...copy.xhs.topics,
     copy.youtube.title, copy.youtube.desc, ...copy.youtube.tags,
   ].join('\n');
@@ -268,6 +306,73 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
     fail('risk_factors', `内容命中风险标记 ${factor}，不能按未标记内容入队`);
   }
   return { schema_version, id: id(row.id, 'id'), pillar, topic, risk, risk_factors, sources, claims, versions, copy };
+}
+
+const layoutByBeat: Readonly<Record<LifeSceneBeat, readonly LifeVisualBrief['layout'][]>> = {
+  hook: ['moment', 'compare'],
+  stakes: ['moment', 'compare', 'explain'],
+  mechanism: ['explain', 'compare', 'steps'],
+  example: ['moment', 'compare', 'explain', 'steps'],
+  takeaway: ['resolve', 'steps'],
+};
+const genericOpening = /^(?:大家好|哈喽大家好|欢迎(?:来到|收看)|今天(?:我们|给大家|要来)聊|你知道吗[！!？?]|(?:hello|hi|hey) everyone\b|welcome (?:back|to)\b|today (?:we(?:'re|’re) going to|we will|we(?:'ll|’ll)) talk about)/iu;
+const genericEnding = /^(?:记得点赞|点赞关注|喜欢的话|感谢观看|谢谢观看|别忘了(?:点赞|关注)|(?:please )?(?:like and subscribe|thanks for watching|follow for more)\b)/iu;
+const skeletonText = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]/gu, '');
+
+/** Production scene lint. A semantic editorial review must still judge continuity, originality and pacing. */
+export function assertLifeNarrativeReady(raw: unknown): LifeEditorial {
+  const draft = validateLifeEditorial(raw);
+  for (const language of ['zh', 'en'] as const) {
+    const scenes = draft.versions[language].scenes;
+    const path = `versions.${language}.scenes`;
+    if (scenes.length < 5 || scenes.length > 10) fail(path, '正式叙事需要 5–10 镜，完整讲清情境、代价、原因、例子和行动');
+    const beats = new Set<LifeSceneBeat>();
+    const layouts = new Set<LifeVisualBrief['layout']>();
+    const bridges = new Set<string>();
+    let previous = -1;
+    for (const [index, item] of scenes.entries()) {
+      const scenePath = `${path}[${index}]`;
+      const beat = item.beat ?? fail(scenePath, '缺少 beat');
+      const visual = item.visual ?? fail(scenePath, '缺少 visual');
+      const rank = LIFE_SCENE_BEATS.indexOf(beat);
+      if (rank < previous || (index === 0 && beat !== 'hook') || (index === scenes.length - 1 && beat !== 'takeaway')
+        || (beats.has(beat) && (beat === 'hook' || beat === 'takeaway'))) {
+        fail(scenePath, '顺序应为 hook → stakes → mechanism → example → takeaway；开头和结尾各一镜');
+      }
+      if (!layoutByBeat[beat].includes(visual.layout)) fail(scenePath, `${visual.layout} 不能承载 ${beat} 镜头功能`);
+      if ((visual.layout === 'compare' || visual.layout === 'steps') && !visual.labels) fail(scenePath, '对比/步骤镜头需要真实、可读的短标签');
+      if (index === 0 && item.bridge !== undefined) fail(scenePath, '第一镜不能引用前一镜');
+      if (index > 0) {
+        const bridge = item.bridge ?? fail(scenePath, '缺少承接前一镜的 bridge');
+        const key = skeletonText(bridge);
+        if (key === skeletonText(item.narration) || key === skeletonText(item.headline) || bridges.has(key)) {
+          fail(scenePath, 'bridge 要交代承接或变化，不得重复朗读文案或套同一句过场');
+        }
+        bridges.add(key);
+      }
+      beats.add(beat);
+      layouts.add(visual.layout);
+      previous = rank;
+    }
+    if (beats.size !== LIFE_SCENE_BEATS.length) fail(path, '缺少必要叙事环节');
+    if (!scenes.some(item => item.beat === 'mechanism' && item.claim_ids.length)) fail(path, '机制解释至少绑定一条一手证据事实');
+    if (layouts.size < 3) fail(path, '至少三种具有不同叙事用途的布局，不能做同一张卡片的幻灯片');
+    if (new Set(scenes.map(item => skeletonText(item.headline))).size !== scenes.length) fail(path, '各镜要推进信息，不得重复标题');
+    const opening = scenes[0]!;
+    const closing = scenes.at(-1)!;
+    const openingSize = language === 'zh'
+      ? Array.from(opening.narration).length
+      : (opening.narration.match(/[a-z]+(?:['’][a-z]+)?|\d+/giu)?.length ?? 0);
+    if (openingSize > (language === 'zh' ? 44 : 16) || genericOpening.test(opening.narration)) {
+      fail(`${path}[0]`, '用具体处境或冲突开场，不用问候或泛讲题目；开头限中文 44 字、英文 16 词');
+    }
+    if (genericEnding.test(closing.narration)) fail(path, '最后一镜要给观众可执行的行动，不用求关注收尾');
+    const prop = opening.visual!.prop;
+    if (!scenes.some(item => (item.beat === 'example' || item.beat === 'takeaway') && item.visual?.prop === prop)) {
+      fail(path, '例子或收尾应回到开场道具，交代原始问题的结果，而不是换题结束');
+    }
+  }
+  return draft;
 }
 
 /** Local automated handoff is low-risk only; there is deliberately no approval override in this input. */

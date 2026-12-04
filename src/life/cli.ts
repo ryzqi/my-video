@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectLifeTopics } from './selection.ts';
-import { lifeTtsMode } from './media.ts';
+import { lifeTtsMode, prepareLifeScenes } from './media.ts';
 import { exportLifeDelivery, lifeDeliveryDate, lifeInventory as inventory, locateLifeDelivery, materializeLifeDelivery, verifyLifeDelivery } from './delivery.ts';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -107,9 +107,13 @@ export async function lifeMain(args: string[]): Promise<number> {
   }
   if (command === 'check' || command === 'run' || command === 'preview') {
     const opt = flags(tail, command === 'check' ? ['--episode'] : ['--board','--episode','--config']);
-    const { validateLifeEditorial, assertLifePublicationAllowed } = await import('./editorial.ts');
-    const draft = validateLifeEditorial(await input(opt('--episode')));
+    const { assertLifeNarrativeReady, assertLifePublicationAllowed } = await import('./editorial.ts');
+    const draft = assertLifeNarrativeReady(await input(opt('--episode')));
     if (command === 'check') {
+      if (draft.risk === 'low') {
+        prepareLifeScenes(draft.versions.zh.scenes, 'zh-CN');
+        prepareLifeScenes(draft.versions.en.scenes, 'en-US');
+      }
       json({ id: draft.id, risk: draft.risk, sources: draft.sources.length, claims: draft.claims.length,
         decision: draft.risk === 'low' ? 'structure_checked' : 'human_review_required' });
       return draft.risk === 'low' ? 0 : 2;
@@ -121,6 +125,8 @@ export async function lifeMain(args: string[]): Promise<number> {
     if (!preview && selected.fixture) throw new Error('测试需求板不能用于正式交付，请用 life preview');
     const chosen = selected.shortlist.find(x => x.id === draft.id);
     if (!chosen || chosen.pillar !== draft.pillar || chosen.topic !== draft.topic) throw new Error('稿件未对应当前入围选题，或选题信息不一致');
+    prepareLifeScenes(draft.versions.zh.scenes, 'zh-CN');
+    prepareLifeScenes(draft.versions.en.scenes, 'en-US');
     const c = config(await input(opt('--config')));
     const { renderLifeVideo, renderLifeCovers } = await import('./media.ts');
     const { exportMaitianEpisode } = await import('./maitian.ts');
@@ -137,9 +143,9 @@ export async function lifeMain(args: string[]): Promise<number> {
       const zh = await renderLifeVideo({ ...common, ...c.zh, language: 'zh-CN', scenes: draft.versions.zh.scenes, outputDir: join(lock, 'zh') });
       const en = await renderLifeVideo({ ...common, ...c.en, language: 'en-US', scenes: draft.versions.en.scenes, outputDir: join(lock, 'en') });
       if (await hash(zh.videoPath) === await hash(en.videoPath)) throw new Error('中英文成片相同，拒绝交付');
-      const zhCovers = await renderLifeCovers({ ...common, ...c.zh, language: 'zh-CN', headline: draft.versions.zh.scenes[0]!.headline, outputDir: join(lock, 'cover-zh') });
-      const enCovers = await renderLifeCovers({ ...common, ...c.en, language: 'en-US', headline: draft.versions.en.scenes[0]!.headline, outputDir: join(lock, 'cover-en') });
-      if (!zhCovers.douyin || !zhCovers.xiaohongshu || !enCovers.youtube) throw new Error('缺少平台封面');
+      const zhCovers = await renderLifeCovers({ ...common, ...c.zh, language: 'zh-CN', headline: draft.versions.zh.scenes[0]!.headline, prop: draft.versions.zh.scenes[0]!.visual?.prop, outputDir: join(lock, 'cover-zh') });
+      const enCovers = await renderLifeCovers({ ...common, ...c.en, language: 'en-US', headline: draft.versions.en.scenes[0]!.headline, prop: draft.versions.en.scenes[0]!.visual?.prop, outputDir: join(lock, 'cover-en') });
+      if (!zhCovers.douyin || !zhCovers.xiaohongshu || !enCovers.youtube || !enCovers.youtubeShorts) throw new Error('缺少平台封面');
       const assembled = join(lock, 'assembled');
       await mkdir(assembled);
       await exportMaitianEpisode({
@@ -148,9 +154,10 @@ export async function lifeMain(args: string[]): Promise<number> {
         en: { video: en.videoPath, subtitle: en.subtitlePath, durationSec: en.durationSeconds, covers: { '16x9': enCovers.youtube } },
         copy: draft.copy
       });
+      await copyFile(enCovers.youtubeShorts, join(assembled, 'shorts-cover.jpg'));
       await write(join(assembled, 'editorial.json'), draft);
       await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of, target_mix: selected.target_mix });
-      const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status });
+      const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status, verticalCover: true });
       json({ id: draft.id, status, path: relative(root, dest) });
       return 0;
     } finally { await rm(lock, { recursive: true, force: true }); }

@@ -11,6 +11,7 @@ export type LifeDelivery = {
   hashes: Record<string, string>;
   paths: Record<string, string>;
 };
+const shortsAsset = 'shorts-cover.jpg';
 const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT';
@@ -29,7 +30,7 @@ export function lifeDeliveryDate(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-function deliveryPaths(id: string): Record<string, string> {
+function deliveryPaths(id: string, verticalCover = false): Record<string, string> {
   if (!safeId.test(id)) throw new Error('选题 ID 无效');
   const meta = `.life/${id}`;
   const paths: Record<string, string> = {
@@ -47,6 +48,7 @@ function deliveryPaths(id: string): Record<string, string> {
   paths[`${id}/${id}-zh/封面/cover-4x3.png`] = `${id}-抖音封面.png`;
   paths[`${id}/${id}-zh/封面/cover-3x4.png`] = `${id}-小红书封面.png`;
   paths[`${id}/${id}-en/封面/cover-16x9.jpg`] = `${id}-YouTube封面.jpg`;
+  if (verticalCover) paths[shortsAsset] = `${id}-YouTube-Shorts竖封面.jpg`;
   return paths;
 }
 
@@ -107,9 +109,10 @@ export async function verifyLifeDelivery(output: string, id: string, state: Deli
       !(await lstat(receiptPath)).isFile()) throw new Error('交付路径或凭证无效');
   const receipt = object(JSON.parse(await readFile(receiptPath, 'utf8')));
   const hashes = object(receipt.hashes);
-  const paths = date ? deliveryPaths(id) : Object.fromEntries(Object.keys(deliveryPaths(id)).map(path => [path, path]));
+  const modern = date && receipt.schema_version === '3.0.0';
+  const paths = date ? deliveryPaths(id, Boolean(modern)) : Object.fromEntries(Object.keys(deliveryPaths(id)).map(path => [path, path]));
   if (receipt.id !== id || receipt.state !== state || receipt.zh !== `${id}/${id}-zh` || receipt.en !== `${id}/${id}-en` ||
-      receipt.schema_version !== (date ? '2.0.0' : '1.0.0') || (date && receipt.date !== date) ||
+      receipt.schema_version !== (date ? (modern ? '3.0.0' : '2.0.0') : '1.0.0') || (date && receipt.date !== date) ||
       Object.keys(hashes).length !== Object.keys(paths).length) throw new Error('交付凭证与选题或文件清单不一致');
   if (date) {
     const recorded = object(receipt.paths);
@@ -135,9 +138,9 @@ export async function verifyLifeDelivery(output: string, id: string, state: Deli
 
 /** Flatten a validated native assembly. Metadata is committed last; failed copies roll back only new files. */
 export async function exportLifeDelivery(input: {
-  assembled: string; outputDir: string; id: string; date: string; state: DeliveryState;
+  assembled: string; outputDir: string; id: string; date: string; state: DeliveryState; verticalCover?: boolean;
 }): Promise<string> {
-  const paths = deliveryPaths(input.id);
+  const paths = deliveryPaths(input.id, input.verticalCover);
   if (!datePattern.test(input.date) || new Date(`${input.date}T12:00:00Z`).toISOString().slice(0, 10) !== input.date) throw new Error('交付日期无效');
   const hashes = await lifeInventory(input.assembled);
   if (Object.keys(hashes).length !== Object.keys(paths).length || Object.keys(paths).some(path => !hashes[path])) {
@@ -161,7 +164,7 @@ export async function exportLifeDelivery(input: {
       if (!internal) created.push(to);
     }
     await writeFile(join(staged, 'receipt.json'), JSON.stringify({
-      schema_version: '2.0.0', id: input.id, state: input.state, date: input.date,
+      schema_version: input.verticalCover ? '3.0.0' : '2.0.0', id: input.id, state: input.state, date: input.date,
       zh: `${input.id}/${input.id}-zh`, en: `${input.id}/${input.id}-en`, paths, hashes,
     }, null, 2) + '\n', { flag: 'wx' });
     await rename(staged, meta);
@@ -175,6 +178,7 @@ export async function exportLifeDelivery(input: {
 /** Rebuild the unchanged native publisher layout only for an explicit handoff. */
 export async function materializeLifeDelivery(delivery: LifeDelivery, target: string): Promise<void> {
   for (const [source, path] of Object.entries(delivery.paths)) {
+    if (source === shortsAsset) continue; // Operator asset, not part of the pinned Maitian schema.
     const file = join(delivery.directory, path);
     if (await hash(file) !== delivery.hashes[source]) throw new Error('交付内容已变化：' + path);
     const dest = join(target, source);

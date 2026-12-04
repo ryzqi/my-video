@@ -1,6 +1,6 @@
 # 普通人生活研究所 · 双语三平台生产线
 
-默认使用 [生活研究所工作流](docs/life-workflow.md)：从日常需求选题，经事实核对、中文和本地化英语脚本制作，在 `output/YYYY-MM-DD/` 直接输出中文（抖音与小红书）和英语（YouTube Shorts）视频、字幕、对应文案及封面，按需再重建麦田交接工程。日常在仓库会话只调用一次 `@life-video-pipeline`（例如「自动选题，制作一期」），技能会自行准备输入、执行制作并核验交付；`npm run life -- help` 只用于手动执行或排错。成片、字幕、封面、文案、证据和产物校验在本地完成；生产命令不登录、上传或发布。
+默认使用 [生活研究所工作流](docs/life-workflow.md)：从日常需求选题，经事实核对、中文和本地化英语脚本制作，在 `output/YYYY-MM-DD/` 直接输出中文（抖音与小红书）和英语（YouTube Shorts）视频、字幕、对应文案及封面，按需再重建麦田交接工程。日常在仓库会话只调用一次 `/skill:life-video-pipeline`（例如「自动选题，制作一期」），技能会自行准备输入、执行制作并核验交付；`npm run life -- help` 只用于手动执行或排错。成片、字幕、封面、文案、证据和产物校验在本地完成；生产命令不登录、上传或发布。
 
 以下是原工具实测流水线，仅在明确制作软件、App 或仓库的实测介绍时使用。
 
@@ -45,7 +45,7 @@ node 'G:\mmm\src\cli.ts' run --run '<run目录>' --bundle '<项目内内容包.j
 
 `run` 按输入、输出、执行器实现与运行时指纹复用或重建录屏、配音、对齐、时间线、混音和渲染。旧记录缺指纹会重新执行一次，模板变更自动使渲染失效。成片宽高、SAR/DAR、旋转、帧率、编码、完整解码及响度由实际 FFprobe/FFmpeg 检查，同一成片、配置、检查器和工具版本才复用实测结果，交付与清理仍核对哈希。自动检查通过后直接交付，不配置多模态服务，不要求人工审片。
 
-正常流程不逐项执行媒体阶段命令，也不生成封面、教程或 PDF。需要排错时才使用 `render --cover`、`review` 或 `deliver --preview`；教程预览要求先提供真实教程。标题直接采用 `script.json` 已检查的候选。恢复规则见 [recovery.md](.pi/skills/pipeline-skills/skills/tool-video-pipeline/references/recovery.md)。
+正常流程不逐项执行媒体阶段命令，也不生成封面、教程或 PDF。需要排错时才使用 `render --cover`、`review` 或 `deliver --preview`；教程预览要求先提供真实教程。标题直接采用 `script.json` 已检查的候选。恢复规则见 [recovery.md](.pi/skills/tool-video-pipeline/references/recovery.md)。
 
 ## 最终文件与清理
 

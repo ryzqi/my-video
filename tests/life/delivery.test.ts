@@ -132,3 +132,24 @@ test('legacy lookup, duplicate detection, incomplete assembly and collision roll
     await assert.rejects(exportLifeDelivery({ assembled, outputDir: output, id, date: '2026-02-31', state }), /日期/);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
+
+test('vertical Shorts cover is required and hashed for new deliveries, excluded from the native Maitian handoff', async () => {
+  await mkdir(area, { recursive: true });
+  const root = await mkdtemp(join(area, 'life-delivery-test-'));
+  try {
+    const id = 'shorts-cover-topic', outputDir = join(root, 'output');
+    const assembled = await assembly(root, id);
+    const input = { assembled, outputDir, id, date, state, verticalCover: true } as const;
+    await assert.rejects(exportLifeDelivery(input), /完整元数据/);
+    await writeFile(join(assembled, 'shorts-cover.jpg'), 'fixture vertical cover');
+    const dir = await exportLifeDelivery(input);
+    const delivery = await verifyLifeDelivery(outputDir, id, state);
+    assert.equal(Object.keys(delivery.hashes).length, 15);
+    assert.equal(delivery.paths['shorts-cover.jpg'], `${id}-YouTube-Shorts竖封面.jpg`);
+    const handoff = join(root, 'handoff');
+    await materializeLifeDelivery(delivery, handoff);
+    assert.equal((await lifeInventory(handoff))['shorts-cover.jpg'], undefined);
+    await writeFile(join(dir, delivery.paths['shorts-cover.jpg']!), 'tampered cover');
+    await assert.rejects(verifyLifeDelivery(outputDir, id, state), /哈希发生改动/);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});

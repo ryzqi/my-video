@@ -45,7 +45,7 @@ output/*
 third_party/*
 !third_party/README.md
 
-# 技能仓库的浅克隆缓存（技能本体在 .pi/skills/，按 .pi/skills-lock.json 固定提交）
+# 技能仓库的浅克隆缓存（Pi 入口在 .pi/skills/，固定的参考在 .pi/reference-library/）
 .pi/git/
 
 # 本地工具状态

@@ -3,9 +3,11 @@ import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { projectRoot } from '../lib/fsx.ts';
+import { eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, prepareCoverArt, prepareMotion, type LifeVisual } from './motion.ts';
+export type { LifeVisual } from './motion.ts';
 
 export type LifeLanguage = 'zh-CN' | 'en-US';
-export interface LifeMediaScene { narration: string; headline: string; detail?: string }
+export interface LifeMediaScene { narration: string; headline: string; detail?: string; visual?: LifeVisual }
 export interface LifeMediaInput {
   language: LifeLanguage;
   scenes: LifeMediaScene[];
@@ -32,12 +34,6 @@ export function lifeTtsMode(args: string[]): 'batch' | 'cue' {
   if (count('{jobFile}') === 0 && REQUIRED.every(key => count(key) === 1)) return 'cue';
   throw new Error('TTS 参数须恰好包含一个 {jobFile}，或各一个 {language}、{textFile}、{output}；不能混用');
 }
-const PALETTES = [
-  { background: '132725', card: '1C3832', accent: '72D4A7', surface: '0E211D' },
-  { background: '222D44', card: '354668', accent: '9DC2FF', surface: '172136' },
-  { background: '3C2523', card: '5A3530', accent: 'FFAC87', surface: '321E1C' },
-  { background: '2E2341', card: '44335E', accent: 'D5B1FF', surface: '241A34' },
-];
 const clean = (text: string): string => text.normalize('NFC').replace(/[\r\n\t\u0000-\u001F]/gu, ' ').replace(/\s+/gu, ' ').trim();
 const captionText = (text: string): string => text.replaceAll('<', '‹').replaceAll('>', '›').replaceAll('{', '｛').replaceAll('}', '｝');
 
@@ -158,22 +154,48 @@ async function assertFaststart(output: string): Promise<void> {
   throw new Error('MP4 未通过 faststart 检查');
 }
 
-const draw = (file: string, size: number, x: number, y: number, color: string, spacing = 14) =>
-  `drawtext=fontfile=font.bin:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=0x${color}:x=${x}:y=${y}:line_spacing=${spacing}`;
+const draw = (file: string, size: number, x: number | string, y: number | string, color: string, spacing = 14, extra = '') =>
+  `drawtext=fontfile=font.bin:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=0x${color}:x='${x}':y='${y}':line_spacing=${spacing}${extra}`;
+
+function parseVisual(raw: LifeVisual | undefined, index: number, total: number): LifeVisual {
+  if (!raw) {
+    const layout = index === 0 ? 'moment' : index === total - 1 ? 'resolve' : index % 2 ? 'compare' : 'explain';
+    return { layout, prop: 'book' };
+  }
+  if (!LIFE_LAYOUTS.includes(raw.layout) || !LIFE_PROPS.includes(raw.prop)) throw new Error('不支持的分镜视觉布局或道具');
+  if (raw.labels !== undefined && (!Array.isArray(raw.labels)
+    || raw.labels.length < (raw.layout === 'compare' || raw.layout === 'steps' ? 2 : 1)
+    || raw.labels.length > (raw.layout === 'steps' ? 3 : 2)
+    || raw.labels.some(label => typeof label !== 'string' || !clean(label) || units(clean(label)) > 8))) {
+    throw new Error('分镜视觉标签数量不匹配，或文字超过 8 个显示单位');
+  }
+  return {layout: raw.layout, prop: raw.prop, ...(raw.labels ? {labels: raw.labels.map(clean)} : {})};
+}
+
+export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLanguage) {
+  if (language !== 'zh-CN' && language !== 'en-US') throw new Error('未知的媒体语言');
+  if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 16) throw new Error('媒体要求 1–16 个分镜');
+  const parsed = scenes.map((scene, index) => {
+    if (typeof scene?.narration !== 'string' || typeof scene.headline !== 'string' || (scene.detail !== undefined && typeof scene.detail !== 'string')) throw new Error(`分镜 ${index + 1} 文案缺失或格式错误`);
+    const headline = wrap(clean(scene.headline), 11.5, language);
+    const detail = wrap(clean(scene.detail ?? ''), 24, language);
+    try {
+      const cues = cueStrings(clean(scene.narration), language);
+      const captionLines = cues.map(cue => wrap(captionText(cue), 18.0, language));
+      if (headline.length < 1 || headline.length > 3 || detail.length > 4 || cues.length < 1 || cues.length > 8) throw new Error('分镜文字为空或过长，请缩短画面文案和旁白');
+      if (captionLines.some(lines => lines.length > 3)) throw new Error('字幕超过三行；请拆短旁白');
+      return { headline, detail, cues, captionLines, visual: parseVisual(scene.visual, index, scenes.length) };
+    } catch (error) {
+      throw new Error(`${language} 分镜 ${index + 1}：${error instanceof Error ? error.message : String(error)}`, {cause: error});
+    }
+  });
+  if (parsed.reduce((count, scene) => count + scene.cues.length, 0) > 40) throw new Error('全片最多 40 个字幕句');
+  return parsed;
+}
 
 export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaResult> {
   const { language, scenes } = input;
-  if (language !== 'zh-CN' && language !== 'en-US') throw new Error('未知的媒体语言');
-  if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 16) throw new Error('媒体要求 1–16 个分镜');
-  const parsed = scenes.map(scene => {
-    if (typeof scene?.narration !== 'string' || typeof scene.headline !== 'string' || (scene.detail !== undefined && typeof scene.detail !== 'string')) throw new Error('分镜文案缺失或格式错误');
-    const headline = wrap(clean(scene.headline), 12, language);
-    const detail = wrap(clean(scene.detail ?? ''), 19, language);
-    const cues = cueStrings(clean(scene.narration), language);
-    if (headline.length < 1 || headline.length > 3 || detail.length > 6 || cues.length < 1 || cues.length > 8) throw new Error('分镜文字为空或过长，请缩短画面文案和旁白');
-    return { headline, detail, cues };
-  });
-  if (parsed.reduce((count, scene) => count + scene.cues.length, 0) > 40) throw new Error('全片最多 40 个字幕句');
+  const parsed = prepareLifeScenes(scenes, language);
   const ttsArgs = input.ttsArgs ?? [...REQUIRED];
   if (!input.ttsExecutable?.trim()) throw new Error('TTS 必须配置执行器');
   const ttsMode = lifeTtsMode(ttsArgs);
@@ -205,7 +227,15 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       await writeFile(join(work, headline), scene.headline.join('\n'));
       if (scene.detail.length) await writeFile(join(work, detail), scene.detail.join('\n'));
       await writeFile(join(work, section), `${String(index + 1).padStart(2, '0')} / ${String(parsed.length).padStart(2, '0')}`);
-      const palette = PALETTES[index % PALETTES.length]!;
+      // One artistic palette per episode, rather than unrelated scene-by-scene card colours.
+      const palette = LIFE_PALETTES[({ receipt: 0, bag: 0, phone: 1, clock: 1, chat: 2, calendar: 2, book: 3 } as const)[parsed[0]!.visual.prop]]!;
+      const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, scene.headline.length);
+      const labelFiles = await Promise.all((scene.visual.labels ?? []).map(async (text, labelIndex) => {
+        const file = `${scenePrefix}-label-${labelIndex}.txt`;
+        await writeFile(join(work, file), text);
+        return file;
+      }));
+      let sceneFrames = 0;
       for (const [cueIndex, cue] of scene.cues.entries()) {
         const prefix = `${scenePrefix}-c${cueIndex}`;
         const textFile = `${prefix}.txt`, spoken = `${prefix}-source.wav`, audio = `${prefix}.wav`, clip = `${prefix}.mp4`, subtitle = `${prefix}-caption.txt`;
@@ -227,25 +257,40 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         if (!peak || !Number.isFinite(Number(peak)) || Number(peak) <= -55) throw new Error('TTS 输出静音或音量过低，拒绝无声成片');
         await command(ffmpeg, ['-v', 'error', '-y', '-i', spoken, '-af', `aresample=${HZ},apad,atrim=end_sample=${cueFrames * (HZ / FPS)}`,
           '-ar', String(HZ), '-ac', '1', '-c:a', 'pcm_s16le', audio], work);
-        const lines = wrap(captionText(cue), 24, language);
-        if (lines.length > 3) throw new Error('字幕超过三行；请拆短旁白');
+        const lines = scene.captionLines[cueIndex]!;
         await writeFile(join(work, subtitle), lines.join('\n'));
-        const progress = Math.round(800 * ((index + (cueIndex + 1) / scene.cues.length) / parsed.length));
+        const clock = `(t+${(sceneFrames / FPS).toFixed(6)})`;
+        // Keep one scene clock across sentence clips, so the visual does not restart with each caption.
+        const overlays = plan.layers.map((layer, number) => {
+          const base = number === 0 ? '[0:v]' : `[layer${number}]`;
+          const ease = eased(clock, layer.delay, layer.length);
+          const x = `${layer.x}+(${layer.dx})*${ease}`;
+          const y = `${layer.y}+(${layer.dy})*${ease}+${layer.drift}*sin(${clock}*2.7)* (1-${ease})`;
+          return `${base}[${number + 1}:v]overlay=x='${x}':y='${y}':eval=frame:eof_action=repeat:format=yuv420[layer${number + 1}]`;
+        });
+        const progress = Math.round(818 * (index + 1) / parsed.length);
+        const bodyY = Math.max(532, 291 + scene.headline.length * 92) + 659;
+        const bodyFont = Math.min(34, Math.floor((1358 - bodyY) / Math.max(1, scene.detail.length) - 6));
+        const bodySpacing = scene.detail.length < 4 ? 7 : 1;
         const filter = [
-          `drawbox=x=64:y=354:w=800:h=790:color=0x${palette.card}:t=fill`,
-          `drawbox=x=64:y=354:w=8:h=790:color=0x${palette.accent}:t=fill`,
-          `drawbox=x=64:y=1220:w=800:h=226:color=0x${palette.surface}:t=fill`,
-          `drawbox=x=64:y=1470:w=800:h=8:color=0x${palette.card}:t=fill`,
-          `drawbox=x=64:y=1470:w=${progress}:h=8:color=0x${palette.accent}:t=fill`,
-          draw('brand.txt', 44, 79, 252, 'F0F6F4'),
-          draw(section, 35, 100, 407, palette.accent),
-          draw(headline, 58, 100, 510, 'FFFFFF', 18),
-          ...(scene.detail.length ? [draw(detail, 38, 100, 795, 'E3EEEA', 12)] : []),
-          draw(subtitle, 32, 84, 1250, 'FFFFFF', 12),
+          `drawbox=x=69:y=1540:w=${progress}:h=5:color=0x${palette.ink}:t=fill`,
+          draw('brand.txt', 30, 112, 130, palette.soft),
+          draw(section, 27, '878-text_w', 205, palette.soft),
+          draw(headline, 70, 71, 251, palette.ink, 12, `:borderw=1:bordercolor=0x${palette.ink}`),
+          ...labelFiles.map((file, labelIndex) => {
+            const { x, y, delay } = plan.labelSlots[labelIndex]!;
+            const ease = eased(clock, delay, .34);
+            return draw(file, 34, `${x}-text_w/2`, `${y}-text_h/2+17*${ease}`, palette.ink, 0, `:borderw=1:bordercolor=0x${palette.ink}:alpha='1-${ease}'`);
+          }),
+          ...(scene.detail.length ? [draw(detail, bodyFont, 75, bodyY, palette.ink, bodySpacing)] : []),
+          draw(subtitle, 42, '484-text_w/2', '1442-text_h/2', palette.white, 5, `:borderw=1:bordercolor=0x${palette.white}`),
         ].join(',');
-        await command(ffmpeg, ['-v', 'error', '-y', '-filter_threads', '2', '-f', 'lavfi', '-i', `color=c=0x${palette.background}:s=1080x1920:r=${FPS}`,
-          '-an', '-frames:v', String(cueFrames), '-vf', filter, '-c:v', 'libx264', '-threads', '2', '-preset', 'veryfast', '-crf', '20',
-          '-pix_fmt', 'yuv420p', '-r', String(FPS), clip], work);
+        const graph = `${overlays.join(';')};[layer${plan.layers.length}]${filter}[picture]`;
+        await command(ffmpeg, ['-v', 'error', '-y', '-filter_complex_threads', '2',
+          '-loop', '1', '-framerate', String(FPS), '-i', plan.background, ...plan.layers.flatMap(layer => ['-i', layer.file]),
+          '-filter_complex', graph, '-map', '[picture]', '-an', '-frames:v', String(cueFrames), '-c:v', 'libx264', '-threads', '2',
+          '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(FPS), clip], work);
+        sceneFrames += cueFrames;
         clips.push(clip); wavs.push(audio);
         const start = Math.round(frames * 1000 / FPS);
         frames += cueFrames;
@@ -280,7 +325,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
   }
 }
 
-export type LifeCoverPlatform = 'douyin' | 'xiaohongshu' | 'youtube';
+export type LifeCoverPlatform = 'douyin' | 'xiaohongshu' | 'youtube' | 'youtubeShorts';
 export interface LifeCoverInput {
   language: LifeLanguage;
   headline: string;
@@ -288,22 +333,26 @@ export interface LifeCoverInput {
   ffmpeg?: string;
   fontFile?: string;
   platforms?: LifeCoverPlatform[];
+  prop?: LifeVisual['prop'];
 }
 
 const COVER_SPECS = {
-  douyin: { width: 1440, height: 1080, extension: 'png', palette: PALETTES[1]! },
-  xiaohongshu: { width: 1080, height: 1440, extension: 'png', palette: PALETTES[2]! },
-  youtube: { width: 1920, height: 1080, extension: 'jpg', palette: PALETTES[0]! },
+  douyin: { width: 1440, height: 1080, extension: 'png', palette: LIFE_PALETTES[1]! },
+  xiaohongshu: { width: 1080, height: 1440, extension: 'png', palette: LIFE_PALETTES[2]! },
+  youtube: { width: 1920, height: 1080, extension: 'jpg', palette: LIFE_PALETTES[0]! },
+  youtubeShorts: { width: 1080, height: 1920, extension: 'jpg', palette: LIFE_PALETTES[0]! },
 } as const;
 
 export async function renderLifeCovers(input: LifeCoverInput): Promise<Partial<Record<LifeCoverPlatform, string>>> {
   const { language } = input;
   if (language !== 'zh-CN' && language !== 'en-US') throw new Error('未知的封面语言');
-  const platforms = input.platforms ?? (language === 'en-US' ? ['youtube'] : ['douyin', 'xiaohongshu']);
+  const platforms = input.platforms ?? (language === 'en-US' ? ['youtube', 'youtubeShorts'] : ['douyin', 'xiaohongshu']);
   if (!platforms.length || new Set(platforms).size !== platforms.length || platforms.some(platform =>
-    !Object.hasOwn(COVER_SPECS, platform) || ((platform === 'youtube') !== (language === 'en-US')))) {
+    !Object.hasOwn(COVER_SPECS, platform) || ((platform === 'youtube' || platform === 'youtubeShorts') !== (language === 'en-US')))) {
     throw new Error('封面平台与语言不匹配，或有重复平台');
   }
+  const prop = input.prop ?? 'book';
+  if (!LIFE_PROPS.includes(prop)) throw new Error('不支持的封面道具');
   const headline = clean(input.headline);
   if (!headline || units(headline) > 50) throw new Error('封面标题为空或过长，请使用简短提炼的封面文案');
   const output = await projectOutput(input.outputDir);
@@ -316,26 +365,40 @@ export async function renderLifeCovers(input: LifeCoverInput): Promise<Partial<R
     await writeFile(join(work, 'brand.txt'), language === 'zh-CN' ? '普通人生活研究所' : 'Everyday Life Lab');
     for (const platform of platforms) {
       const { width, height, extension, palette } = COVER_SPECS[platform];
-      const portrait = platform === 'xiaohongshu';
+      const portrait = height > width;
       const inset = Math.round(width * (portrait ? 0.09 : 0.11));
-      const top = Math.round(height * 0.23);
-      const cardPad = Math.round(width * 0.045);
-      const titleWidth = portrait ? 11 : platform === 'douyin' ? 15 : 18;
+      const titleWidth = portrait ? 10 : platform === 'douyin' ? 13 : 17;
       const lines = wrap(headline, titleWidth, language);
       if (lines.length > 5) throw new Error('封面标题超过五行');
-      const titleSize = Math.min(Math.floor((width - inset * 2 - cardPad * 2) / (titleWidth + 1)), portrait ? 86 : 101);
-      const titleY = Math.round((height - (titleSize + 20) * lines.length) / 2) + (lines.length === 5 ? 20 : 40);
+      const titleSpace = portrait || lines.length > 3 ? width - inset * 2 : width - inset * 2 - Math.round(height * .40) - 42;
+      const titleY = Math.round(height * (portrait ? 0.28 : 0.34));
+      const titleHeight = Math.round(height * .84) - titleY - 24;
+      const titleSize = Math.min(Math.floor(titleSpace / (titleWidth + 1)), Math.floor(titleHeight / lines.length) - 20, portrait ? 87 : 101);
       const file = `${platform}.${extension}`;
       await writeFile(join(work, 'cover-title.txt'), lines.join('\n'));
+      const frame = (x: number, y: number, w: number, h: number, c: string) =>
+        `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=0x${c}:t=fill`;
+      const footer = Math.round(height * 0.84);
       const filter = [
-        `drawbox=x=${inset}:y=${top}:w=${width - inset * 2}:h=${Math.round(height * 0.63)}:color=0x${palette.card}:t=fill`,
-        `drawbox=x=${inset}:y=${top}:w=${Math.max(10, Math.round(width / 96))}:h=${Math.round(height * 0.63)}:color=0x${palette.accent}:t=fill`,
-        `drawbox=x=${inset + cardPad}:y=${Math.round(height * 0.76)}:w=${Math.round(width * 0.12)}:h=8:color=0x${palette.accent}:t=fill`,
-        draw('brand.txt', portrait ? 46 : 49, inset + cardPad, Math.round(height * 0.15), palette.accent),
-        draw('cover-title.txt', titleSize, inset + cardPad, titleY, 'FFFFFF', 20),
+        frame(inset, Math.round(height * 0.195), width - inset * 2, 4, palette.ink),
+        frame(inset, Math.round(height * 0.15), 22, 22, palette.punch),
+        frame(inset, footer, width - inset * 2, 4, palette.ink),
+        frame(inset, footer + 23, Math.round(width * 0.29), 21, palette.accent),
+        frame(inset, footer + 23, Math.round(width * 0.08), 21, palette.punch),
+        draw('brand.txt', portrait ? 36 : 40, inset + 38, Math.round(height * .145), palette.soft),
+        draw('cover-title.txt', titleSize, inset, titleY, palette.ink, 20, `:borderw=1:bordercolor=0x${palette.ink}`),
       ].join(',');
-      await command(ffmpeg, ['-v', 'error', '-y', '-filter_threads', '2', '-f', 'lavfi', '-i', `color=c=0x${palette.background}:s=${width}x${height}`,
-        '-frames:v', '1', '-vf', filter, '-threads', '1', ...(extension === 'jpg' ? ['-q:v', '3'] : []), '-update', '1', file], work);
+      const art = 'cover-art.pam';
+      await prepareCoverArt(join(work, art), prop, palette);
+      const compact = lines.length > 3;
+      const artSize = Math.round(height * (compact ? .10 : portrait ? .26 : .40) / 2) * 2;
+      const artX = width - inset - artSize;
+      const artY = Math.round(height * (compact ? .065 : portrait ? .57 : .32));
+      // Landscape title width is capped on the left, so illustrations never obscure the title.
+      const graph = `[1:v]scale=${artSize}:${artSize}[art];[0:v][art]overlay=${artX}:${artY},${filter}[cover]`;
+      await command(ffmpeg, ['-v', 'error', '-y', '-filter_complex_threads', '2', '-f', 'lavfi', '-i', `color=c=0x${palette.paper}:s=${width}x${height}`,
+        '-i', art, '-frames:v', '1', '-filter_complex', graph, '-map', '[cover]', '-threads', '1',
+        ...(extension === 'jpg' ? ['-q:v', '3'] : []), '-update', '1', file], work);
       if ((await stat(join(work, file))).size < 1024) throw new Error(`封面未生成：${platform}`);
       const target = join(output, file);
       await copyFile(join(work, file), target, constants.COPYFILE_EXCL);
