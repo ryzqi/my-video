@@ -56,7 +56,7 @@ test('preview CLI exports two public files without covers and verifies internal 
     assert.match(retired.stderr, /单路中文配音配置/);
     const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
-    const motion = { renderer: 'continuous-hero-v1', matched: 2, handoffs: 2 };
+    const motion = { renderer: 'continuous-hero-mobile-v2', matched: 2, handoffs: 2 };
     assert.deepEqual(JSON.parse(rendered.stdout).motion, motion);
     const verified = cli('verify-preview', '--id', id);
     assert.equal(verified.status, 0, verified.stderr);

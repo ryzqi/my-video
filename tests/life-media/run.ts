@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readFile, mkdtemp, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { projectRoot } from '../../src/lib/fsx.ts';
-import { renderLifeCovers, renderLifeVideo, lifeTtsMode, type LifeMediaInput } from '../../src/life/media.ts';
+import { renderLifeCovers, renderLifeVideo, lifeTtsMode, prepareLifeScenes, type LifeMediaInput } from '../../src/life/media.ts';
 
 const area = join(projectRoot(), '.scratch');
 await mkdir(area, { recursive: true });
@@ -25,7 +25,7 @@ const input: LifeMediaInput = {
 };
 try {
   const result = await renderLifeVideo(input);
-  assert.deepEqual(result.motion, {renderer: 'continuous-hero-v1', matched: 1, handoffs: 0});
+  assert.deepEqual(result.motion, {renderer: 'continuous-hero-mobile-v2', matched: 1, handoffs: 0});
   assert.ok(result.durationSeconds > 3 && result.durationSeconds < 30);
   assert.ok((await stat(result.videoPath)).size > 10_000);
   const srt = await readFile(result.subtitlePath, 'utf8');
@@ -71,9 +71,60 @@ try {
     outputDir: join(temp, 'batch'),
     ttsArgs: [join(projectRoot(), 'tests', 'life-media', 'tts-batch-fixture.mjs'), '{jobFile}'] };
   const batch = await renderLifeVideo(batchInput);
-  assert.deepEqual(batch.motion, {renderer: 'continuous-hero-v1', matched: 0, handoffs: 1});
+  assert.deepEqual(batch.motion, {renderer: 'continuous-hero-mobile-v2', matched: 0, handoffs: 1});
   assert.ok(batch.durationSeconds > 3 && batch.durationSeconds < 30);
   assert.equal(await readFile(batch.subtitlePath, 'utf8'), srt);
+  const stream = spawnSync(input.ffprobe ?? 'ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,sample_aspect_ratio,display_aspect_ratio',
+    '-of', 'json', batch.videoPath,
+  ], {encoding: 'utf8'});
+  assert.equal(stream.status, 0, stream.stderr);
+  assert.deepEqual(JSON.parse(stream.stdout).streams, [
+    {width: 1080, height: 1920, sample_aspect_ratio: '1:1', display_aspect_ratio: '9:16'},
+  ]);
+  const maxCaption = '宽字幕内容用于验证信息流的安全显示'.repeat(2) + '检查文字不会被遮挡。';
+  const limitScene: LifeMediaInput['scenes'][number] = {
+    headline: '手机页面顶部显示内容'.repeat(3),
+    detail: '这行内容用来检查多行说明的手机安全排版'.repeat(4),
+    narration: maxCaption,
+    visual: {layout: 'explain', prop: 'calendar', labels: ['较长的关键内容', '对比后的选择']},
+  };
+  assert.equal(prepareLifeScenes([limitScene], 'zh-CN')[0]!.captionLines[0]!.length, 3);
+  const limits = await renderLifeVideo({...input, scenes: [limitScene], outputDir: join(temp, 'layout-limits')});
+  const grayAt = (path: string, seconds: number): Buffer => {
+    const decoded = spawnSync(input.ffmpeg ?? 'ffmpeg', [
+      '-v', 'error', '-ss', String(seconds), '-i', path, '-frames:v', '1', '-an', '-pix_fmt', 'gray', '-threads', '1', '-f', 'rawvideo', '-',
+    ], {maxBuffer: 3_000_000});
+    assert.equal(decoded.status, 0, decoded.stderr.toString());
+    assert.equal(decoded.stdout.length, 1080 * 1920);
+    return decoded.stdout;
+  };
+  const frame = grayAt(limits.videoPath, .65);
+  const whites = (y0: number, y1: number, x0 = 139, x1 = 855) => {
+    let count = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (frame[y * 1080 + x]! >= 240) count++;
+    return count;
+  };
+  // The darkest panel makes high-luma subtitle glyphs distinguishable from the backdrop.
+  // Require ink on all 3 lines, with both box and glyphs clear of the projected bottom chrome.
+  for (const [y0, y1] of [[1272, 1314], [1314, 1358], [1358, 1400]] as const) {
+    assert.ok(whites(y0, y1) > 180, `no legible subtitle pixels at y=${y0}–${y1}`);
+  }
+  assert.equal(whites(1300, 1370, 850, 859), 0, 'subtitle must not be clipped at the right edge');
+  // Exercise both cross-shot handoff (moving subject) and cue changes against fixed UI margins.
+  // In the forbidden area only the static backdrop may remain; tolerate minor codec variation.
+  const reference = grayAt(batch.videoPath, 0);
+  for (const time of [.7, shotBoundary + .1, shotBoundary + .3, shotBoundary + .55]) {
+    const current = grayAt(batch.videoPath, time);
+    let changed = 0, edges = 0;
+    for (let y = 0; y < 1920; y += 2) for (let x = 0; x < 1080; x += 2) {
+      if (x >= 104 && x < 872 && y >= 216 && y < 1448) continue; // allow 8px H.264 edge spill
+      if (Math.abs(current[y * 1080 + x]! - reference[y * 1080 + x]!) > 16) changed++;
+      edges++;
+    }
+    assert.ok(changed / edges < .0005, `foreground found behind the mobile UI at ${time}s: ${changed} pixels`);
+  }
+
   assert.equal(lifeTtsMode(['{jobFile}']), 'batch');
   assert.equal(lifeTtsMode(['{language}', '{textFile}', '{output}']), 'cue');
   for (const args of [['{jobFile}', '{output}'], ['{jobFile}', '{jobFile}'], ['{language}', '{output}']]) {
@@ -103,7 +154,7 @@ try {
   await assert.rejects(() => renderLifeVideo({ ...batchInput, outputDir: join(temp, 'batch-silent') }), /静音/);
   await assert.rejects(() => stat(join(silentDir, 'video.mp4')), /ENOENT/);
   await assert.rejects(() => renderLifeVideo({ ...input, outputDir: '..' }), /项目目录内/);
-  console.log('Chinese renders with fixture audio, MP4/SRT, scene motion + cue and shot continuity, two cover formats, silent-input rejection and project path boundary passed.');
+  console.log('Chinese renders with fixture audio, 9:16 MP4/SRT, mobile UI margins and three subtitle lines, scene motion + cue and shot continuity, two cover formats, silent-input rejection and project path boundary passed.');
 } finally {
   delete process.env.LIFE_TEST_SILENCE;
   delete process.env.LIFE_TEST_MISSING;

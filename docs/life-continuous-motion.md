@@ -12,7 +12,7 @@
 
 ## 实际启用
 
-`/skill:life-video-pipeline 自动选题并制作一期` → `life run` → 一次中文 `renderLifeVideo` → 核对 `motion.renderer = continuous-hero-v1`、匹配与接手数量 → 交付校验。预览走同一个渲染入口，预览不能转成正式发布件。
+`/skill:life-video-pipeline 自动选题并制作一期` → `life run` → 一次中文 `renderLifeVideo` → 核对 `motion.renderer = continuous-hero-mobile-v2`、匹配与接手数量 → 交付校验。预览走同一个渲染入口，预览不能转成正式发布件。
 
 - 全片沿用同一块出血布景，不换带编号的全屏卡片。同物件沿前一镜末帧的位置移动到新构图；不同物件保留旧件离场和新件入场。中间标题退为辅助信息，比较项和解释标签靠近对应物件。
 - 动画时钟跨字幕续走。后一条说明和解释文字参考实际第一句音频时长分步揭示，不修改语音长度和 SRT 时间。不会自动上传或发布，公开交付为中文 MP4 与双平台文案和既定 CosyVoice3 配音。

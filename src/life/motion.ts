@@ -1,6 +1,7 @@
 /** Offline illustration compositor: bounded geometry, deterministic easing, no browser or model dependency. */
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { LIFE_MOBILE } from './mobile-layout.ts';
 
 export const LIFE_LAYOUTS = ['moment', 'compare', 'explain', 'steps', 'resolve'] as const;
 export const LIFE_PROPS = ['phone', 'receipt', 'clock', 'calendar', 'chat', 'bag', 'book'] as const;
@@ -19,7 +20,7 @@ export const LIFE_PALETTES: readonly Palette[] = [
   { paper: 'F8EDDD', ink: '432B27', soft: '6E544C', field: 'F0D9CA', line: 'DFC4B2', punch: 'E66B58', accent: 'F1BD75', white: 'FFF9EF' },
   { paper: 'F0EBF5', ink: '352A48', soft: '625870', field: 'E4DAF0', line: 'D3C2E8', punch: 'E57664', accent: 'C3AEE4', white: 'FFF9FF' },
 ];
-const W = 1080, H = 1920;
+const { width: W, height: H, safe, caption } = LIFE_MOBILE;
 const rgb = (hex: Colour) => [0, 2, 4].map(o => Number.parseInt(hex.slice(o, o + 2), 16));
 type Point = [number, number];
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -137,11 +138,11 @@ export function eased(clock: string, delay: number, length: number): string {
   return `pow(1-clip((${clock}-${delay.toFixed(3)})/${length.toFixed(3)},0,1),3)`;
 }
 
-export async function prepareMotion(work: string, prefix: string, visual: LifeVisual, palette: Palette, headlineLines: number): Promise<LifeMotion> {
+export async function prepareMotion(work: string, prefix: string, visual: LifeVisual, palette: Palette): Promise<LifeMotion> {
   const p = palette;
   const bg = new Art(W, H);
   bg.box(0, 0, W, H, 0, p.paper);
-  const fieldY = Math.max(492, 211 + headlineLines * 86);
+  const fieldY = 500;
   // One full-bleed illustrated set, not a different panel or slide chrome per shot.
   bg.disc(785, 826, 533, p.field, .68);
   bg.disc(302, 876, 439, p.field, .63);
@@ -149,10 +150,12 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
   for (let y = 562; y < 1180; y += 43) {
     for (let x = 0; x < W; x += 43) bg.disc(x, y, 2, p.soft, .14);
   }
-  bg.line([0, 1200], [1080, 1200], 3, p.soft, .20);
-  bg.disc(85, 158, 9, p.punch);
-  bg.box(69, 1382, 818, 142, 32, p.ink);
-  bg.box(90, 1412, 5, 80, 2, p.accent);
+  bg.line([0, 1228], [W, 1228], 3, p.soft, .20);
+  // Decorative artwork may bleed behind the UI; readable graphics do not.
+  bg.disc(934, 1588, 408, p.field, .24);
+  bg.disc(126, 245, 7, p.punch);
+  bg.box(caption.x, caption.y, caption.width, caption.height, 32, p.ink);
+  bg.box(caption.x + 12, caption.y + 32, 4, 80, 2, p.accent);
   const background = `${prefix}-paper.pam`;
   await bg.save(join(work, background));
   const hero = new Art(344, 344);
@@ -179,12 +182,12 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     propPicture(second, visual.prop, p, p.punch);
     const other = `${prefix}-second.pam`;
     await second.save(join(work, other));
-    layers.push(motion(prop, 95, fieldY + 120, 60, 0, .02, .44), motion(other, 514, fieldY + 120, -60, 0, .2, .5),
+    layers.push(motion(prop, 116, fieldY + 120, 54, 0, .02, .44), motion(other, 514, fieldY + 120, -54, 0, .2, .5),
       motion(stamp, 402, fieldY + 219, 0, 44, .39, .46));
-    labelSlots.push({x: 267, y: fieldY + 518, delay: .19}, {x: 686, y: fieldY + 518, delay: .39});
+    labelSlots.push({x: 288, y: fieldY + 518, delay: .19}, {x: 686, y: fieldY + 518, delay: .39});
   } else if (visual.layout === 'steps') {
     const count = visual.labels?.length ?? 3;
-    layers.push(motion(prop, 510, fieldY + 137, -28, -48, .04, .63, 6));
+    layers.push(motion(prop, 514, fieldY + 137, -28, -48, .04, .63, 6));
     for (let i = 0; i < count; i++) {
       const chip = new Art(376, 94);
       chip.box(5, 7, 364, 82, 36, p.line);
@@ -194,7 +197,7 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
       const file = `${prefix}-step-${i}.pam`;
       await chip.save(join(work, file));
       const y = fieldY + 154 + i * 111, delay = i * .19 + .11;
-      layers.push(motion(file, 126, y, 40, -12, delay, .48));
+      layers.push(motion(file, 116, y, 28, -12, delay, .48));
       labelSlots.push({x: 343, y: y + 41, delay});
     }
   } else {
@@ -244,6 +247,6 @@ export type HeroBridge = { kind: 'match' | 'handoff'; from: Point; outgoing?: La
 export function bridgeHero(previous: LifeMotion, current: LifeMotion, last: Point): HeroBridge {
   return previous.prop === current.prop
     ? { kind: 'match', from: last }
-    : { kind: 'handoff', from: [1080, current.hero.y + 30], outgoing: { ...previous.hero, x: last[0], y: last[1] } };
+    : { kind: 'handoff', from: [safe.right, current.hero.y + 30], outgoing: { ...previous.hero, x: last[0], y: last[1] } };
 }
-export const LIFE_MOTION_RENDERER = 'continuous-hero-v1';
+export const LIFE_MOTION_RENDERER = 'continuous-hero-mobile-v2';
