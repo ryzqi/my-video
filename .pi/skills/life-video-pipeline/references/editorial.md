@@ -8,7 +8,7 @@
 
 ## 本轮场景合同
 
-从中文示例复制字段形状，不凭记忆猜字段：场景没有 `id`；`scenes` 是一级字段，文案仅有 `douyin`、`xhs`。写完中文稿和两套文案后先统一运行 `life check`，普通格式问题全部修好再启动配音。
+从中文示例复制字段形状，不凭记忆猜字段：场景没有 `id`；`scenes` 是一级字段，文案仅有 `douyin`、`xhs`。写完中文稿和两套文案后先统一运行 `life check`，修正格式问题并完成合成前断行复核，再启动配音。
 
 每期 5–10 场，按 `hook → stakes → mechanism → example → takeaway` 推进，机制或示例有需要才重复。把冲突、实际代价、为什么、例子和行动分别写进旁白，而非五次改写标题。事实与风险仍由独立来源和程序校验。镜头和跨场承接使用 [镜头设计](motion-design.md)。第一屏不是开场白；每一段都应让观众变得更会做这个决定。
 
@@ -33,3 +33,29 @@
 | 小红书 | 跟抖音同一句，改几个标点。 | 超市燕麦怎么比价？先算每 100 克；正文给公式、演算和按用量取舍的条件。 |
 
 [中文夹具](../../../../tests/life-editorial/unit-price.json)有完整台词和双平台发布稿，只用于示范和回归测试，不用于选题或发布。
+
+## 合成前展开真实断行
+
+低风险稿件的 `life check` 会调用正式的 `prepareLifeScenes` 检查行数等硬限制。得到 `structure_checked` 后，在项目根用 Node 执行下面的 ES module 代码，将路径换成实际稿件，查看正式排版逻辑给出的行。此步骤只读稿件，无需合成音频或渲染预览。
+
+```js
+import { readFile } from "node:fs/promises";
+import { assertLifeNarrativeReady } from "./src/life/editorial.ts";
+import { prepareLifeScenes } from "./src/life/media.ts";
+
+const draft = assertLifeNarrativeReady(JSON.parse(
+  await readFile("input/life/<轮次>/episode.json", "utf8")
+));
+const scenes = prepareLifeScenes(draft.scenes, "zh-CN");
+console.log(JSON.stringify({
+  cues: scenes.reduce((count, scene) => count + scene.cues.length, 0),
+  scenes: scenes.map((scene, index) => ({
+    scene: index + 1,
+    headline: scene.headline,
+    detail: scene.detail,
+    captions: scene.captionLines
+  }))
+}, null, 2));
+```
+
+逐行看标题、正文和字幕，重点检查末行孤字、纯标点以及数字与单位拆开后是否难读。先自然缩短或拆句，保留事实和适用条件。改稿后重跑 `check` 和断行展开，配音与画面按新分句计时。最终阅读效果仍以成片检查为准。
