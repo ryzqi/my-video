@@ -1,0 +1,543 @@
+{
+  "schema_version": "1.0.0",
+  "measured_on": "2026-12-04",
+  "scope": "Local CosyVoice3 performance and bilingual production adapter validation; no publishing.",
+  "artifact_policy": "Temporary WAV files, jobs, logs and backups are disposable; retain this measurement summary and reusable tests.",
+  "comparison": {
+    "started_at": "2026-12-04T15:31:03+0800",
+    "python": "3.12.14 (main, Aug 25 2026, 14:01:42) [MSC v.1944 64 bit (AMD64)]",
+    "versions": {
+      "torch": "2.3.1+cu121",
+      "transformers": "4.51.3",
+      "onnxruntime": "1.18.0",
+      "tensorrt-cu12-bindings": "10.13.3.9"
+    },
+    "finished_at": "2026-12-04T15:34:59+0800",
+    "original_report": "benchmark.json",
+    "original_report_sha256": "b5a6248274b36e81c81415c654fd8c095daf08ffd7506e8752e215e94e16c4ff",
+    "source_fingerprints": {
+      "config/pipeline.json": "75451fcffd720f8a014047de7451a99bebefe2b48ad1aefd2168cf0c6b3fc0e0",
+      "pyproject.toml": "fc290f71bfd46f9dc01cf2f49b26e7316fe595f029b0d2c50cbafd995723ed1c",
+      "scripts/voice/engines/_contract.py": "33d44d07d8f57e13c53100d445835ab446d86fdb6686c7406eb5618cc7c5c3db",
+      "scripts/voice/engines/_cosy_graph.py": "77e391010dbdc52a4583d31e39de299135db4a38a837897e7d58ff10605b5086",
+      "scripts/voice/engines/_cosy_inference.py": "03b0f6e7820872eaf634a04c03edcfbfa36a9d19f1efb5cec2fef2215bd2a9f0",
+      "scripts/voice/engines/_cosy_memory.py": "d1ab467dcacaa3d72f349296299244eb4be060efe168813bd3524ca5c8bcc5c1",
+      "scripts/voice/engines/_cosy_runtime.py": "0afb6d71197e67ce27466707c9c9a51efca99c78b2346379cd07bc01a40b02c0",
+      "scripts/voice/engines/_cosy_trt.py": "7876255cd1ff6aa16713d4dac318c27a8c44ec121709758fe70a0b5fc19a0cd9",
+      "scripts/voice/engines/_half_load.py": "993a727cc8470c11e38cd107d973e511e9cf71bf35e8ca4493709a1329134fb2",
+      "scripts/voice/engines/_wetext_local.py": "1dbbee72d38409bc655b8653653254ad49b47881fa4671dabde7f0a2c984842a",
+      "scripts/voice/engines/check_pinyin.py": "07eccfafac20e829b793b2a7f5be3fdef3465b337a45bc6749f339e75247bb1c",
+      "scripts/voice/engines/cosyvoice3.py": "d0d1d92459884792e2e4ea39eba624d01013ce9135c3691f17f568320a65f1d3"
+    },
+    "source_fingerprints_unchanged": true,
+    "runs": [
+      {
+        "name": "baseline-zh-1",
+        "profile": "baseline",
+        "language": "zh",
+        "repeat": 1,
+        "exit_code": 0,
+        "process_wall_s": 30.525,
+        "gpu_total_used_peak_mib": 4500,
+        "gpu_used_start_mib": 2571,
+        "gpu_probe_errors": [],
+        "windows_memory_mib": {
+          "commit_limit": 32454,
+          "commit_free_start": 9148,
+          "commit_free_min": 4993,
+          "physical_free_min": 10939
+        },
+        "load_s": 5.65,
+        "peak_vram_mib": 1866.6,
+        "peak_vram_reserved_mib": 1976.0,
+        "acoustic": {
+          "backend": "pytorch"
+        },
+        "decoder": {
+          "backend": "eager",
+          "graph_tokens": 0,
+          "eager_tokens": 575,
+          "cache_overflows": 0
+        },
+        "synthesis": {
+          "backend": "upstream"
+        },
+        "failures": [],
+        "synthesis_wall_s": 16.221,
+        "audio_s": 21.38,
+        "rtf": 0.7587,
+        "audio_validation": {
+          "segments": 4,
+          "sample_rate": 24000,
+          "channels": 1,
+          "encoding": "PCM_16",
+          "full_frames_and_non_silence_verified": true,
+          "sha256_manifest": "8dc7cdf76157642babae85d975cc033d1d2428d085b9eef933d4ed316e7a34e6"
+        }
+      },
+      {
+        "name": "baseline-en-1",
+        "profile": "baseline",
+        "language": "en",
+        "repeat": 1,
+        "exit_code": 0,
+        "process_wall_s": 35.463,
+        "gpu_total_used_peak_mib": 4594,
+        "gpu_used_start_mib": 2571,
+        "gpu_probe_errors": [],
+        "windows_memory_mib": {
+          "commit_limit": 32454,
+          "commit_free_start": 9392,
+          "commit_free_min": 4656,
+          "physical_free_min": 10621
+        },
+        "load_s": 8.95,
+        "peak_vram_mib": 1862.4,
+        "peak_vram_reserved_mib": 1968.0,
+        "acoustic": {
+          "backend": "pytorch"
+        },
+        "decoder": {
+          "backend": "eager",
+          "graph_tokens": 0,
+          "eager_tokens": 630,
+          "cache_overflows": 0
+        },
+        "synthesis": {
+          "backend": "upstream"
+        },
+        "failures": [],
+        "synthesis_wall_s": 19.004,
+        "audio_s": 23.84,
+        "rtf": 0.7971,
+        "audio_validation": {
+          "segments": 4,
+          "sample_rate": 24000,
+          "channels": 1,
+          "encoding": "PCM_16",
+          "full_frames_and_non_silence_verified": true,
+          "sha256_manifest": "fbaff8a93de5489c0e46bab5ac6bf56234b452f3a629c733773fb25100b8b23c"
+        }
+      },
+      {
+        "name": "batch-zh-1",
+        "profile": "batch",
+        "language": "zh",
+        "repeat": 1,
+        "exit_code": 0,
+        "process_wall_s": 25.043,
+        "gpu_total_used_peak_mib": 5073,
+        "gpu_used_start_mib": 2469,
+        "gpu_probe_errors": [],
+        "windows_memory_mib": {
+          "commit_limit": 32454,
+          "commit_free_start": 9259,
+          "commit_free_min": 2781,
+          "physical_free_min": 10669
+        },
+        "load_s": 9.26,
+        "peak_vram_mib": 1317.4,
+        "peak_vram_reserved_mib": 1824.0,
+        "acoustic": {
+          "backend": "tensorrt",
+          "trt_solves": 4,
+          "pytorch_solves": 0,
+          "plan": "flow-d83ff5e353880c2eb5f4a695.fp16.plan",
+          "allocation": "runtime_shapes",
+          "stream": "pytorch_current",
+          "max_workspace_mib": 140.9
+        },
+        "decoder": {
+          "backend": "cuda_graph",
+          "graph_tokens": 571,
+          "eager_tokens": 0,
+          "cache_overflows": 0,
+          "max_cache_tokens": 1024,
+          "capture_s": 0.643
+        },
+        "synthesis": {
+          "backend": "sequential_cached",
+          "calls": 4,
+          "original_calls": 0,
+          "acoustic_stream": "dedicated"
+        },
+        "failures": [],
+        "synthesis_wall_s": 7.815,
+        "audio_s": 21.29,
+        "rtf": 0.3671,
+        "audio_validation": {
+          "segments": 4,
+          "sample_rate": 24000,
+          "channels": 1,
+          "encoding": "PCM_16",
+          "full_frames_and_non_silence_verified": true,
+          "sha256_manifest": "94ab07b96523080ebc55c505ea41f76cc491dd77c31629c15a3594c6ffbb05d2"
+        }
+      },
+      {
+        "name": "batch-en-1",
+        "profile": "batch",
+        "language": "en",
+        "repeat": 1,
+        "exit_code": 0,
+        "process_wall_s": 22.406,
+        "gpu_total_used_peak_mib": 5204,
+        "gpu_used_start_mib": 2431,
+        "gpu_probe_errors": [],
+        "windows_memory_mib": {
+          "commit_limit": 32454,
+          "commit_free_start": 9414,
+          "commit_free_min": 2533,
+          "physical_free_min": 10615
+        },
+        "load_s": 6.45,
+        "peak_vram_mib": 1314.4,
+        "peak_vram_reserved_mib": 1824.0,
+        "acoustic": {
+          "backend": "tensorrt",
+          "trt_solves": 4,
+          "pytorch_solves": 0,
+          "plan": "flow-d83ff5e353880c2eb5f4a695.fp16.plan",
+          "allocation": "runtime_shapes",
+          "stream": "pytorch_current",
+          "max_workspace_mib": 140.6
+        },
+        "decoder": {
+          "backend": "cuda_graph",
+          "graph_tokens": 626,
+          "eager_tokens": 0,
+          "cache_overflows": 0,
+          "max_cache_tokens": 1024,
+          "capture_s": 0.479
+        },
+        "synthesis": {
+          "backend": "sequential_cached",
+          "calls": 4,
+          "original_calls": 0,
+          "acoustic_stream": "dedicated"
+        },
+        "failures": [],
+        "synthesis_wall_s": 7.626,
+        "audio_s": 23.84,
+        "rtf": 0.3199,
+        "audio_validation": {
+          "segments": 4,
+          "sample_rate": 24000,
+          "channels": 1,
+          "encoding": "PCM_16",
+          "full_frames_and_non_silence_verified": true,
+          "sha256_manifest": "59a4f50a018428ee8a35524c7636114bcbbe26a64a35404d4d5772ee27f6fe78"
+        }
+      },
+      {
+        "name": "baseline-zh-2",
+        "profile": "baseline",
+        "language": "zh",
+        "repeat": 2,
+        "exit_code": 0,
+        "process_wall_s": 36.348,
+        "gpu_total_used_peak_mib": 4499,
+        "gpu_used_start_mib": 2348,
+        "gpu_probe_errors": [],
+        "windows_memory_mib": {
+          "commit_limit": 32454,
+          "commit_free_start": 9262,
+          "commit_free_min": 4263,
+          "physical_free_min": 11153
+        },
+        "load_s": 8.0,
+        "peak_vram_mib": 1866.6,
+        "peak_vram_reserved_mib": 1976.0,
+        "acoustic": {
+          "backend": "pytorch"
+        },
+        "decoder": {
+          "backend": "eager",
+          "graph_tokens": 0,
+          "eager_tokens": 575,
+          "cache_overflows": 0
+        },
+        "synthesis": {
+          "backend": "upstream"
+        },
+        "failures": [],
+        "synthesis_wall_s": 20.135,
+        "audio_s": 21.38,
+        "rtf": 0.9418,
+        "audio_validation": {
+          "segments": 4,
+          "sample_rate": 24000,
+          "channels": 1,
+          "encoding": "PCM_16",
+          "full_frames_and_non_silence_verified": true,
+          "sha256_manifest": "8dc7cdf76157642babae85d975cc033d1d2428d085b9eef933d4ed316e7a34e6"
+        }
+      },
+      {
+        "name": "baseline-en-2",
+        "profile": "baseline",
+        "language": "en",
+        "repeat": 2,
+        "exit_code": 0,
+        "process_wall_s": 35.166,
+        "gpu_total_used_peak_mib": 4545,
+        "gpu_used_start_mib": 2518,
+        "gpu_probe_errors": [],
+        "windows_memory_mib": {
+          "commit_limit": 32454,
+          "commit_free_start": 8558,
+          "commit_free_min": 4264,
+          "physical_free_min": 10921
+        },
+        "load_s": 6.4,
+        "peak_vram_mib": 1862.4,
+        "peak_vram_reserved_mib": 1968.0,
+        "acoustic": {
+          "backend": "pytorch"
+        },
+        "decoder": {
+          "backend": "eager",
+          "graph_tokens": 0,
+          "eager_tokens": 630,
+          "cache_overflows": 0
+        },
+        "synthesis": {
+          "backend": "upstream"
+        },
+        "failures": [],
+        "synthesis_wall_s": 18.485,
+        "audio_s": 23.84,
+        "rtf": 0.7754,
+        "audio_validation": {
+          "segments": 4,
+          "sample_rate": 24000,
+          "channels": 1,
+          "encoding": "PCM_16",
+          "full_frames_and_non_silence_verified": true,
+          "sha256_manifest": "fbaff8a93de5489c0e46bab5ac6bf56234b452f3a629c733773fb25100b8b23c"
+        }
+      },
+      {
+        "name": "batch-zh-2",
+        "profile": "batch",
+        "language": "zh",
+        "repeat": 2,
+        "exit_code": 0,
+        "process_wall_s": 26.07,
+        "gpu_total_used_peak_mib": 5103,
+        "gpu_used_start_mib": 2618,
+        "gpu_probe_errors": [],
+        "windows_memory_mib": {
+          "commit_limit": 32454,
+          "commit_free_start": 8570,
+          "commit_free_min": 2357,
+          "physical_free_min": 10354
+        },
+        "load_s": 7.0,
+        "peak_vram_mib": 1317.4,
+        "peak_vram_reserved_mib": 1824.0,
+        "acoustic": {
+          "backend": "tensorrt",
+          "trt_solves": 4,
+          "pytorch_solves": 0,
+          "plan": "flow-d83ff5e353880c2eb5f4a695.fp16.plan",
+          "allocation": "runtime_shapes",
+          "stream": "pytorch_current",
+          "max_workspace_mib": 140.9
+        },
+        "decoder": {
+          "backend": "cuda_graph",
+          "graph_tokens": 571,
+          "eager_tokens": 0,
+          "cache_overflows": 0,
+          "max_cache_tokens": 1024,
+          "capture_s": 0.378
+        },
+        "synthesis": {
+          "backend": "sequential_cached",
+          "calls": 4,
+          "original_calls": 0,
+          "acoustic_stream": "dedicated"
+        },
+        "failures": [],
+        "synthesis_wall_s": 6.572,
+        "audio_s": 21.29,
+        "rtf": 0.3087,
+        "audio_validation": {
+          "segments": 4,
+          "sample_rate": 24000,
+          "channels": 1,
+          "encoding": "PCM_16",
+          "full_frames_and_non_silence_verified": true,
+          "sha256_manifest": "94ab07b96523080ebc55c505ea41f76cc491dd77c31629c15a3594c6ffbb05d2"
+        }
+      },
+      {
+        "name": "batch-en-2",
+        "profile": "batch",
+        "language": "en",
+        "repeat": 2,
+        "exit_code": 0,
+        "process_wall_s": 24.808,
+        "gpu_total_used_peak_mib": 5115,
+        "gpu_used_start_mib": 2477,
+        "gpu_probe_errors": [],
+        "windows_memory_mib": {
+          "commit_limit": 32454,
+          "commit_free_start": 8940,
+          "commit_free_min": 1865,
+          "physical_free_min": 9976
+        },
+        "load_s": 7.39,
+        "peak_vram_mib": 1314.4,
+        "peak_vram_reserved_mib": 1824.0,
+        "acoustic": {
+          "backend": "tensorrt",
+          "trt_solves": 4,
+          "pytorch_solves": 0,
+          "plan": "flow-d83ff5e353880c2eb5f4a695.fp16.plan",
+          "allocation": "runtime_shapes",
+          "stream": "pytorch_current",
+          "max_workspace_mib": 140.6
+        },
+        "decoder": {
+          "backend": "cuda_graph",
+          "graph_tokens": 626,
+          "eager_tokens": 0,
+          "cache_overflows": 0,
+          "max_cache_tokens": 1024,
+          "capture_s": 0.384
+        },
+        "synthesis": {
+          "backend": "sequential_cached",
+          "calls": 4,
+          "original_calls": 0,
+          "acoustic_stream": "dedicated"
+        },
+        "failures": [],
+        "synthesis_wall_s": 8.459,
+        "audio_s": 23.84,
+        "rtf": 0.3548,
+        "audio_validation": {
+          "segments": 4,
+          "sample_rate": 24000,
+          "channels": 1,
+          "encoding": "PCM_16",
+          "full_frames_and_non_silence_verified": true,
+          "sha256_manifest": "59a4f50a018428ee8a35524c7636114bcbbe26a64a35404d4d5772ee27f6fe78"
+        }
+      }
+    ],
+    "same_profile_repeat_audio_hashes_match": true
+  },
+  "production_batch": {
+    "finished_at": "2026-12-04T15:51:05+0800",
+    "original_report": "life40.json",
+    "original_report_sha256": "f5c4fb061aedf663f5063746101e44332b8db2df3204087b8f05e7720d6f4cc9",
+    "source_fingerprints": {
+      "config/pipeline.json": "95a3f8978c98e59b4f812205e16078ee9a8e890309722fe09bb61455e5969e35",
+      "pyproject.toml": "fc290f71bfd46f9dc01cf2f49b26e7316fe595f029b0d2c50cbafd995723ed1c",
+      "scripts/voice/engines/_contract.py": "33d44d07d8f57e13c53100d445835ab446d86fdb6686c7406eb5618cc7c5c3db",
+      "scripts/voice/engines/_cosy_graph.py": "77e391010dbdc52a4583d31e39de299135db4a38a837897e7d58ff10605b5086",
+      "scripts/voice/engines/_cosy_inference.py": "03b0f6e7820872eaf634a04c03edcfbfa36a9d19f1efb5cec2fef2215bd2a9f0",
+      "scripts/voice/engines/_cosy_memory.py": "d1ab467dcacaa3d72f349296299244eb4be060efe168813bd3524ca5c8bcc5c1",
+      "scripts/voice/engines/_cosy_runtime.py": "0afb6d71197e67ce27466707c9c9a51efca99c78b2346379cd07bc01a40b02c0",
+      "scripts/voice/engines/_cosy_trt.py": "7876255cd1ff6aa16713d4dac318c27a8c44ec121709758fe70a0b5fc19a0cd9",
+      "scripts/voice/engines/_half_load.py": "993a727cc8470c11e38cd107d973e511e9cf71bf35e8ca4493709a1329134fb2",
+      "scripts/voice/engines/_wetext_local.py": "1dbbee72d38409bc655b8653653254ad49b47881fa4671dabde7f0a2c984842a",
+      "scripts/voice/engines/check_pinyin.py": "07eccfafac20e829b793b2a7f5be3fdef3465b337a45bc6749f339e75247bb1c",
+      "scripts/voice/engines/cosyvoice3.py": "d0d1d92459884792e2e4ea39eba624d01013ce9135c3691f17f568320a65f1d3"
+    },
+    "source_fingerprints_unchanged": true,
+    "runs": [
+      {
+        "language": "zh",
+        "exit_code": 0,
+        "process_wall_s": 81.066,
+        "gpu_total_peak_mib": 4184,
+        "probe_errors": [],
+        "commit_free_start_mib": 14231,
+        "commit_free_min_mib": 7120,
+        "load_s": 9.22,
+        "acoustic": {
+          "backend": "tensorrt",
+          "trt_solves": 40,
+          "pytorch_solves": 0,
+          "plan": "flow-d83ff5e353880c2eb5f4a695.fp16.plan",
+          "allocation": "runtime_shapes",
+          "stream": "pytorch_current",
+          "max_workspace_mib": 142.2
+        },
+        "decoder": {
+          "backend": "cuda_graph",
+          "graph_tokens": 5815,
+          "eager_tokens": 0,
+          "cache_overflows": 0,
+          "max_cache_tokens": 1024,
+          "capture_s": 0.38
+        },
+        "synthesis": {
+          "backend": "sequential_cached",
+          "calls": 40,
+          "original_calls": 0,
+          "acoustic_stream": "dedicated"
+        },
+        "peak_vram_reserved_mib": 1970.0,
+        "audio_s": 219.24,
+        "synthesis_wall_s": 60.995,
+        "audio_validation": {
+          "segments": 40,
+          "sample_rate": 24000,
+          "channels": 1,
+          "encoding": "PCM_16",
+          "full_frames_and_non_silence_verified": true,
+          "sha256_manifest": "245113b5716e74cde071df678f345f16a77ebcafcae8b4997d61b384c2029b89"
+        }
+      },
+      {
+        "language": "en",
+        "exit_code": 0,
+        "process_wall_s": 83.901,
+        "gpu_total_peak_mib": 4272,
+        "probe_errors": [],
+        "commit_free_start_mib": 14344,
+        "commit_free_min_mib": 6644,
+        "load_s": 8.89,
+        "acoustic": {
+          "backend": "tensorrt",
+          "trt_solves": 40,
+          "pytorch_solves": 0,
+          "plan": "flow-d83ff5e353880c2eb5f4a695.fp16.plan",
+          "allocation": "runtime_shapes",
+          "stream": "pytorch_current",
+          "max_workspace_mib": 141.3
+        },
+        "decoder": {
+          "backend": "cuda_graph",
+          "graph_tokens": 5986,
+          "eager_tokens": 0,
+          "cache_overflows": 0,
+          "max_cache_tokens": 1024,
+          "capture_s": 0.426
+        },
+        "synthesis": {
+          "backend": "sequential_cached",
+          "calls": 40,
+          "original_calls": 0,
+          "acoustic_stream": "dedicated"
+        },
+        "peak_vram_reserved_mib": 1824.0,
+        "audio_s": 227.66,
+        "synthesis_wall_s": 65.689,
+        "audio_validation": {
+          "segments": 40,
+          "sample_rate": 24000,
+          "channels": 1,
+          "encoding": "PCM_16",
+          "full_frames_and_non_silence_verified": true,
+          "sha256_manifest": "ffac59393376a1e549857159d3b53b690da05268441596c644900032c5af1afb"
+        }
+      }
+    ]
+  }
+}

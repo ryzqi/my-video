@@ -15,6 +15,6 @@
     "types": ["node"],
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*.ts", "templates/**/*.ts", "templates/**/*.tsx", "tests/**/*.ts"],
+  "include": ["src/**/*.ts", "scripts/life/**/*.ts", "templates/**/*.ts", "templates/**/*.tsx", "tests/**/*.ts"],
   "exclude": ["node_modules", "runs", "templates/remotion/**/*.test.tsx"]
 }

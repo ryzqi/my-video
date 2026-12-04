@@ -5,6 +5,7 @@ import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } 
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectLifeTopics } from './selection.ts';
+import { lifeTtsMode } from './media.ts';
 import { exportLifeDelivery, lifeDeliveryDate, lifeInventory as inventory, locateLifeDelivery, materializeLifeDelivery, verifyLifeDelivery } from './delivery.ts';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -87,7 +88,7 @@ function config(value: unknown): Config {
       throw new Error(`缺少可运行的 ${name} 配音设置`);
     }
     const ttsArgs = v.ttsArgs as string[];
-    if (!['{language}', '{textFile}', '{output}'].every(x => ttsArgs.includes(x))) throw new Error(`配音配置缺少参数占位符：${name}`);
+    lifeTtsMode(ttsArgs);
     const fontFile = media(v.fontFile, `${name}.fontFile`);
     return { ttsExecutable: exe, ttsArgs, ...(fontFile ? { fontFile } : {}) };
   };

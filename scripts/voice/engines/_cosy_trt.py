@@ -5,11 +5,24 @@ from __future__ import annotations
 from contextlib import ExitStack
 import gc
 import hashlib
+from importlib import import_module
 from importlib.metadata import distribution, version
 import json
 import mmap
 import os
 from pathlib import Path
+from typing import NotRequired, TypedDict
+
+
+class AcousticStatus(TypedDict):
+    backend: str
+    trt_solves: int
+    pytorch_solves: int
+    fallback_reason: NotRequired[str]
+    plan: NotRequired[str]
+    allocation: NotRequired[str]
+    stream: NotRequired[str]
+    max_workspace_mib: NotRequired[float]
 
 
 TRT_VERSION = "10.13.3.9"
@@ -40,13 +53,14 @@ def load_bindings(libraries: ExitStack):
         if installed != TRT_VERSION:
             raise RuntimeError(f"{package} {installed} 与构建版本 {TRT_VERSION} 不匹配")
     if os.name == "nt":
-        paths = [distribution("tensorrt-cu12-libs").locate_file("tensorrt_libs"), distribution("torch").locate_file("torch/lib")]
+        paths = [Path(str(distribution("tensorrt-cu12-libs").locate_file("tensorrt_libs"))),
+                 Path(str(distribution("torch").locate_file("torch/lib")))]
         if "CUDA_PATH" in os.environ:
             paths.append(Path(os.environ["CUDA_PATH"]) / "bin")
         for directory in paths:
             if directory.is_dir():
                 libraries.enter_context(os.add_dll_directory(str(directory)))
-    import tensorrt_bindings as trt
+    trt = import_module("tensorrt_bindings")
 
     if trt.__version__ != TRT_VERSION:
         raise RuntimeError(f"TensorRT 模块版本 {trt.__version__}，计划版本 {TRT_VERSION}")
@@ -54,7 +68,7 @@ def load_bindings(libraries: ExitStack):
 
 
 def _context(plan: Path, device):
-    from cosyvoice.utils.common import TrtContextWrapper
+    import torch
 
     with ExitStack() as libraries:
         trt = load_bindings(libraries)
@@ -71,17 +85,71 @@ def _context(plan: Path, device):
             shapes = tuple(tuple(s) for s in engine.get_tensor_profile_shape(name, 0))
             if shapes != tuple((2, channels, n) for n in PROFILE):
                 raise ValueError(f"{name} 帧数 profile 与 {PROFILE} 不符")
-        wrapper = TrtContextWrapper(engine, 1, device)
-        wrapper.runtime = runtime
-        wrapper.logger = logger
-        wrapper.libraries = libraries.pop_all()
-        return wrapper
+        context = engine.create_execution_context(trt.ExecutionContextAllocationStrategy.USER_MANAGED)
+        if context is None:
+            raise RuntimeError("TensorRT 无法创建按句长分配的执行上下文")
+
+        class RuntimeEstimator(torch.nn.Module):
+            """激活内存按真实帧数分配，在调用者的 CUDA stream 上执行。"""
+
+            def __init__(self):
+                super().__init__()
+                self.context = context
+                self.engine = engine
+                self.runtime = runtime
+                self.logger = logger
+                self.libraries = libraries.pop_all()
+                self.workspace: torch.Tensor | None = None
+                self.workspace_bytes = 0
+                self.max_workspace_bytes = 0
+                self.frames: int | None = None
+                self.done = torch.cuda.Event()
+                self.previous_stream: torch.cuda.Stream | None = None
+
+            def forward(self, x, mask, mu, t, spks, cond, streaming=False):
+                if streaming:
+                    raise ValueError("本地 TensorRT 计划仅支持非流式求解")
+                stream = torch.cuda.current_stream(device)
+                if self.previous_stream is not None and stream != self.previous_stream:
+                    stream.wait_event(self.done)
+                frames = x.shape[-1]
+                inputs = (x, mask, mu, t, spks, cond)
+                if self.frames != frames:
+                    for name, value in zip(IO_NAMES[:-1], inputs, strict=True):
+                        if not context.set_input_shape(name, tuple(value.shape)):
+                            raise ValueError(f"TensorRT 拒绝 {name} 的形状 {tuple(value.shape)}")
+                    required = context.update_device_memory_size_for_shapes()
+                    if required < 0:
+                        raise RuntimeError("TensorRT 无法计算当前句长的激活内存")
+                    if required > self.workspace_bytes:
+                        self.workspace = None
+                        self.workspace = torch.empty(required, device=device, dtype=torch.uint8)
+                        self.workspace_bytes = required
+                        self.max_workspace_bytes = max(self.max_workspace_bytes, required)
+                    context.set_device_memory(self.workspace.data_ptr() if self.workspace is not None else 0,
+                                              self.workspace_bytes)
+                    self.frames = frames
+                output = torch.empty_like(x)
+                buffers = tuple(value.contiguous() for value in inputs) + (output,)
+                for name, value in zip(IO_NAMES, buffers, strict=True):
+                    if not context.set_tensor_address(name, value.data_ptr()):
+                        raise RuntimeError(f"TensorRT 无法绑定 {name}")
+                    value.record_stream(stream)
+                if self.workspace is not None:
+                    self.workspace.record_stream(stream)
+                if not context.execute_async_v3(stream.cuda_stream):
+                    raise RuntimeError("TensorRT execute_async_v3 返回失败")
+                self.done.record(stream)
+                self.previous_stream = stream
+                return output
+
+        return RuntimeEstimator()
 
 
-def enable_tensorrt(model, model_dir: Path, cache: Path, log) -> dict:
+def enable_tensorrt(model, model_dir: Path, cache: Path, log) -> AcousticStatus:
     import torch
 
-    status = {"backend": "pytorch"}
+    status: AcousticStatus = {"backend": "pytorch", "trt_solves": 0, "pytorch_solves": 0}
     try:
         plan = engine_path(model_dir, cache)
         if not plan.is_file():
@@ -111,7 +179,8 @@ def enable_tensorrt(model, model_dir: Path, cache: Path, log) -> dict:
     del decoder.estimator
     decoder.estimator = wrapper
     original_solve = decoder.solve_euler
-    status.update(backend="tensorrt", trt_solves=0, pytorch_solves=0, plan=plan.name)
+    status.update(backend="tensorrt", trt_solves=0, pytorch_solves=0, plan=plan.name,
+                  allocation="runtime_shapes", stream="pytorch_current", max_workspace_mib=0.0)
     log(f"声学后端 TensorRT {TRT_VERSION} FP16，帧数 {PROFILE[0]}–{PROFILE[-1]}：{plan.name}")
 
     def solve(x, *args, **kwargs):
@@ -126,6 +195,7 @@ def enable_tensorrt(model, model_dir: Path, cache: Path, log) -> dict:
                     reason = f"TensorRT 执行失败：{exc}"
                 else:
                     status["trt_solves"] += 1
+                    status["max_workspace_mib"] = round(wrapper.max_workspace_bytes / 1024**2, 1)
                     return result
             log(f"{reason}，本次求解及作业余下段落使用 PyTorch")
             status["fallback_reason"] = reason

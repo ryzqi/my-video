@@ -131,7 +131,7 @@
       "stage_map": "life-video-pipeline 单入口：学习内置参考、完成真实选题和双语稿件，执行 life select/check/run/verify；麦田校验与回读按需",
       "runtime_requirements": "生活流程使用 Node、FFmpeg/FFprobe、独立双语 TTS；麦田、扩展与真人登录仅在显式对接时需要。旧工具流程使用原 Chromium/Remotion/配音和对齐环境。",
       "integrity_manifest": ".pi/skills-manifests/pipeline-skills.json",
-      "integrity_manifest_sha256": "854eb8baaba8072a535da2685ad2bfe5bec70f1e706a66effbf806144082a77b"
+      "integrity_manifest_sha256": "012ab6adc06b7ac819a50e3c16789b1bbc97176b7e4b6dcecaf7ef82179780b7"
     },
     {
       "bundle": "humanizer-zh",

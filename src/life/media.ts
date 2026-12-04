@@ -14,7 +14,7 @@ export interface LifeMediaInput {
   ffprobe?: string;
   /** From trusted operator configuration only, never from an editorial artifact. */
   ttsExecutable: string;
-  /** Exact-token placeholders {language}, {textFile}, {output}. */
+  /** Exact-token placeholders: {language}/{textFile}/{output}, or one {jobFile} for batch synthesis. */
   ttsArgs?: string[];
   fontFile?: string;
 }
@@ -25,6 +25,13 @@ const HZ = 48_000;
 const MAX_CUE_SECONDS = 12;
 const MAX_VIDEO_SECONDS = 180;
 const REQUIRED = ['{language}', '{textFile}', '{output}'] as const;
+/** Batch jobs include the language and every requested WAV path, so models load once per version. */
+export function lifeTtsMode(args: string[]): 'batch' | 'cue' {
+  const count = (key: string) => args.filter(arg => arg === key).length;
+  if (count('{jobFile}') === 1 && REQUIRED.every(key => count(key) === 0)) return 'batch';
+  if (count('{jobFile}') === 0 && REQUIRED.every(key => count(key) === 1)) return 'cue';
+  throw new Error('TTS 参数须恰好包含一个 {jobFile}，或各一个 {language}、{textFile}、{output}；不能混用');
+}
 const PALETTES = [
   { background: '132725', card: '1C3832', accent: '72D4A7', surface: '0E211D' },
   { background: '222D44', card: '354668', accent: '9DC2FF', surface: '172136' },
@@ -34,13 +41,13 @@ const PALETTES = [
 const clean = (text: string): string => text.normalize('NFC').replace(/[\r\n\t\u0000-\u001F]/gu, ' ').replace(/\s+/gu, ' ').trim();
 const captionText = (text: string): string => text.replaceAll('<', '‹').replaceAll('>', '›').replaceAll('{', '｛').replaceAll('}', '｝');
 
-function command(file: string, args: string[], cwd: string): Promise<string> {
+function command(file: string, args: string[], cwd: string, timeoutMs = 180_000): Promise<string> {
   return new Promise((ok, fail) => {
     const child = spawn(file, args, { cwd, shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '', stderr = '', timedOut = false;
     child.stdout.setEncoding('utf8').on('data', chunk => { stdout = (stdout + chunk).slice(-262_144); });
     child.stderr.setEncoding('utf8').on('data', chunk => { stderr = (stderr + chunk).slice(-65_536); });
-    const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, 180_000);
+    const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
     timer.unref();
     child.on('error', error => { clearTimeout(timer); fail(error); });
     child.on('close', (code, signal) => {
@@ -168,7 +175,8 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
   });
   if (parsed.reduce((count, scene) => count + scene.cues.length, 0) > 40) throw new Error('全片最多 40 个字幕句');
   const ttsArgs = input.ttsArgs ?? [...REQUIRED];
-  if (!input.ttsExecutable?.trim() || REQUIRED.some(key => ttsArgs.filter(arg => arg === key).length !== 1)) throw new Error('TTS 必须配置执行器及 {language}、{textFile}、{output} 参数');
+  if (!input.ttsExecutable?.trim()) throw new Error('TTS 必须配置执行器');
+  const ttsMode = lifeTtsMode(ttsArgs);
   const output = await projectOutput(input.outputDir);
   const font = await chooseFont(language, input.fontFile);
   const ffmpeg = input.ffmpeg ? (input.ffmpeg.includes('/') || input.ffmpeg.includes('\\') ? resolve(input.ffmpeg) : input.ffmpeg) : 'ffmpeg';
@@ -181,6 +189,14 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
   try {
     await copyFile(font, join(work, 'font.bin'));
     await writeFile(join(work, 'brand.txt'), language === 'zh-CN' ? '普通人生活研究所' : 'Everyday Life Lab');
+    if (ttsMode === 'batch') {
+      const jobFile = join(work, 'speech-job.json');
+      const segments = parsed.flatMap((scene, index) => scene.cues.map((text, cueIndex) => ({
+        id: `s${index}-c${cueIndex}`, text, output: join(work, `s${index}-c${cueIndex}-source.wav`),
+      })));
+      await writeFile(jobFile, JSON.stringify({ schema_version: '1.0.0', language, segments }));
+      await command(tts, ttsArgs.map(arg => arg === '{jobFile}' ? jobFile : arg), projectRoot(), 600_000);
+    }
     const clips: string[] = [], wavs: string[] = [], captions: string[] = [];
     let frames = 0;
     for (const [index, scene] of parsed.entries()) {
@@ -197,7 +213,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         const argMap: Record<string, string> = {
           '{language}': language, '{textFile}': join(work, textFile), '{output}': join(work, spoken),
         };
-        await command(tts, ttsArgs.map(arg => Object.hasOwn(argMap, arg) ? argMap[arg]! : arg), projectRoot());
+        if (ttsMode === 'cue') await command(tts, ttsArgs.map(arg => Object.hasOwn(argMap, arg) ? argMap[arg]! : arg), projectRoot());
         if (!(await lstat(join(work, spoken))).isFile()) throw new Error('TTS 未输出普通 WAV 文件');
         const source = await probe(ffprobe, spoken, work);
         if (source.streams.length !== 1 || source.streams[0]?.codec_type !== 'audio' || !source.streams[0].codec_name?.startsWith('pcm_')

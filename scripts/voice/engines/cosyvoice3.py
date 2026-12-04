@@ -14,7 +14,7 @@
 速度：`speed` 是在 mel 上做线性插值（`model.py` 里 `F.interpolate`），会连带改变音色。项目默认值轻调为 1.08；每次调整都要用强制对齐的 CP-09 复核真实语速，并由人工听审音色。`settings.instruct` 用于表达风格，不应单独拿来调语速。不要用 `speed` 或静音裁剪凑目标时长。
 
 加载与显存：`fp16` 只开 autocast，参数仍是 fp32，6GB 卡上 reserved 峰值会顶到超卖，
-Windows/WDDM 一分页反而比 CPU 慢。`half_weights` 走 `_half_load.py` 的「CPU 上转 fp16 再上卡」，
+Windows/WDDM 一分页反而比 CPU 慢。`half_weights` 走 `_half_load.py` 的「mmap 严格赋值后直接以 fp16 搬到显卡」，
 实际峰值由 tts_result.json 记录。默认 smoke 与正式生产共用此适配器。
 """
 
@@ -24,6 +24,7 @@ import argparse
 import re
 import sys
 import time
+from itertools import groupby
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -139,6 +140,15 @@ def main() -> int:
         half_weights = bool(settings.get("half_weights", False))
         cache_reference = bool(settings.get("cache_reference", True))
         cuda_graph = settings.get("cuda_graph", False)
+        cudnn = settings.get("cudnn", True)
+        batch_synthesis = settings.get("batch_synthesis", False)
+        minimum_commit_mib = settings.get("minimum_commit_mib", 8192)
+        if isinstance(minimum_commit_mib, bool) or not isinstance(minimum_commit_mib, int) or minimum_commit_mib < 1:
+            raise contract.JobError("engine.settings.minimum_commit_mib 必须是正整数")
+        if not isinstance(batch_synthesis, bool):
+            raise contract.JobError("engine.settings.batch_synthesis 必须是布尔值")
+        if not isinstance(cudnn, bool):
+            raise contract.JobError("engine.settings.cudnn 必须是布尔值")
         graph_max_tokens = settings.get("cuda_graph_max_tokens", 1024)
         if not isinstance(cuda_graph, bool):
             raise contract.JobError("engine.settings.cuda_graph 必须是布尔值")
@@ -148,6 +158,8 @@ def main() -> int:
             raise contract.JobError("engine.settings.reference_text 必须是非空字符串（克隆需要参考音的原话）")
         if not isinstance(prompt_prefix, str) or not isinstance(instruct, str):
             raise contract.JobError("engine.settings.prompt_prefix / instruct 必须是字符串")
+        if any(not isinstance(segment, dict) or not isinstance(segment.get("instruct", instruct), str) for segment in segments):
+            raise contract.JobError("配音段落必须是对象，段落 instruct 必须是字符串")
         if half_weights and not fp16_requested:
             raise contract.JobError(
                 "engine.settings.half_weights 必须和 fp16 同时打开：半精度参数配未关闭的 autocast 会撞 dtype"
@@ -171,10 +183,23 @@ def main() -> int:
     # 之后再设 CUDA_VISIBLE_DEVICES 已经晚了——CosyVoice3 内部仍会按自己的判断把模型放上显卡。
     import os
 
+    host_memory = None
     if args.device == "cpu":
         os.environ["CUDA_VISIBLE_DEVICES"] = ""
+    else:
+        from _cosy_memory import require_commit_memory
+
+        try:
+            host_memory = require_commit_memory(minimum_commit_mib)
+        except (OSError, RuntimeError) as exc:
+            contract.log(f"CUDA 加载前资源检查失败：{exc}")
+            return 4
+    os.environ.setdefault("CUDA_MODULE_LOADING", "LAZY")
 
     import torch
+
+    # 小显存 Windows 主机可显式禁用 cuDNN，避免声学卷积首次运行时的大额额外分配。
+    torch.backends.cudnn.enabled = cudnn
 
     if args.device == "cuda" and not torch.cuda.is_available():
         if args.fallback != "cpu":
@@ -216,7 +241,7 @@ def main() -> int:
             return 3
     started = time.time()
     try:
-        with inference.inference_initialization():
+        with inference.inference_initialization(half_weights=use_half_weights):
             model = AutoModel(model_dir=str(model_dir), fp16=fp16)
         decoder = inference.accelerate_decoder(
             model.model.llm, cuda_graph=cuda_graph and use_half_weights,
@@ -227,6 +252,11 @@ def main() -> int:
             from _cosy_trt import enable_tensorrt
 
             acoustic = enable_tensorrt(model.model, model_dir, contract.PROJECT_ROOT / ".cache/cosyvoice-trt", contract.log)
+        synthesis = {"backend": "upstream"}
+        if batch_synthesis and device_used == "cuda":
+            from _cosy_runtime import enable_batch_synthesis
+
+            synthesis = enable_batch_synthesis(model.model)
     except Exception as exc:  # noqa: BLE001 - 模型加载失败要原样上报，不吞
         contract.log(f"模型加载失败：{exc}")
         return 3
@@ -248,83 +278,77 @@ def main() -> int:
     render_pinyin = build_renderer(inventory)
 
     # 上游 instruct2 与 zero_shot 共用声纹缓存，但 instruct2 的提示文本不经归一化。
-    prompt_spk_id = ""
-    reference_cache = "disabled"
-    reference_s = 0.0
-    if cache_reference:
-        prompt_spk_id = "pipeline_reference"
-        cached_prompt = f"{prompt_prefix}{instruct}" if instruct else model.frontend.text_normalize(
+    def prepare_reference(instruction):
+        if not cache_reference:
+            return "", "disabled", 0.0
+        cached_prompt = f"{prompt_prefix}{instruction}" if instruction else model.frontend.text_normalize(
             f"{prompt_prefix}{reference_text}", split=False, text_frontend=True
         )
-        started = time.time()
+        started = time.perf_counter()
         try:
-            reference_cache = inference.cache_reference(
+            source = inference.cache_reference(
                 model, model_dir, reference_audio, cached_prompt, contract.PROJECT_ROOT / ".cache" / "cosyvoice-reference"
             )
-            reference_s = time.time() - started
-            contract.log(f"参考音特征 {reference_cache}，用时 {reference_s:.2f}s")
-        except Exception as exc:  # noqa: BLE001 - 缓存失败只影响速度，不改语义，退回逐段重算
-            prompt_spk_id = ""
-            reference_cache = "bypassed"
+        except Exception as exc:  # noqa: BLE001 - 缓存失败只影响速度，退回逐段重算
             contract.log(f"参考音特征缓存失败，退回逐段重算：{exc}")
+            return "", "bypassed", 0.0
+        elapsed = time.perf_counter() - started
+        contract.log(f"参考音特征 {source}，用时 {elapsed:.2f}s")
+        return "pipeline_reference", source, elapsed
 
-    if torch.cuda.is_available():
+    if device_used == "cuda":
         torch.cuda.reset_peak_memory_stats()
 
     results = []
     failed = []
-    for segment in segments:
-        segment_id = segment.get("id", "?")
-        try:
-            out_path = contract.resolve_out_path(segment.get("out_path"))
-            speech_text, readings = contract.render_pinyin_markers(
-                segment.get("speech_text") or "", render_pinyin, segment_id
-            )
-        except contract.JobError as exc:
-            failed.append({"id": segment_id, "error": str(exc)})
-            continue
-        started = time.time()
-        chunks = []
-        try:
-            if instruct:
-                stream = model.inference_instruct2(
-                    speech_text, f"{prompt_prefix}{instruct}", str(reference_audio),
-                    zero_shot_spk_id=prompt_spk_id, stream=False, speed=speed
-                )
-            else:
-                stream = model.inference_zero_shot(
-                    speech_text,
-                    f"{prompt_prefix}{reference_text}",
-                    str(reference_audio),
-                    zero_shot_spk_id=prompt_spk_id,
-                    stream=False,
-                    speed=speed,
-                )
-            for item in stream:
-                chunks.append(item["tts_speech"])
-        except Exception as exc:  # noqa: BLE001 - 单段失败记下来，不让整条流水线假装成功
-            failed.append({"id": segment_id, "error": f"合成失败：{exc}"})
-            continue
-        wall = time.time() - started
-        if not chunks:
-            failed.append({"id": segment_id, "error": "合成的音频为空"})
-            continue
-        wav = torch.concat(chunks, dim=1) if len(chunks) > 1 else chunks[0]
-        audio = np.asarray(wav.squeeze(0), dtype=np.float32)
-        try:
-            entry = contract.emit_segment(audio, sample_rate, out_path, trim_config, wall_s=wall)
-        except (OSError, RuntimeError, ValueError) as exc:
-            failed.append({"id": segment_id, "error": f"写音频/裁剪失败：{exc}"})
-            continue
-        results.append(
-            {
-                "id": segment_id,
-                "chars": len(speech_text),
-                "rendered_speech_text": speech_text,
-                "pinyin_applied": readings,
-                **entry,
-            }
-        )
+    references = []
+    devices = [torch.cuda.current_device()] if device_used == "cuda" else []
+    for instruction, group in groupby(segments, key=lambda segment: segment.get("instruct", instruct)):
+        # 各语言沿用独立作业的随机序列，上一组生成的 token 数不会改变下一组的采样。
+        with torch.random.fork_rng(devices=devices):
+            prompt_spk_id, reference_cache, reference_s = prepare_reference(instruction)
+            references.append((reference_cache, reference_s))
+            for segment in group:
+                segment_id = segment.get("id", "?")
+                try:
+                    out_path = contract.resolve_out_path(segment.get("out_path"))
+                    speech_text, readings = contract.render_pinyin_markers(
+                        segment.get("speech_text") or "", render_pinyin, segment_id
+                    )
+                except contract.JobError as exc:
+                    failed.append({"id": segment_id, "error": str(exc)})
+                    continue
+                started = time.perf_counter()
+                try:
+                    if instruction:
+                        stream = model.inference_instruct2(
+                            speech_text, f"{prompt_prefix}{instruction}", str(reference_audio),
+                            zero_shot_spk_id=prompt_spk_id, stream=False, speed=speed,
+                        )
+                    else:
+                        stream = model.inference_zero_shot(
+                            speech_text, f"{prompt_prefix}{reference_text}", str(reference_audio),
+                            zero_shot_spk_id=prompt_spk_id, stream=False, speed=speed,
+                        )
+                    chunks = [item["tts_speech"] for item in stream]
+                except Exception as exc:  # noqa: BLE001 - 单段失败记下来，不让整条流水线假装成功
+                    failed.append({"id": segment_id, "error": f"合成失败：{exc}"})
+                    continue
+                wall = time.perf_counter() - started
+                if not chunks:
+                    failed.append({"id": segment_id, "error": "合成的音频为空"})
+                    continue
+                wav = torch.concat(chunks, dim=1) if len(chunks) > 1 else chunks[0]
+                audio = np.asarray(wav.squeeze(0), dtype=np.float32)
+                try:
+                    entry = contract.emit_segment(audio, sample_rate, out_path, trim_config, wall_s=wall)
+                except (OSError, RuntimeError, ValueError) as exc:
+                    failed.append({"id": segment_id, "error": f"写音频/裁剪失败：{exc}"})
+                    continue
+                results.append({
+                    "id": segment_id, "chars": len(speech_text),
+                    "rendered_speech_text": speech_text, "pinyin_applied": readings, **entry,
+                })
 
     peak_vram_mib = torch.cuda.max_memory_allocated() / 1024**2 if torch.cuda.is_available() else 0
     peak_vram_reserved_mib = torch.cuda.max_memory_reserved() / 1024**2 if torch.cuda.is_available() else 0
@@ -339,13 +363,16 @@ def main() -> int:
             "sample_rate": sample_rate,
             "fp16": fp16,
             "half_weights": use_half_weights,
+            "cudnn": cudnn,
             "acoustic": acoustic,
             "decoder": decoder,
+            "synthesis": synthesis,
+            "host_memory_before_load": host_memory,
             "text_frontend": model.frontend.text_frontend,
             "text_frontend_source": wetext_source,
-            "reference_features_cached": bool(prompt_spk_id),
-            "reference_cache": reference_cache,
-            "reference_s": round(reference_s, 3),
+            "reference_features_cached": all(source in {"disk", "computed"} for source, _ in references),
+            "reference_cache": references[0][0] if len(references) == 1 else [source for source, _ in references],
+            "reference_s": round(sum(elapsed for _, elapsed in references), 3),
             "load_s": round(load_s, 2),
             "load_vram_mib": round(vram_after_load_mib, 1),
             "peak_vram_mib": round(peak_vram_mib, 1),

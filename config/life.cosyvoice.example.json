@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "ffmpeg": "ffmpeg",
+  "ffprobe": "ffprobe",
+  "zh": {
+    "ttsExecutable": "node",
+    "ttsArgs": ["scripts/life/tts-cosyvoice.ts", "{jobFile}"],
+    "fontFile": "assets/fonts/NotoSansSC-VF.ttf"
+  },
+  "en": {
+    "ttsExecutable": "node",
+    "ttsArgs": ["scripts/life/tts-cosyvoice.ts", "{jobFile}"],
+    "fontFile": "assets/fonts/NotoSansSC-VF.ttf"
+  }
+}

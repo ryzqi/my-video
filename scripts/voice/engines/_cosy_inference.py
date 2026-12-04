@@ -16,7 +16,7 @@ import torch
 
 
 @contextmanager
-def inference_initialization():
+def inference_initialization(*, half_weights: bool = False):
     """只建供最终 llm.pt 严格赋值的 Qwen 骨架，参考音 ONNX 在首次使用时加载。"""
     import onnxruntime
     from cosyvoice.cli import cosyvoice, frontend  # pyright: ignore[reportMissingImports] - 由适配器加入固定源码路径
@@ -59,7 +59,18 @@ def inference_initialization():
         GraphOptimizationLevel = onnxruntime.GraphOptimizationLevel
         InferenceSession = LazyReferenceSession
 
+    # 半精度赋值路径会严格加载全部参数；线性层和词表只需形状，不分配随机权重。
+    # 保留其余运算和 RoPE 缓冲在 CPU 上，避免全局 meta 设备把非持久缓冲也变空。
+    def empty_layer(original):
+        def initialize(module, *args, **kwargs):
+            kwargs["device"] = "meta"
+            original(module, *args, **kwargs)
+        return initialize
+
     with ExitStack() as patches:
+        if half_weights:
+            for layer in (torch.nn.Linear, torch.nn.Embedding):
+                patches.enter_context(patch.object(layer, "__init__", empty_layer(layer.__init__)))
         patches.enter_context(patch.object(frontend, "onnxruntime", FrontendOrt))
         patches.enter_context(patch.object(cosyvoice, "load_hyperpyyaml", inference_config))
         patches.enter_context(patch.object(Qwen2ForCausalLM, "from_pretrained", staticmethod(qwen_skeleton)))
