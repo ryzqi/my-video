@@ -1,5 +1,6 @@
 /** 精简后的技能来源与本地适配完整性；不联网、不升级。 */
-import { stat } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
+import { join, relative, sep } from 'node:path';
 import { at, readJson, writeJson } from '../../src/lib/fsx.ts';
 import { sha256File } from '../../src/lib/hash.ts';
 import { assertCurrentDirectoryIsProjectRoot } from '../../src/lib/boundary.ts';
@@ -10,6 +11,7 @@ type Source = { bundle: string; path: string; integrity_manifest?: string; integ
 const lock = await readJson<{ sources: Source[] }>(at('.pi/skills-lock.json'));
 const refresh = process.argv.includes('--refresh-adapter');
 let count = 0;
+const trackedSkillFiles = new Set<string>();
 for (const source of lock.sources) {
   if (!source.integrity_manifest) continue;
   const manifest = await readJson<{ files: Item[]; adapter_files?: Item[] }>(at(source.integrity_manifest));
@@ -27,12 +29,25 @@ for (const source of lock.sources) {
     let path = at('.pi/skills', source.bundle, item.local_path);
     if (item.local_path.startsWith('.pi/')) path = at(item.local_path);
     else if (source.path.startsWith('.pi/references/')) path = at(source.path, item.local_path);
+    if (path.endsWith(`${sep}SKILL.md`)) trackedSkillFiles.add(path);
     const actualHash = await sha256File(path);
     const { size } = await stat(path);
     if (actualHash !== item.sha256 || size !== item.bytes) throw new Error(`技能文件哈希或长度不符：${path}`);
     count++;
   }
 }
+// Pi discovers SKILL.md recursively. An obsolete, unlisted directory can still become callable.
+const discoveryRoot = at('.pi/skills');
+async function checkDiscovery(dir: string): Promise<void> {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) await checkDiscovery(path);
+    else if (entry.name === 'SKILL.md' && !trackedSkillFiles.has(path)) {
+      throw new Error(`发现未登记的技能入口：${relative(discoveryRoot, path)}`);
+    }
+  }
+}
+await checkDiscovery(discoveryRoot);
 if (refresh) {
   const pipeline = lock.sources.find(source => source.bundle === 'pipeline-skills');
   if (!pipeline) throw new Error('技能来源缺少 pipeline-skills');

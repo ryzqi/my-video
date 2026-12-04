@@ -11,27 +11,6 @@
       "local_path": ".pi/skills/video-agent-skills/LICENSE"
     },
     {
-      "source_path": "skills/outliers/references/discovery.md",
-      "git_blob": "aeb413a3071941918af851ef75fc132fca9302d3",
-      "sha256": "70bfb832309ecd758c8a8578b7585fe4762a61a0b359e72d277b2a3a4e611f86",
-      "bytes": 3106,
-      "local_path": ".pi/skills/video-agent-skills/skills/outliers/references/discovery.md"
-    },
-    {
-      "source_path": "skills/outliers/SKILL.md",
-      "git_blob": "71f0cf1862b3bfebdcf41ea13c3bc0215462e0c7",
-      "sha256": "16377bf12baac3a3330ec11a24a13f4fbc1312839570d8f10b3a1f9758cd4fa0",
-      "bytes": 10868,
-      "local_path": ".pi/skills/video-agent-skills/skills/outliers/SKILL.md"
-    },
-    {
-      "source_path": "skills/publish/SKILL.md",
-      "git_blob": "8baf10f44ac1dbb1fa2b614681b9d64f9f002992",
-      "sha256": "c08a69423be2b50f08379348b4fa5f464e87c20d408089760dc7ed9143821aba",
-      "bytes": 9776,
-      "local_path": ".pi/skills/video-agent-skills/skills/publish/SKILL.md"
-    },
-    {
       "source_path": "skills/studio-script/references/ai-tells.md",
       "git_blob": "8465ce59c9ca917d1c06e45f634494800063fa9b",
       "sha256": "5201a2573e1f832cd29211129dd30ed39ec0d48bb84eddd4656d8f50277f6993",

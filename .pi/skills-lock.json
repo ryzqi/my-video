@@ -11,29 +11,23 @@
       "repository": "https://github.com/remotion-dev/skills",
       "commit": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
       "path": ".pi/skills/remotion-skills",
-      "role": "video template, layout/animation markup, captions, render, docs",
+      "role": "video templates, layout and animation markup, captions, render, media and Studio",
       "installed_skills": [
         "remotion-best-practices",
-        "remotion-create",
-        "remotion-docs",
         "remotion-markup",
         "remotion-captions",
         "remotion-render",
         "remotion-multimedia",
-        "remotion-studio",
-        "remotion-interactivity",
-        "remotion-maps",
-        "remotion-saas",
-        "remotion-upgrade"
+        "remotion-studio"
       ],
-      "source_profile": "上游由 Remotion monorepo 的 packages/skills 生成；本次技能文档声明 4.0.547，保留原有 12 个独立技能及其参考和辅助资源，共 257 个文件。best-practices 含嵌套 REFERENCE.md；未新增 remotion-elements/remotion-license 独立入口。项目运行时仍为 4.0.539。",
+      "source_profile": "保留 6 个独立技能和必要资源，共 212 个文件；被移除的独立入口不影响 best-practices 中固定版本的同主题参考。项目运行时仍为 4.0.539。",
       "runtime_requirements": "使用本项目既有 Node.js、Remotion 4.0.539 与项目内 Chromium。技能中的 create-video@latest、升级、额外包和云服务不属于本次更新。",
       "checked_at": "2026-11-27T08:47:54.809Z",
       "commit_date": "2026-11-24T17:19:17Z",
       "updated_at": "2026-11-27T09:09:14.902840+00:00",
       "local_constraints": "技能 4.0.547 与本地 Remotion 4.0.539 分开锁定；新 API、matting/motion blur/elements/license 内容使用前核对本地包与版本对应官方文档。升级、create-video、依赖安装、上传与云渲染建议不自动执行；本项目成片仍走既有 src/stages/render.ts 和 QA。",
       "integrity_manifest": ".pi/skills-manifests/remotion-skills.json",
-      "integrity_manifest_sha256": "ce78af7f2a22a5da225b9ec2adb411b241400fdfa8c73560bbadc79320ff5bde"
+      "integrity_manifest_sha256": "20b24bc3629c34eb3f9873450e117ded0344508775cd8d1141d4d027e955c17a"
     },
     {
       "bundle": "playwright-cli",
@@ -137,7 +131,7 @@
       "stage_map": "life-video-pipeline 单入口：学习内置参考、完成真实选题和双语稿件，执行 life select/check/run/verify；麦田校验与回读按需",
       "runtime_requirements": "生活流程使用 Node、FFmpeg/FFprobe、独立双语 TTS；麦田、扩展与真人登录仅在显式对接时需要。旧工具流程使用原 Chromium/Remotion/配音和对齐环境。",
       "integrity_manifest": ".pi/skills-manifests/pipeline-skills.json",
-      "integrity_manifest_sha256": "d5b5d1f6aac6d41f4d14311aa875397ba7766bf9e344399e87d94abd4c23dc26"
+      "integrity_manifest_sha256": "74bbeeebd574fae784022ffb52aaaeed6e271c884243915efb62eb1210b7c058"
     },
     {
       "bundle": "humanizer-zh",
@@ -193,12 +187,10 @@
       "commit": "a14ea2d00d86cf18e1e4727f4206d6454545a625",
       "path": ".pi/skills/video-agent-skills",
       "installed_skills": [
-        "outliers",
-        "publish",
         "studio-script"
       ],
       "integrity_manifest": ".pi/skills-manifests/video-agent-skills.json",
-      "integrity_manifest_sha256": "ba281b24236a3df30763a45b055ee7d2a2efe4ed2bb981efa4b67436e310034a",
+      "integrity_manifest_sha256": "08437173ab821e029c12dff4631b246b7e98ba5de6f0a3a95cb72f1ae6ab0146",
       "local_adaptations": "studio-script/SKILL.md retains the existing description-only Pi adaptation (1084 to 997 characters); the manifest records both upstream and installed hashes. The body is unchanged.",
       "local_constraints": "Read-only craft guidance. No upstream scripts, automatic publication, generated visuals, external TTS, runtime/global installation or dependency upgrade. Project contracts and factual evidence take priority."
     },
@@ -226,14 +218,11 @@
         "pacing",
         "production-motion",
         "reframing",
-        "retention-editor",
-        "screen-tutorial",
-        "shortform-strategist",
         "sound-designer",
         "titles"
       ],
       "integrity_manifest": ".pi/skills-manifests/vidmoat.json",
-      "integrity_manifest_sha256": "4064e45f818b800824596f0009d28715292d26c9c059bf1701f20f89a1590594",
+      "integrity_manifest_sha256": "86c045a799e443cf95ddaa824d2886dd5f10b07a3b105c1638ae3b35a86fb7ea",
       "local_constraints": "Read-only craft guidance. No upstream scripts, automatic publication, generated visuals, external TTS, runtime/global installation or dependency upgrade. Project contracts and factual evidence take priority."
     },
     {
@@ -243,13 +232,10 @@
       "path": ".pi/skills/marketingskills",
       "installed_skills": [
         "content-strategy",
-        "copy-editing",
-        "copywriting",
-        "social",
         "video"
       ],
       "integrity_manifest": ".pi/skills-manifests/marketingskills.json",
-      "integrity_manifest_sha256": "8633c1d5d9da7843a7a06da0197cc8e1b1e283117391b301d85e514e27b3f038",
+      "integrity_manifest_sha256": "2e17132dd9cb7b7096d9652c2034ada30e897d46661bb2b5ecdcae1527f90377",
       "local_constraints": "Read-only craft guidance. No upstream scripts, automatic publication, generated visuals, external TTS, runtime/global installation or dependency upgrade. Project contracts and factual evidence take priority."
     }
   ],

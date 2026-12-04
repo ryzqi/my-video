@@ -12,6 +12,11 @@
       "sha256": "644708a63b56cad95a9e2988c8624eb667ff215167a938fdbe637eb33625a026"
     },
     {
+      "local_path": ".pi/skills/pipeline-skills/skills/deployment-verifier/SKILL.md",
+      "bytes": 14609,
+      "sha256": "c559e4035099f2881f130413558c309939d02427b2fa85f1e2fa4a4ef0b1c6db"
+    },
+    {
       "local_path": ".pi/skills/pipeline-skills/skills/life-video-pipeline/SKILL.md",
       "bytes": 4374,
       "sha256": "1c992292bb0bfc7762fd7b7b3800dd763359fadc1f94f2741e7e242b7fab9418"
@@ -37,6 +42,11 @@
       "sha256": "702299e8c0abcd90d91db3f71435dd20ebd74934c482559d3103454435d9b5f6"
     },
     {
+      "local_path": ".pi/skills/pipeline-skills/skills/readme-translator/SKILL.md",
+      "bytes": 1914,
+      "sha256": "1453282a98cf010df96d3f263818ef37c6cb66955010fba410e4ddd394f49267"
+    },
+    {
       "local_path": ".pi/skills/pipeline-skills/skills/source-radar/SKILL.md",
       "bytes": 4524,
       "sha256": "7ccb4f6f091ebf3e4908b2c618281ddac07a062c5bae6ad3277528c862c67a9b"
@@ -57,6 +67,11 @@
       "sha256": "3b03d3d7ed256f0ef3a77e7b6d36e0767cc714b2d5b7572dc00a42bd1679d3d2"
     },
     {
+      "local_path": ".pi/skills/pipeline-skills/skills/tool-video-pipeline/references/recovery.md",
+      "bytes": 4134,
+      "sha256": "0d1f79fc13bab2a61282c5780510a62e056428ddbfa5a85965146d73b2a184c9"
+    },
+    {
       "local_path": ".pi/skills/pipeline-skills/skills/topic-screen/SKILL.md",
       "bytes": 13701,
       "sha256": "fcaba33b9c26a5e552d8ef4e461f4e79f131ef657ce9bcea8de4d5f212a8e0e4"
@@ -70,6 +85,11 @@
       "local_path": ".pi/skills/pipeline-skills/skills/video-art-direction/SKILL.md",
       "bytes": 10381,
       "sha256": "bc7d21cc11dc9699f53f141938c183d1bbf7369d697fb4cebe2890426b345909"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/video-art-direction/references/craft-map.md",
+      "bytes": 6383,
+      "sha256": "4c529edd4c6608b28fcad07cd6bc4766530454eb1cd786e489955c07cf6a71d8"
     },
     {
       "local_path": ".pi/skills/pipeline-skills/skills/voice-timing/SKILL.md",

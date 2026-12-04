@@ -61,12 +61,12 @@ README 仅按需全文翻译。默认仍读取固定提交的原文和源码来�
 
 ## 内容与技能按需加载
 
-所有技能位于 `.pi/skills/`，来源和固定提交见 `.pi/skills-lock.json`。技能提供知识和合同，不形成另一套必跑流程。
+所有技能位于 `.pi/skills/`，现行入口、来源和固定提交见 `.pi/skills-lock.json`。技能提供知识和合同，不形成另一套必跑流程。第三方文档提到但清单中未登记的子技能，不安装、不调用；以本地流程为准。 日常三平台内容只用 `life-video-pipeline`；只有明确做工具实测才用本页的 `tool-video-pipeline` 及其辅助技能。
 
 - 选题使用 source-radar、topic-screen；真实安装使用 deployment-verifier；需要全文翻译时才使用 readme-translator。
 - 准备内容使用 tool-factcheck、topic-selector、zh-scriptwriter；口语润色选用所需的 studio-script、humanizer 或 humanizer-zh，在同一份脚本与 editorial_review 内完成，不为每个技能制造额外轮次。
 - 脚本确认后 OpenMotion 选择主风格，本地 video-art-direction、storyboard-planner、asset-planner 落实分镜与真实素材，共用 visual-direction.md。多场景衔接有需要且许可适用时才加载 onetake。
-- voice-timing、Remotion 与 vidmoat 的字幕、节奏、声音知识按问题参考，执行始终由本地 CLI 完成。publish 只参考标题工艺，不授权登录或发布；outliers 不扩大选题来源。
+- voice-timing、Remotion 与 vidmoat 的字幕、节奏、声音知识按问题参考，执行始终由本地 CLI 完成。标题使用本地脚本合同，选题只用本项目登记的来源；不调用第三方发布流程。
 
 onetake 上游为 PolyForm Noncommercial 1.0.0，仅用于非商用或另有商业许可的任务；用途未明且无商业许可时沿用本地/vidmoat 工艺。当前场景独立渲染，没有跨场持久对象、变形或连续性评分，不承诺一镜到底。第三方独立配音、渲染、评分、升级、AI 画面、审批和审片脚本不进入生产。
 
@@ -114,7 +114,7 @@ timeline/mix 按输入、输出和执行器指纹复用，render 不重复构建
 | `npm run test:production` | 18 项通过；真实采集、12 秒渲染、媒体格式、解码、响度、缓存与篡改检查 |
 | `node src/cli.ts selftest` | 真实 CosyVoice3、FunASR 与 17.27 秒渲染通过；QA 整体通过，短夹具存在非阻断时长提示 |
 | `npm run typecheck`、`npm run test:workflow`、`npm run test:site` | 最后修订后分别通过类型检查、57 项工作流检查、15 项站点检查 |
-| `node scripts/maintenance/verify-skills.ts` | 504 文件、13 个来源完整性通过 |
+| `node scripts/maintenance/verify-skills.ts` | 核对现行技能入口和锁定文件完整性 |
 | `node src/cli.ts help` | 新入口、批量导入和按需封面帮助输出通过 |
 
 未执行正式选题生产或向抖音、小红书上传；未用夹具推断线上工具可用性或平台发布成功。

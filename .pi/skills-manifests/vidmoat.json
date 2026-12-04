@@ -116,27 +116,6 @@
       "local_path": ".pi/skills/vidmoat/skills/vidmoat/reframing/SKILL.md"
     },
     {
-      "source_path": "skills/vidmoat/retention-editor/SKILL.md",
-      "git_blob": "fa63926644614fa03040eb10532fcd8658f14d12",
-      "sha256": "271266f5b6afa805a930d0e7ed3c8ea5f150275a45fb97f92ed456d7f127ec58",
-      "bytes": 3528,
-      "local_path": ".pi/skills/vidmoat/skills/vidmoat/retention-editor/SKILL.md"
-    },
-    {
-      "source_path": "skills/vidmoat/screen-tutorial/SKILL.md",
-      "git_blob": "144a1b85e646a3c5989fd32bf30b3cfceeb83211",
-      "sha256": "6ff1cfe177a433bcccbff432d7916c160bc88d02ee21d533bc0fd45439918343",
-      "bytes": 1864,
-      "local_path": ".pi/skills/vidmoat/skills/vidmoat/screen-tutorial/SKILL.md"
-    },
-    {
-      "source_path": "skills/vidmoat/shortform-strategist/SKILL.md",
-      "git_blob": "0a44572c3065672864e97987e6a89cc5abdfe736",
-      "sha256": "9d0f6da3ad59e30ee2176c62e3343a970ad83170cb823064217d3a26a12b8877",
-      "bytes": 3769,
-      "local_path": ".pi/skills/vidmoat/skills/vidmoat/shortform-strategist/SKILL.md"
-    },
-    {
       "source_path": "skills/vidmoat/sound-designer/SKILL.md",
       "git_blob": "3d7faadfdbe2230c757970dce6419349bd6e19d7",
       "sha256": "6832b110ea532c4d0aed126cb17d72166fe2069bec874b650aff18c7d9193696",
