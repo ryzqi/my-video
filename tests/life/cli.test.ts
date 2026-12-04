@@ -22,7 +22,7 @@ test('provides no direct live publication command', () => {
   assert.match(r.stderr, /未知 life 命令/);
 });
 
-test('preview CLI exports four public files without covers and verifies internal subtitles', { timeout: 120_000 }, async () => {
+test('preview CLI exports two public files without covers and verifies internal subtitles', { timeout: 120_000 }, async () => {
   const area = join(cwd, '.scratch');
   await mkdir(area, { recursive: true });
   const temp = await mkdtemp(join(area, 'life-cli-test-'));
@@ -37,7 +37,7 @@ test('preview CLI exports four public files without covers and verifies internal
     for (const observation of board.topics[0].observations) observation.observed_at = observation.signal_at = now;
     episode.id = id;
     const voice = { ttsExecutable: process.execPath, ttsArgs: [join(cwd, 'tests/life/tts-fixture.mjs'), '{jobFile}'] };
-    const config = { schema_version: '1.0.0', zh: voice, en: voice,
+    const config = { schema_version: '2.0.0', voice,
       ...(process.env.FFMPEG ? { ffmpeg: process.env.FFMPEG } : {}),
       ...(process.env.FFPROBE ? { ffprobe: process.env.FFPROBE } : {}) };
     for (const [name, data] of [['board', board], ['episode', episode], ['config', config]] as const) {
@@ -48,24 +48,28 @@ test('preview CLI exports four public files without covers and verifies internal
     await writeFile(join(temp, 'unbound.json'), JSON.stringify(bogus));
     const unbound = cli('preview', '--board', join(temp, 'unbound.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'missing-config.json'));
     assert.equal(unbound.status, 1);
-    assert.match(unbound.stderr, /双语机制分镜须引用/);
+    assert.match(unbound.stderr, /机制分镜须引用/);
+    const oldConfig = join(temp, 'old-config.json');
+    await writeFile(oldConfig, JSON.stringify({ schema_version: '1.0.0', zh: voice, en: voice }));
+    const retired = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', oldConfig);
+    assert.equal(retired.status, 1);
+    assert.match(retired.stderr, /单路中文配音配置/);
     const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
     const motion = { renderer: 'continuous-hero-v1', matched: 2, handoffs: 2 };
-    assert.deepEqual(JSON.parse(rendered.stdout).motion, { zh: motion, en: motion });
+    assert.deepEqual(JSON.parse(rendered.stdout).motion, motion);
     const verified = cli('verify-preview', '--id', id);
     assert.equal(verified.status, 0, verified.stderr);
-    assert.deepEqual(JSON.parse(verified.stdout), { id, status: 'verified_preview_not_publishable', files: 11 });
+    assert.deepEqual(JSON.parse(verified.stdout), { id, status: 'verified_preview_not_publishable', files: 7 });
     const delivery = await verifyLifeDelivery(output, id, 'preview_not_publishable');
     assert.deepEqual((await readdir(delivery.directory)).filter(name => name.startsWith(id)).sort(), [
-      `${id}-中文.mp4`, `${id}-英文.mp4`, `${id}-中文-发布素材.md`, `${id}-英文-发布素材.md`,
+      `${id}-中文.mp4`, `${id}-中文-发布素材.md`,
     ].sort());
     assert.ok((await readFile(join(delivery.directory, '.life', id, 'zh-subtitles.srt'), 'utf8')).includes(' --> '));
-    assert.ok((await readFile(join(delivery.directory, '.life', id, 'en-subtitles.srt'), 'utf8')).includes(' --> '));
   } finally {
     const delivery = await locateLifeDelivery(output, id);
     if (delivery) {
-      for (const language of ['中文', '英文']) {
+      for (const language of ['中文']) {
         await rm(join(delivery.directory, `${id}-${language}.mp4`), { force: true });
         await rm(join(delivery.directory, `${id}-${language}-发布素材.md`), { force: true });
       }
@@ -75,10 +79,11 @@ test('preview CLI exports four public files without covers and verifies internal
   }
 });
 
-test('exposes separate demand, discovery and fact collection routes', () => {
+test('exposes Chinese demand, discovery and fact collection routes', () => {
   const result = cli('sources');
   assert.equal(result.status, 0, result.stderr);
   const {routes} = JSON.parse(result.stdout);
+  assert.deepEqual([...new Set(routes.map((x: { market: string }) => x.market))].sort(), ['global','zh']);
   assert.ok(routes.some((x: {role: string; market: string}) => x.role === 'audience_case' && x.market === 'zh'));
   assert.ok(routes.some((x: {role: string}) => x.role === 'discovery'));
   assert.ok(routes.some((x: {role: string}) => x.role === 'fact_only'));

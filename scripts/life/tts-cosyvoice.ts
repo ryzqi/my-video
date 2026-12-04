@@ -18,7 +18,7 @@ const work = dirname(jobPath);
 const raw: unknown = JSON.parse(await readFile(jobPath, 'utf8'));
 if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('配音任务不是对象');
 const job = raw as Record<string, unknown>;
-if (job.schema_version !== '1.0.0' || (job.language !== 'zh-CN' && job.language !== 'en-US')
+if (job.schema_version !== '1.0.0' || job.language !== 'zh-CN'
   || !Array.isArray(job.segments) || !job.segments.length || job.segments.length > 40) throw new Error('配音任务版本、语言或句子数量无效');
 const ids = new Set<string>();
 const outputs = new Set<string>();
@@ -45,9 +45,7 @@ engine.settings.cuda_graph = true;
 engine.settings.batch_synthesis = true;
 // Instruction precedes the model's end-of-prompt marker, as in the pinned upstream example.
 engine.settings.prompt_prefix = 'You are a helpful assistant. ';
-engine.settings.instruct = (job.language === 'zh-CN'
-  ? '请用自然、轻快的日常聊天语气，稍快的语速说话，重音清楚，避免播音腔。'
-  : 'Speak English naturally in a warm, lively conversational voice, at a brisk but clear pace.') + '<|endofprompt|>';
+engine.settings.instruct = '请用自然、轻快的日常聊天语气，稍快的语速说话，重音清楚，避免播音腔。<|endofprompt|>';
 const engineJob = join(work, 'cosyvoice-job.json');
 await writeFile(engineJob, JSON.stringify({ job_version: '1.0.0', engine, audio_trim: pipeline.content.audio_trim, segments }));
 const result = await runPythonScript({

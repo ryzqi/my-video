@@ -15,7 +15,7 @@ test('retains the story, gap, observed demand and deterministic pillar target', 
   assert.equal(r.shortlist[0]?.usable.length, 2);
   assert.deepEqual(r.shortlist[0]?.corroborated_by, ['fixture-query', 'fixture-question']);
   assert.deepEqual(r.shortlist[0]?.angle, example.angle);
-  assert.deepEqual(r.shortlist[0]?.markets, ['en', 'zh']);
+  assert.deepEqual(r.shortlist[0]?.markets, ['zh']);
   assert.deepEqual(r.target_mix, { wealth: .3, health: .25, children: .25, society: .2 });
   assert.deepEqual(selectLifeTopics(fixture, now), r);
 });
@@ -28,12 +28,12 @@ test('rank and observations cannot imply reach; popular awareness does not beat 
   assert.equal(select([{ ...example, observations: boards }]).shortlist.length, 0);
 });
 test('does not count mirrors marked with the same origin, platform, copied quote or canonical linked page', () => {
-  const base = { ...decision, url: 'https://youtu.be/G3aBc9dE_F0?si=abc' };
+  const base = { ...decision, url: 'https://www.xiaohongshu.com/explore/test-note?source=test' };
   for (const other of [
     { ...query, origin: base.origin },
     { ...query, platform: base.platform },
     { ...query, excerpt: base.excerpt + '！' },
-    { ...query, url: 'https://www.youtube.com/shorts/G3aBc9dE_F0?utm_source=duplicate' },
+    { ...query, url: 'https://www.xiaohongshu.com/discovery/item/test-note?utm_source=duplicate' },
   ]) {
     const r = select([{ ...example, observations: [base, other] }]).rows[0]!;
     assert.equal(r.independent, 1);
@@ -86,7 +86,7 @@ test('bad IDs, example domains in production, private URLs and legacy score-only
     { ...example, observations: [{ ...decision, url }] }
   ])]) assert.throws(() => select(topics));
   assert.throws(() => selectLifeTopics({ ...fixture, fixture: false }, now), /示例域名/);
-  for (const schema_version of ['1.0.0','2.0.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
+  for (const schema_version of ['1.0.0','2.0.0','3.0.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
 });
 
 test('rejects the reported USB-C checklist even with two valid signals and a filled decision form', () => {
@@ -101,7 +101,7 @@ test('rejects the reported USB-C checklist even with two valid signals and a fil
 });
 test('Chinese evidence, an independent cost case, separate facts and a genuine A/B reversal are required', () => {
   const cases = [
-    { row: { ...example, observations: [{...decision, market:'en'}, query] }, failure: /缺少中文受众/ },
+    { row: { ...example, observations: [{...decision, market:'global'}, query] }, failure: /中文受众需求证据/ },
     { row: { ...example, observations: [{ ...decision, consequence: undefined }, query] }, failure: /具体现实代价/ },
     { row: { ...example, decision: {...example.decision, case_id:query.id} }, failure: /具体现实代价/ },
     { row: { ...example, decision: {...example.decision, fact_basis: [{...example.decision.fact_basis[0],url:decision.url}]} }, failure: /事实依据/ },
@@ -124,7 +124,7 @@ test('multiple discovery signals never displace independently sourced audience i
 
 test('trend dashboards and help articles cannot masquerade as a first-person demand source', () => {
   for (const url of ['https://www.dell.com/support/kbdoc/zh-cn/000217958/',
-    'https://support.google.com/youtube/answer/17232321',
+    'https://support.apple.com/zh-cn/118223',
     'https://trends.google.com/trends/explore?q=usb-c']) {
     const result = select([{ ...example, observations: [{ ...decision, url }, query] }]);
     assert.equal(result.rows[0]?.independent, 1);

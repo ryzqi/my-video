@@ -1,5 +1,5 @@
 {
-  "schema_version": "3.0.0",
+  "schema_version": "4.0.0",
   "fixture": true,
   "topics": [
     {
@@ -33,17 +33,17 @@
         {
           "id": "fixture-query",
           "origin": "fixture-channel-b",
-          "market": "en",
+          "market": "zh",
           "platform": "search",
           "kind": "search",
           "provenance": "official",
           "intent": "problem",
-          "url": "https://example.net/life-test-query?q=compare+unit+price",
+          "url": "https://example.net/life-test-query?q=unit-price",
           "observed_at": "2026-12-03T12:37:00Z",
           "signal_at": "2026-12-03T12:00:00Z",
           "note": "仅用于演示独立证据结构，不是已取得的公开数据。",
-          "window": "Fixture: thirty-day search window, English, hypothetical",
-          "excerpt": "Fixture: how to compare price per unit across pack sizes.",
+          "window": "夹具模拟：中文常青搜索词与地区，非真实观测",
+          "excerpt": "夹具模拟：比较包装大小和每百克到手价的实际搜索问题",
           "role": "audience_intent"
         }
       ],

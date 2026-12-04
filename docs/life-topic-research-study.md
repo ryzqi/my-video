@@ -8,10 +8,7 @@
 | --- | --- | --- |
 | [抖音精选优质内容指南](https://www.douyin.com/video/7529857225054063913) | 创作案例拆解讲到信息表达、画面呈现与真实共鸣，强调主题明确和能引出讨论的问题。 | 第一帧给实际情境，不播片头；以可验证的信息增量替代大类热词。精选案例不能视为对普通账号的推荐权重。 |
 | [小红书电商学习中心：笔记选题与内容质量](https://school.xiaohongshu.com/lesson/normal/af0fe7e97bb0433fac9da5d1df52b07f) | 商家课程建议标题把具体痛点同核心收益对上、话题紧贴内容。 | 小红书标题使用真实搜索语义；正文给步骤、条件以及值得收藏的清单，避免套用促销措辞。这是电商写作参考，不是普通笔记算法说明。 |
-| [YouTube Shorts：Jenny Hoyos 与 Todd Sherman](https://blog.youtube/creator-and-artist-stories/youtube-shorts-deep-dive/) | 创作者强调开场快速建立好奇并还上回报；短片可以只讲一个完整的小故事。 | 做成一个可识别的动作和一个反转。英语版重写第一句及比较单位，保留同一事实账本；不是逐句翻译。开场时长是创作假设，不是推荐公式。 |
-| [YouTube：互动 Shorts 与选题](https://blog.youtube/creator-and-artist-stories/grow-youtube-channel-interactive-shorts/) | 创作者可以把评论中反复出现的问题发展成下一条视频。 | 自有账号有数据时优先读匿名真实提问；无账号数据时只能用公开样本。不会将单条评论视为总体民调。 |
 | [Google Trends 数据说明](https://support.google.com/trends/answer/4365533) / [TikTok Creative Center 趋势](https://ads.tiktok.com/resources/help/article/how-to-use-trends?lang=en&redirected=2) | Trends 是相同口径中的归一化搜索兴趣；TikTok 的趋势工具提供地区和时间等窗口。广告关键词的来源与自然内容不同，海外 TikTok 也不是抖音。 | 观察变化与发现语句，保留国家/地区、查询词、起止日、访问时间。榜单只负责指路；不跨平台相加，不把 100 当搜索量，也不把广告榜当国内自然热度。 |
-| [YouTube Analytics：内容表现](https://support.google.com/youtube/answer/12220281) | Shorts 可以区分播放、Engaged views 与 Stayed to watch。 | 首批视频用同平台、同账号、相近长度和观察窗口比较；前者辅助看曝光，后两者看开场，不把浏览数直接当选题命中。 |
 
 ## 公开样本拆解（不是实时排名）
 

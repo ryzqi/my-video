@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
 import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +23,7 @@ const usage = `普通人生活研究所
   npm run life -- maitian-plan --id <选题 ID> --maitian-root <已安装麦田目录> --inbox <麦田发布根或其子目录>
   npm run life -- feedback --id <选题 ID> --db <麦田数据库>
 
-run 只制作并导出中英文视频和发布素材到 output/本机日期/，不访问创作者后台或点击发布。
+run 只制作并导出中文视频和抖音／小红书发布素材到 output/本机日期/，不访问创作者后台或点击发布。
 `;
 
 function flags(args: string[], required: string[]) {
@@ -64,38 +62,34 @@ const readJson = async (path: string): Promise<unknown> => JSON.parse(await read
 const input = async (path: string) => readJson(await projectPath(path));
 const write = (path: string, data: unknown) => writeFile(path, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' });
 const json = (data: unknown) => console.log(JSON.stringify(data, null, 2));
-const hash = async (path: string) => {
-  const sha = createHash('sha256');
-  for await (const bytes of createReadStream(path)) sha.update(bytes);
-  return sha.digest('hex');
-};
-
 type Voice = { ttsExecutable: string; ttsArgs: string[]; fontFile?: string };
-type Config = { zh: Voice; en: Voice; ffmpeg?: string; ffprobe?: string };
+type Config = { voice: Voice; ffmpeg?: string; ffprobe?: string };
 const mapping = (x: unknown): Record<string, unknown> => {
   if (!x || typeof x !== 'object' || Array.isArray(x)) throw new Error('制作配置不是对象');
   return x as Record<string, unknown>;
 };
 function config(value: unknown): Config {
   const c = mapping(value);
-  if (c.schema_version !== '1.0.0') throw new Error('制作配置版本错误');
+  if (c.schema_version !== '2.0.0' || Object.keys(c).some(key => !['schema_version', 'voice', 'ffmpeg', 'ffprobe'].includes(key))) {
+    throw new Error('制作配置须使用现行 2.0.0 单路中文配音配置');
+  }
   const media = (x: unknown, label: string) => {
     if (x === undefined) return undefined;
     if (typeof x !== 'string' || !x.trim() || x.includes('\0')) throw new Error(`制作配置无效：${label}`);
     return x;
   };
-  const voice = (name: 'zh' | 'en'): Voice => {
-    const v = mapping(c[name]);
-    const exe = media(v.ttsExecutable, `${name}.ttsExecutable`);
+  const voice = (): Voice => {
+    const v = mapping(c.voice);
+    const exe = media(v.ttsExecutable, 'voice.ttsExecutable');
     if (!exe || !Array.isArray(v.ttsArgs) || v.ttsArgs.length > 36 || !v.ttsArgs.every(x => typeof x === 'string' && !x.includes('\0'))) {
-      throw new Error(`缺少可运行的 ${name} 配音设置`);
+      throw new Error(`缺少可运行的中文配音设置`);
     }
     const ttsArgs = v.ttsArgs as string[];
     lifeTtsMode(ttsArgs);
-    const fontFile = media(v.fontFile, `${name}.fontFile`);
+    const fontFile = media(v.fontFile, 'voice.fontFile');
     return { ttsExecutable: exe, ttsArgs, ...(fontFile ? { fontFile } : {}) };
   };
-  return { zh: voice('zh'), en: voice('en'), ffmpeg: media(c.ffmpeg, 'ffmpeg'), ffprobe: media(c.ffprobe, 'ffprobe') };
+  return { voice: voice(), ffmpeg: media(c.ffmpeg, 'ffmpeg'), ffprobe: media(c.ffprobe, 'ffprobe') };
 }
 
 export async function lifeMain(args: string[]): Promise<number> {
@@ -119,8 +113,7 @@ export async function lifeMain(args: string[]): Promise<number> {
     const draft = assertLifeNarrativeReady(await input(opt('--episode')));
     if (command === 'check') {
       if (draft.risk === 'low') {
-        prepareLifeScenes(draft.versions.zh.scenes, 'zh-CN');
-        prepareLifeScenes(draft.versions.en.scenes, 'en-US');
+        prepareLifeScenes(draft.scenes, 'zh-CN');
       }
       json({ id: draft.id, risk: draft.risk, sources: draft.sources.length, claims: draft.claims.length,
         decision: draft.risk === 'low' ? 'structure_checked' : 'human_review_required' });
@@ -138,14 +131,10 @@ export async function lifeMain(args: string[]): Promise<number> {
       source.kind === 'primary' && factAnchors.has(lifeEvidenceKey(source.url))).map(source => source.id));
     const mechanismClaims = new Set(draft.claims.filter(claim =>
       claim.source_ids.some(id => matchedSources.has(id))).map(claim => claim.id));
-    for (const {scenes} of Object.values(draft.versions)) {
-      if (!scenes.some(scene => scene.beat === 'mechanism' && scene.claim_ids.some(id => mechanismClaims.has(id)))) {
-        throw new Error('双语机制分镜须引用选题板 decision.fact_basis 中实际使用的一手出处');
-      }
+    if (!draft.scenes.some(scene => scene.beat === 'mechanism' && scene.claim_ids.some(id => mechanismClaims.has(id)))) {
+      throw new Error('机制分镜须引用选题板 decision.fact_basis 中实际使用的一手出处');
     }
-
-    prepareLifeScenes(draft.versions.zh.scenes, 'zh-CN');
-    prepareLifeScenes(draft.versions.en.scenes, 'en-US');
+    prepareLifeScenes(draft.scenes, 'zh-CN');
     const c = config(await input(opt('--config')));
     const { renderLifeVideo } = await import('./media.ts');
     const { exportMaitianEpisode } = await import('./maitian.ts');
@@ -159,26 +148,21 @@ export async function lifeMain(args: string[]): Promise<number> {
     catch (e) { if ((e as NodeJS.ErrnoException).code === 'EEXIST') throw new Error('同一选题正在制作或上次进程未退出；确认无运行后再清除该选题的 .scratch/life 目录'); throw e; }
     try {
       const common = { ffmpeg: c.ffmpeg, ffprobe: c.ffprobe };
-      const zh = await renderLifeVideo({ ...common, ...c.zh, language: 'zh-CN', scenes: draft.versions.zh.scenes, outputDir: join(lock, 'zh') });
-      const en = await renderLifeVideo({ ...common, ...c.en, language: 'en-US', scenes: draft.versions.en.scenes, outputDir: join(lock, 'en') });
-      for (const [render, scenes] of [[zh, draft.versions.zh.scenes], [en, draft.versions.en.scenes]] as const) {
-        if (render.motion.renderer !== LIFE_MOTION_RENDERER || render.motion.matched + render.motion.handoffs !== scenes.length - 1) {
-          throw new Error('连续镜头合成未覆盖全部分镜，拒绝交付');
-        }
+      const zh = await renderLifeVideo({ ...common, ...c.voice, language: 'zh-CN', scenes: draft.scenes, outputDir: join(lock, 'zh') });
+      if (zh.motion.renderer !== LIFE_MOTION_RENDERER || zh.motion.matched + zh.motion.handoffs !== draft.scenes.length - 1) {
+        throw new Error('连续镜头合成未覆盖全部分镜，拒绝交付');
       }
-      if (await hash(zh.videoPath) === await hash(en.videoPath)) throw new Error('中英文成片相同，拒绝交付');
       const assembled = join(lock, 'assembled');
       await mkdir(assembled);
       await exportMaitianEpisode({
         contentId: draft.id, name: draft.topic, outputDir: assembled,
         zh: { video: zh.videoPath, subtitle: zh.subtitlePath, durationSec: zh.durationSeconds },
-        en: { video: en.videoPath, subtitle: en.subtitlePath, durationSec: en.durationSeconds },
         copy: draft.copy
       });
       await write(join(assembled, 'editorial.json'), draft);
       await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of, target_mix: selected.target_mix });
       const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status });
-      json({ id: draft.id, status, path: relative(root, dest), motion: { zh: zh.motion, en: en.motion } });
+      json({ id: draft.id, status, path: relative(root, dest), motion: zh.motion });
       return 0;
     } finally { await rm(lock, { recursive: true, force: true }); }
   }
@@ -224,7 +208,7 @@ export async function lifeMain(args: string[]): Promise<number> {
           }
           bundle = dest;
         }
-        const paths = { manifest: join(bundle, 'maitian-handoff.json'), zh: join(bundle, `${id}-zh`), en: join(bundle, `${id}-en`) };
+        const paths = { manifest: join(bundle, 'maitian-handoff.json'), zh: join(bundle, `${id}-zh`) };
         const result = await (planning ? planMaitianEpisode : validateMaitianEpisode)(opt('--maitian-root'), paths);
         json({ id, status: planning ? 'maitian_registered_unscheduled' : 'maitian_validated_not_published', result });
       } finally { await rm(handoff, { recursive: true, force: true }); }

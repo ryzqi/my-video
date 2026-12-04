@@ -4,7 +4,7 @@ import { isIP } from 'node:net';
 export const PILLARS = ['wealth', 'health', 'children', 'society'] as const;
 export type Pillar = typeof PILLARS[number];
 const SHARE: Record<Pillar, number> = { wealth: .30, health: .25, children: .25, society: .20 };
-const CHANNELS = ['douyin', 'xhs', 'youtube', 'weibo', 'bilibili', 'search', 'owned', 'reddit', 'community', 'v2ex', 'douban', 'zhihu', 'baidu'] as const;
+const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'owned', 'community', 'v2ex', 'douban', 'zhihu', 'baidu'] as const;
 const KINDS = ['board', 'search', 'comments', 'post', 'analytics'] as const;
 const PURPOSES = ['audience_case', 'audience_intent', 'discovery'] as const;
 const EDITORIAL_LANES = ['life-decision', 'basic-troubleshooting', 'generic-checklist', 'product-intro'] as const;
@@ -49,18 +49,9 @@ const evidenceUrl = (value: unknown, name: string): string => {
 export const lifeEvidenceKey = (value: string): string => {
   const url = new URL(value);
   const host = url.hostname.toLowerCase().replace(/^(?:www\.|m\.|old\.)/, '').replace(/\.$/, '');
-  if (host === 'youtube.com' || host === 'youtu.be') {
-    const pathId = /^\/(?:shorts|embed|live)\/([^/]+)/.exec(url.pathname)?.[1];
-    const id = host === 'youtu.be' ? url.pathname.split('/')[1] : pathId ?? url.searchParams.get('v');
-    if (id) return `youtube.com/video/${id}`;
-  }
   if (host === 'v2ex.com' || host.endsWith('.v2ex.com') || host === 'v2ex.co' || host.endsWith('.v2ex.co')) {
     const id = /^\/t\/(\d+)/.exec(url.pathname)?.[1];
     if (id) return `v2ex.com/thread/${id}`;
-  }
-  if (host === 'reddit.com') {
-    const threadId = /\/comments\/([a-z0-9]+)/i.exec(url.pathname)?.[1];
-    if (threadId) return `reddit.com/thread/${threadId}`;
   }
   if (host === 'xiaohongshu.com') {
     const id = /^\/(?:explore|discovery\/item)\/([^/]+)/.exec(url.pathname)?.[1];
@@ -88,7 +79,7 @@ function signal(raw: unknown) {
   return {
     id: slug(e.id, 'observation.id'),
     origin: slug(e.origin, 'observation.origin'),
-    market: pick(e.market, ['zh', 'en', 'global'] as const, 'observation.market'),
+    market: pick(e.market, ['zh', 'global'] as const, 'observation.market'),
     platform: pick(e.platform, CHANNELS, 'observation.platform'),
     kind: pick(e.kind, KINDS, 'observation.kind'),
     role: pick(e.role, PURPOSES, 'observation.role'),
@@ -125,7 +116,7 @@ function independentSignals(signals: Signal[], requiredCase: string): Signal[] {
   let bestRank = -1;
   function tryGroup(index: number, selected: typeof ordered, weight: number): void {
     const rank = 200 * Number(selected.some(({ s }) => s.id === requiredCase && originalCase(s)))
-      + 50 * Number(selected.some(({ s }) => directDemand(s) && s.market === 'zh'))
+
       + 20 * selected.length + weight;
     if (rank > bestRank) { bestRank = rank; best = selected.map(({ s }) => s); }
     if (selected.length === 3) return;
@@ -143,7 +134,7 @@ function independentSignals(signals: Signal[], requiredCase: string): Signal[] {
 export function selectLifeTopics(input: unknown, asOf: string) {
   const ref = instant(asOf, 'as_of');
   const board = record(input, '选题板');
-  if (board.schema_version !== '3.0.0') fail('请用 3.0.0 重新采集需求板；需要原发生活个案、代价证据和反转选择');
+  if (board.schema_version !== '4.0.0') fail('请用 4.0.0 重新采集需求板；需要原发生活个案、代价证据和反转选择');
   if (board.fixture !== undefined && typeof board.fixture !== 'boolean') fail('fixture');
   const history = list(board.history ?? [], 0, 64, 'history').map((raw) => {
     const row = record(raw, 'history item');
@@ -216,7 +207,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       const age = ref - Date.parse(e.signal_at);
       return Date.parse(e.observed_at) <= ref && age >= 0 && age <= TTL[track] * HOUR_MS;
     });
-    const direct = independentSignals(usable.filter(directDemand), decision.case_id);
+    const direct = independentSignals(usable.filter(signal => signal.market === 'zh' && directDemand(signal)), decision.case_id);
     const caseEvidence = usable.find(s => s.id === decision.case_id && originalCase(s));
     const directPages = new Set(observations.map(x => lifeEvidenceKey(x.url)));
     const hasFactBasis = decision.fact_basis.every(x => !directPages.has(lifeEvidenceKey(x.url)));
@@ -237,8 +228,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     if (seenHistory.has(id) || seenPremises.has(premise_key)) reasons.push('已有发布记录或相同决策主题');
     if (clarity < 2 || visual < 2) reasons.push('范围不够具体或无法展示');
     if (lane !== 'life-decision' || checkTitle) reasons.push('基础排查、设备常识、通用清单和产品介绍不进入生活研究所主线');
-    if (direct.length < 2) reasons.push('缺少两条跨渠道、独立且新鲜的一方需求证据；榜单、转载、手册和搜索结果数量不计');
-    if (!direct.some(s => s.market === 'zh')) reasons.push('缺少中文受众的直接需求；海外热度不能替代抖音和小红书受众');
+    if (direct.length < 2) reasons.push('缺少两条跨渠道、独立且新鲜的中文受众需求证据；榜单、转载、手册和搜索结果数量不计');
     if (!caseEvidence || !direct.some(s => s.id === decision.case_id)) reasons.push('必须绑定有具体现实代价的一方原帖或评论，且该证据与其他直接需求独立');
     if (!hasFactBasis) reasons.push('一方经历不能同时充当机制与限制的事实依据');
     if (repeats || normalize(decision.hinge) === normalize(decision.model)) reasons.push('两种条件必须改变选择和结果，仅换措辞或罗列步骤不算信息增量');
@@ -257,6 +247,6 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     if (topics.has(key) || premises.has(row.premise_key)) { row.eligible = false; row.reasons.push('本轮相同题目已占位'); }
     else { topics.add(key); premises.add(row.premise_key); }
   }
-  return { schema_version: '3.0.0', as_of: new Date(ref).toISOString(), fixture, target_mix: SHARE,
+  return { schema_version: '4.0.0', as_of: new Date(ref).toISOString(), fixture, target_mix: SHARE,
     shortlist: rows.filter(x => x.eligible).slice(0, 3), rows };
 }

@@ -21,20 +21,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/voice/engines"))
 from _cosy_memory import memory_status  # noqa: E402 # pyright: ignore[reportMissingImports]
 
-CASES = {
-    "zh": ("请用自然、轻快的日常聊天语气，稍快的语速说话，重音清楚，避免播音腔。", [
+ZH_CASE = ("请用自然、轻快的日常聊天语气，稍快的语速说话，重音清楚，避免播音腔。", [
         "水烧开了，先别急着冲咖啡。",
         "把散落在聊天记录里的链接，整理成一份周报。",
         "你可以先用手机拍下冰箱里的食材，下班去超市的时候，就知道家里还有什么。",
         "如果你下班路过超市，可以先看看冰箱照片，再把买回来的蔬菜按这几天打算做的菜分开放。这样做饭的时候，拿出要用的那一份，就能直接洗和切。",
-    ]),
-    "en": ("Speak English naturally in a warm, lively conversational voice, at a brisk but clear pace.", [
-        "The water is boiling. Give it a moment before pouring.",
-        "Put the links from your group chat into one note before you write the weekly update.",
-        "Before you head to the store, take a photo of the food in your fridge so you can see what you already have.",
-        "If you stop by the supermarket on the way home, take a look at that photo first. When you get back, put the vegetables for each meal in their own spot, so you can grab what you need as you cook.",
-    ]),
-}
+    ])
 # graph, TensorRT, cuDNN, 非流式批量：各项均由正式适配器报告是否真正生效。
 PROFILES = {
     "baseline": (False, False, False, False),
@@ -101,7 +93,6 @@ def validate_audio(receipt: dict) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profiles", nargs="+", choices=PROFILES, default=["baseline", "accelerated"])
-    parser.add_argument("--languages", nargs="+", choices=CASES, default=["zh", "en"])
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--graph-max-tokens", type=int, default=1024)
     parser.add_argument("--output", help="项目内新目录；已有目录不覆盖")
@@ -123,84 +114,83 @@ def main() -> int:
               "sources": fingerprint(), "runs": []}
     for repeat in range(1, args.repeats + 1):
         for profile in args.profiles:
-            for language in args.languages:
-                name = f"{profile}-{language}-{repeat}"
-                work = folder / name
-                work.mkdir()
-                temp = work / "tmp"
-                temp.mkdir()
-                engine = copy.deepcopy(config["voice"]["engines"]["cosyvoice3"])
-                engine.update(name="cosyvoice3", speed=1.05)
-                graph, trt, cudnn, batch = PROFILES[profile]
-                instruction, texts = CASES[language]
-                engine["settings"].update(cuda_graph=graph, tensorrt=trt, cudnn=cudnn,
-                                          batch_synthesis=batch, cuda_graph_max_tokens=args.graph_max_tokens,
-                                          prompt_prefix="You are a helpful assistant. ", instruct=instruction + "<|endofprompt|>")
-                env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="",
-                           OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", CUDA_MODULE_LOADING="LAZY")
-                env.update(dict.fromkeys(("TMP", "TEMP", "TMPDIR"), str(temp)))
-                env.update(dict.fromkeys(("HOME", "USERPROFILE"), str(ROOT / ".cache/home")))
-                env["CUDA_CACHE_PATH"] = str(ROOT / ".cache/cuda")
-                job = work / "job.json"
-                write_json(job, {"job_version": "1.0.0", "engine": engine, "audio_trim": config["content"]["audio_trim"],
-                                 "segments": [{"id": str(i), "speech_text": text, "out_path": str(work / f"{i}.wav")}
-                                              for i, text in enumerate(texts)]})
-                command = [sys.executable, "-X", f"pycache_prefix={ROOT / '.cache/python'}", str(ROOT / engine["script"]),
-                           "--job", str(job), "--device", "cuda", "--fallback", "cuda"]
-                samples: list[int] = []
-                memory: list[dict[str, int]] = []
-                errors: list[str] = []
-                stop = threading.Event()
-                monitor = threading.Thread(target=monitor_resources, args=(stop, samples, memory, errors), daemon=True)
-                monitor.start()
-                print(f"start {name}", flush=True)
-                started = time.perf_counter()
-                entry = {"name": name, "profile": profile, "language": language, "repeat": repeat}
+            name = f"{profile}-zh-{repeat}"
+            work = folder / name
+            work.mkdir()
+            temp = work / "tmp"
+            temp.mkdir()
+            engine = copy.deepcopy(config["voice"]["engines"]["cosyvoice3"])
+            engine.update(name="cosyvoice3", speed=1.05)
+            graph, trt, cudnn, batch = PROFILES[profile]
+            instruction, texts = ZH_CASE
+            engine["settings"].update(cuda_graph=graph, tensorrt=trt, cudnn=cudnn,
+                                      batch_synthesis=batch, cuda_graph_max_tokens=args.graph_max_tokens,
+                                      prompt_prefix="You are a helpful assistant. ", instruct=instruction + "<|endofprompt|>")
+            env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="",
+                       OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", CUDA_MODULE_LOADING="LAZY")
+            env.update(dict.fromkeys(("TMP", "TEMP", "TMPDIR"), str(temp)))
+            env.update(dict.fromkeys(("HOME", "USERPROFILE"), str(ROOT / ".cache/home")))
+            env["CUDA_CACHE_PATH"] = str(ROOT / ".cache/cuda")
+            job = work / "job.json"
+            write_json(job, {"job_version": "1.0.0", "engine": engine, "audio_trim": config["content"]["audio_trim"],
+                             "segments": [{"id": str(i), "speech_text": text, "out_path": str(work / f"{i}.wav")}
+                                          for i, text in enumerate(texts)]})
+            command = [sys.executable, "-X", f"pycache_prefix={ROOT / '.cache/python'}", str(ROOT / engine["script"]),
+                       "--job", str(job), "--device", "cuda", "--fallback", "cuda"]
+            samples: list[int] = []
+            memory: list[dict[str, int]] = []
+            errors: list[str] = []
+            stop = threading.Event()
+            monitor = threading.Thread(target=monitor_resources, args=(stop, samples, memory, errors), daemon=True)
+            monitor.start()
+            print(f"start {name}", flush=True)
+            started = time.perf_counter()
+            entry = {"name": name, "profile": profile, "language": "zh", "repeat": repeat}
+            try:
+                with (work / "run.log").open("w", encoding="utf-8") as log:
+                    process = subprocess.run(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=570)
+                entry["exit_code"] = process.returncode
+            except subprocess.TimeoutExpired:
+                entry.update(exit_code=None, error="合成超过 570 秒")
+            finally:
+                entry["process_wall_s"] = round(time.perf_counter() - started, 3)
+                stop.set()
+                monitor.join(timeout=6)
+            entry.update(gpu_total_used_peak_mib=max(samples, default=None), gpu_used_start_mib=samples[0] if samples else None,
+                         gpu_probe_errors=errors)
+            if memory:
+                entry["windows_memory_mib"] = {
+                    "commit_limit": round(memory[0]["commit_limit"] / 1024**2),
+                    "commit_free_start": round(memory[0]["commit_free"] / 1024**2),
+                    "commit_free_min": round(min(s["commit_free"] for s in memory) / 1024**2),
+                    "physical_free_min": round(min(s["physical_free"] for s in memory) / 1024**2),
+                }
+            if (work / "tts_result.json").is_file():
                 try:
-                    with (work / "run.log").open("w", encoding="utf-8") as log:
-                        process = subprocess.run(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=570)
-                    entry["exit_code"] = process.returncode
-                except subprocess.TimeoutExpired:
-                    entry.update(exit_code=None, error="合成超过 570 秒")
-                finally:
-                    entry["process_wall_s"] = round(time.perf_counter() - started, 3)
-                    stop.set()
-                    monitor.join(timeout=6)
-                entry.update(gpu_total_used_peak_mib=max(samples, default=None), gpu_used_start_mib=samples[0] if samples else None,
-                             gpu_probe_errors=errors)
-                if memory:
-                    entry["windows_memory_mib"] = {
-                        "commit_limit": round(memory[0]["commit_limit"] / 1024**2),
-                        "commit_free_start": round(memory[0]["commit_free"] / 1024**2),
-                        "commit_free_min": round(min(s["commit_free"] for s in memory) / 1024**2),
-                        "physical_free_min": round(min(s["physical_free"] for s in memory) / 1024**2),
-                    }
-                if (work / "tts_result.json").is_file():
+                    receipt = json.loads((work / "tts_result.json").read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError) as exc:
+                    entry["error"] = f"无法读取合成凭证：{exc}"
+                    report["runs"].append(entry)
+                    write_json(folder / "benchmark.json", report)
+                    print(json.dumps(entry, ensure_ascii=False), flush=True)
+                    continue
+                entry.update({key: receipt[key] for key in ("load_s", "peak_vram_mib", "peak_vram_reserved_mib", "acoustic", "decoder", "synthesis", "failures")})
+                entry["synthesis_wall_s"] = round(sum(s["wall_s"] for s in receipt["segments"]), 3)
+                entry["audio_s"] = round(sum(s["audio_duration_s"] for s in receipt["segments"]), 3)
+                if entry["audio_s"]:
+                    entry["rtf"] = round(entry["synthesis_wall_s"] / entry["audio_s"], 4)
+                if entry["exit_code"] == 0:
                     try:
-                        receipt = json.loads((work / "tts_result.json").read_text(encoding="utf-8"))
-                    except (OSError, json.JSONDecodeError) as exc:
-                        entry["error"] = f"无法读取合成凭证：{exc}"
-                        report["runs"].append(entry)
-                        write_json(folder / "benchmark.json", report)
-                        print(json.dumps(entry, ensure_ascii=False), flush=True)
-                        continue
-                    entry.update({key: receipt[key] for key in ("load_s", "peak_vram_mib", "peak_vram_reserved_mib", "acoustic", "decoder", "synthesis", "failures")})
-                    entry["synthesis_wall_s"] = round(sum(s["wall_s"] for s in receipt["segments"]), 3)
-                    entry["audio_s"] = round(sum(s["audio_duration_s"] for s in receipt["segments"]), 3)
-                    if entry["audio_s"]:
-                        entry["rtf"] = round(entry["synthesis_wall_s"] / entry["audio_s"], 4)
-                    if entry["exit_code"] == 0:
-                        try:
-                            entry["audio_checks"] = validate_audio(receipt)
-                            if len(entry["audio_checks"]) != len(texts):
-                                raise ValueError("合成句子数量不足")
-                        except (OSError, ValueError, wave.Error, EOFError) as exc:
-                            entry["error"] = str(exc)
-                else:
-                    entry["error"] = entry.get("error", "缺少 tts_result.json；检查 run.log")
-                report["runs"].append(entry)
-                write_json(folder / "benchmark.json", report)
-                print(json.dumps(entry, ensure_ascii=False), flush=True)
+                        entry["audio_checks"] = validate_audio(receipt)
+                        if len(entry["audio_checks"]) != len(texts):
+                            raise ValueError("合成句子数量不足")
+                    except (OSError, ValueError, wave.Error, EOFError) as exc:
+                        entry["error"] = str(exc)
+            else:
+                entry["error"] = entry.get("error", "缺少 tts_result.json；检查 run.log")
+            report["runs"].append(entry)
+            write_json(folder / "benchmark.json", report)
+            print(json.dumps(entry, ensure_ascii=False), flush=True)
     report["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
     report["sources_after"] = fingerprint()
     write_json(folder / "benchmark.json", report)

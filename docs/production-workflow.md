@@ -61,7 +61,7 @@ README 仅按需全文翻译。默认仍读取固定提交的原文和源码来�
 
 ## 内容与技能按需加载
 
-Pi 入口位于 `.pi/skills/<name>/SKILL.md`；具体参考移到 `.pi/reference-library/`，按需读取而不作为额外入口。现行入口、来源和固定提交见 [.pi 的目录说明](../.pi/README.md) 和 `.pi/skills-lock.json`。日常三平台内容只用 `/skill:life-video-pipeline`；只有明确做工具实测才用本页的 `/skill:tool-video-pipeline`。
+Pi 入口位于 `.pi/skills/<name>/SKILL.md`；具体参考移到 `.pi/reference-library/`，按需读取而不作为额外入口。现行入口、来源和固定提交见 [.pi 的目录说明](../.pi/README.md) 和 `.pi/skills-lock.json`。日常中文双平台内容只用 `/skill:life-video-pipeline`；只有明确做工具实测才用本页的 `/skill:tool-video-pipeline`。
 
 - 选题使用 source-radar、topic-screen；真实安装使用 deployment-verifier；需要全文翻译时才使用 readme-translator。
 - 准备内容使用 tool-factcheck、topic-selector、zh-scriptwriter；口语润色选用所需的 studio-script、humanizer 或 humanizer-zh，在同一份脚本与 editorial_review 内完成，不为每个技能制造额外轮次。

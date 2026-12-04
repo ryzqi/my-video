@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet('zh-CN', 'en-US')] [string] $Language,
+    [ValidateSet('zh-CN')] [string] $Language,
     [Parameter(Mandatory = $true, Position = 1)] [string] $TextFile,
     [Parameter(Mandatory = $true, Position = 2)] [string] $Output
 )

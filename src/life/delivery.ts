@@ -4,7 +4,6 @@ import { copyFile, link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, ren
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 
 type DeliveryState = 'exported_not_published' | 'preview_not_publishable';
-type DeliveryVersion = '1.0.0' | '2.0.0' | '3.0.0' | '4.0.0';
 export type LifeDelivery = {
   id: string;
   directory: string;
@@ -12,7 +11,6 @@ export type LifeDelivery = {
   hashes: Record<string, string>;
   paths: Record<string, string>;
 };
-const shortsAsset = 'shorts-cover.jpg';
 const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT';
@@ -31,28 +29,19 @@ export function lifeDeliveryDate(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-function deliveryPaths(id: string, version: DeliveryVersion = '4.0.0'): Record<string, string> {
+function deliveryPaths(id: string): Record<string, string> {
   if (!safeId.test(id)) throw new Error('选题 ID 无效');
   const meta = `.life/${id}`;
-  const paths: Record<string, string> = {
+  const project = `${id}/${id}-zh`;
+  return {
     'editorial.json': `${meta}/editorial.json`,
     'selection.json': `${meta}/selection.json`,
     [`${id}/maitian-handoff.json`]: `${meta}/maitian-handoff.json`,
+    [`${project}/publish.json`]: `${meta}/zh-publish.json`,
+    [`${project}/成片.mp4`]: `${id}-中文.mp4`,
+    [`${project}/字幕.srt`]: `${meta}/zh-subtitles.srt`,
+    [`${project}/发布素材.md`]: `${id}-中文-发布素材.md`,
   };
-  for (const [locale, language] of [['zh', '中文'], ['en', '英文']] as const) {
-    const source = `${id}/${id}-${locale}`;
-    paths[`${source}/publish.json`] = `${meta}/${locale}-publish.json`;
-    paths[`${source}/成片.mp4`] = `${id}-${language}.mp4`;
-    paths[`${source}/字幕.srt`] = version === '4.0.0' ? `${meta}/${locale}-subtitles.srt` : `${id}-${language}.srt`;
-    paths[`${source}/发布素材.md`] = `${id}-${language}-发布素材.md`;
-  }
-  if (version !== '4.0.0') {
-    paths[`${id}/${id}-zh/封面/cover-4x3.png`] = `${id}-抖音封面.png`;
-    paths[`${id}/${id}-zh/封面/cover-3x4.png`] = `${id}-小红书封面.png`;
-    paths[`${id}/${id}-en/封面/cover-16x9.jpg`] = `${id}-YouTube封面.jpg`;
-    if (version === '3.0.0') paths[shortsAsset] = `${id}-YouTube-Shorts竖封面.jpg`;
-  }
-  return paths;
 }
 
 async function directory(path: string): Promise<void> {
@@ -76,7 +65,7 @@ export async function lifeInventory(dir: string, sub = ''): Promise<Record<strin
   return hashes;
 }
 
-/** Locate by topic ID across dates; legacy directories remain readable, never overwritten. */
+/** Locate by topic ID across dates; legacy directories are detected solely to prevent overwrites. */
 export async function locateLifeDelivery(output: string, id: string): Promise<{ directory: string; date?: string } | undefined> {
   deliveryPaths(id);
   const found: { directory: string; date?: string }[] = [];
@@ -105,35 +94,25 @@ export async function verifyLifeDelivery(output: string, id: string, state: Deli
   const located = await locateLifeDelivery(output, id);
   if (!located) throw new Error('未找到选题交付：' + id);
   const { directory: dir, date } = located;
-  const meta = date ? join(dir, '.life', id) : dir;
+  if (!date) throw new Error('历史交付不由现行流程重新核验或转换，原文件保持不变');
+  const meta = join(dir, '.life', id);
   const receiptPath = join(meta, 'receipt.json');
   const expectedMeta = relative(await realpath(output), await realpath(meta));
   if (expectedMeta !== relative(output, meta) || isAbsolute(expectedMeta) || expectedMeta.split(sep).includes('..') ||
       !(await lstat(receiptPath)).isFile()) throw new Error('交付路径或凭证无效');
   const receipt = object(JSON.parse(await readFile(receiptPath, 'utf8')));
   const hashes = object(receipt.hashes);
-  const version = receipt.schema_version;
-  if (version !== '1.0.0' && version !== '2.0.0' && version !== '3.0.0' && version !== '4.0.0') {
-    throw new Error('交付凭证版本无效');
+  if (receipt.schema_version !== '5.0.0') throw new Error('历史交付不由现行流程重新核验或转换，原文件保持不变');
+  const paths = deliveryPaths(id);
+  if (receipt.id !== id || receipt.state !== state || receipt.project !== `${id}/${id}-zh` ||
+      receipt.date !== date || Object.keys(hashes).length !== Object.keys(paths).length) throw new Error('交付凭证与选题或文件清单不一致');
+  const recorded = object(receipt.paths);
+  if (Object.keys(recorded).length !== Object.keys(paths).length || Object.entries(paths).some(([key, value]) => recorded[key] !== value)) {
+    throw new Error('交付路径映射无效');
   }
-  if (date ? version === '1.0.0' : version !== '1.0.0') throw new Error('交付凭证版本与目录不一致');
-  const paths = date ? deliveryPaths(id, version)
-    : Object.fromEntries(Object.keys(deliveryPaths(id, '1.0.0')).map(path => [path, path]));
-  if (receipt.id !== id || receipt.state !== state || receipt.zh !== `${id}/${id}-zh` || receipt.en !== `${id}/${id}-en` ||
-      (date && receipt.date !== date) ||
-      Object.keys(hashes).length !== Object.keys(paths).length) throw new Error('交付凭证与选题或文件清单不一致');
-  if (date) {
-    const recorded = object(receipt.paths);
-    if (Object.keys(recorded).length !== Object.keys(paths).length || Object.entries(paths).some(([key, value]) => recorded[key] !== value)) {
-      throw new Error('交付路径映射无效');
-    }
-    const metaFiles = await lifeInventory(meta);
-    const expected = Object.values(paths).filter(path => path.startsWith(`.life/${id}/`)).map(path => path.slice(`.life/${id}/`.length));
-    if (Object.keys(metaFiles).length !== expected.length || expected.some(path => !metaFiles[path])) throw new Error('交付元数据缺文件或混入额外文件');
-  } else {
-    const files = await lifeInventory(dir);
-    if (Object.keys(files).length !== Object.keys(paths).length) throw new Error('交付缺文件或混入额外文件');
-  }
+  const metaFiles = await lifeInventory(meta);
+  const expected = Object.values(paths).filter(path => path.startsWith(`.life/${id}/`)).map(path => path.slice(`.life/${id}/`.length));
+  if (Object.keys(metaFiles).length !== expected.length || expected.some(path => !metaFiles[path])) throw new Error('交付元数据缺文件或混入额外文件');
   const verified: Record<string, string> = {};
   for (const [source, target] of Object.entries(paths)) {
     const file = join(dir, target);
@@ -147,15 +126,13 @@ export async function verifyLifeDelivery(output: string, id: string, state: Deli
 /** Flatten a validated native assembly. Metadata is committed last; failed copies roll back only new files. */
 export async function exportLifeDelivery(input: {
   assembled: string; outputDir: string; id: string; date: string; state: DeliveryState;
-  /** Legacy full export only: false = v2, true = v3. Omit for the current videos-and-copy delivery. */
-  verticalCover?: boolean;
 }): Promise<string> {
-  const version: DeliveryVersion = input.verticalCover === undefined ? '4.0.0' : input.verticalCover ? '3.0.0' : '2.0.0';
-  const paths = deliveryPaths(input.id, version);
+  const paths = deliveryPaths(input.id);
   if (!datePattern.test(input.date) || new Date(`${input.date}T12:00:00Z`).toISOString().slice(0, 10) !== input.date) throw new Error('交付日期无效');
+  if (await locateLifeDelivery(input.outputDir, input.id)) throw new Error('成片已存在，不覆盖');
   const hashes = await lifeInventory(input.assembled);
   if (Object.keys(hashes).length !== Object.keys(paths).length || Object.keys(paths).some(path => !hashes[path])) {
-    throw new Error('交付需要双语视频、发布素材及完整元数据；内部字幕须保留，旧版还需对应封面');
+    throw new Error('交付需要中文视频、发布素材、内部字幕及完整元数据');
   }
   await directory(input.outputDir);
   const dest = join(input.outputDir, input.date);
@@ -175,8 +152,8 @@ export async function exportLifeDelivery(input: {
       if (!internal) created.push(to);
     }
     await writeFile(join(staged, 'receipt.json'), JSON.stringify({
-      schema_version: version, id: input.id, state: input.state, date: input.date,
-      zh: `${input.id}/${input.id}-zh`, en: `${input.id}/${input.id}-en`, paths, hashes,
+      schema_version: '5.0.0', id: input.id, state: input.state, date: input.date,
+      project: `${input.id}/${input.id}-zh`, paths, hashes,
     }, null, 2) + '\n', { flag: 'wx' });
     await rename(staged, meta);
     return dest;
@@ -189,7 +166,6 @@ export async function exportLifeDelivery(input: {
 /** Rebuild the unchanged native publisher layout only for an explicit handoff. */
 export async function materializeLifeDelivery(delivery: LifeDelivery, target: string): Promise<void> {
   for (const [source, path] of Object.entries(delivery.paths)) {
-    if (source === shortsAsset) continue; // Operator asset, not part of the pinned Maitian schema.
     const file = join(delivery.directory, path);
     if (await hash(file) !== delivery.hashes[source]) throw new Error('交付内容已变化：' + path);
     const dest = join(target, source);

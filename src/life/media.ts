@@ -6,7 +6,7 @@ import { projectRoot } from '../lib/fsx.ts';
 import { bridgeEase, bridgeHero, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, prepareCoverArt, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
 export type { LifeVisual } from './motion.ts';
 
-export type LifeLanguage = 'zh-CN' | 'en-US';
+export type LifeLanguage = 'zh-CN';
 export interface LifeMediaScene { narration: string; headline: string; detail?: string; visual?: LifeVisual }
 export interface LifeMediaInput {
   language: LifeLanguage;
@@ -80,10 +80,10 @@ async function projectOutput(outputDir: string): Promise<string> {
   return previous;
 }
 
-// Estimate width using full-width equivalents, so the same cards work for both locales.
+// Estimate width using full-width equivalents, so the mixed Chinese text and product names fit the same cards.
 const units = (s: string): number => Array.from(s).reduce((sum, char) => sum + (/^[\u0000-\u007f]$/u.test(char) ? 0.62 : 1), 0);
-function wrap(text: string, width: number, lang: LifeLanguage): string[] {
-  const parts = lang === 'zh-CN' ? (text.match(/[A-Za-z0-9][A-Za-z0-9.+/%_-]*|./gu) ?? []) : text.split(' ');
+function wrap(text: string, width: number): string[] {
+  const parts = text.match(/[A-Za-z0-9][A-Za-z0-9.+/%_-]*|./gu) ?? [];
   const result: string[] = [];
   let line = '';
   for (const part of parts) {
@@ -93,9 +93,8 @@ function wrap(text: string, width: number, lang: LifeLanguage): string[] {
       return out;
     }, []);
     for (const chunk of chunks) {
-      const joiner = lang === 'en-US' && line ? ' ' : '';
-      if (line && units(line + joiner + chunk) > width) { result.push(line.trim()); line = ''; }
-      line = line ? line + joiner + chunk : chunk.trimStart();
+      if (line && units(line + chunk) > width) { result.push(line.trim()); line = ''; }
+      line = line ? line + chunk : chunk.trimStart();
     }
   }
   if (line.trim()) result.push(line.trim());
@@ -120,11 +119,9 @@ function srtTime(ms: number): string {
 }
 
 async function chooseFont(language: LifeLanguage, override?: string): Promise<string> {
-  const linux = language === 'zh-CN'
-    ? ['/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf']
-    : ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf'];
-  const windows = join(process.env.WINDIR ?? 'C:\\Windows', 'Fonts', language === 'zh-CN' ? 'msyh.ttc' : 'arial.ttf');
-  const mac = language === 'zh-CN' ? '/System/Library/Fonts/PingFang.ttc' : '/System/Library/Fonts/Supplemental/Arial.ttf';
+  const linux = ['/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf'];
+  const windows = join(process.env.WINDIR ?? 'C:\\Windows', 'Fonts', 'msyh.ttc');
+  const mac = '/System/Library/Fonts/PingFang.ttc';
   for (const path of override ? [resolve(override)] : process.platform === 'win32' ? [windows] : process.platform === 'darwin' ? [mac] : linux) {
     if ((await stat(path).catch(() => undefined))?.isFile()) return path;
   }
@@ -173,15 +170,15 @@ function parseVisual(raw: LifeVisual | undefined, index: number, total: number):
 }
 
 export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLanguage) {
-  if (language !== 'zh-CN' && language !== 'en-US') throw new Error('未知的媒体语言');
+  if (language !== 'zh-CN') throw new Error('未知的媒体语言');
   if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 16) throw new Error('媒体要求 1–16 个分镜');
   const parsed = scenes.map((scene, index) => {
     if (typeof scene?.narration !== 'string' || typeof scene.headline !== 'string' || (scene.detail !== undefined && typeof scene.detail !== 'string')) throw new Error(`分镜 ${index + 1} 文案缺失或格式错误`);
-    const headline = wrap(clean(scene.headline), 11.5, language);
-    const detail = wrap(clean(scene.detail ?? ''), 24, language);
+    const headline = wrap(clean(scene.headline), 11.5);
+    const detail = wrap(clean(scene.detail ?? ''), 24);
     try {
       const cues = cueStrings(clean(scene.narration), language);
-      const captionLines = cues.map(cue => wrap(captionText(cue), 18.0, language));
+      const captionLines = cues.map(cue => wrap(captionText(cue), 18.0));
       if (headline.length < 1 || headline.length > 3 || detail.length > 4 || cues.length < 1 || cues.length > 8) throw new Error('分镜文字为空或过长，请缩短画面文案和旁白');
       if (captionLines.some(lines => lines.length > 3)) throw new Error('字幕超过三行；请拆短旁白');
       return { headline, detail, cues, captionLines, visual: parseVisual(scene.visual, index, scenes.length) };
@@ -210,7 +207,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
   let committedVideo = false;
   try {
     await copyFile(font, join(work, 'font.bin'));
-    await writeFile(join(work, 'brand.txt'), language === 'zh-CN' ? '普通人生活研究所' : 'Everyday Life Lab');
+    await writeFile(join(work, 'brand.txt'), '普通人生活研究所');
     if (ttsMode === 'batch') {
       const jobFile = join(work, 'speech-job.json');
       const segments = parsed.flatMap((scene, index) => scene.cues.map((text, cueIndex) => ({
@@ -327,7 +324,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     const duration = frames / FPS;
     await command(ffmpeg, ['-v', 'error', '-y', '-f', 'concat', '-safe', '1', '-i', 'video.concat', '-f', 'concat', '-safe', '1', '-i', 'audio.concat',
       '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', String(HZ),
-      '-c:a', 'aac', '-b:a', '128k', '-metadata:s:a:0', `language=${language === 'en-US' ? 'eng' : 'zho'}`, '-movflags', '+faststart',
+      '-c:a', 'aac', '-b:a', '128k', '-metadata:s:a:0', 'language=zho', '-movflags', '+faststart',
       'video.mp4'], work);
     const rendered = await probe(ffprobe, 'video.mp4', work);
     const video = rendered.streams.find(stream => stream.codec_type === 'video');
@@ -348,7 +345,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
   }
 }
 
-export type LifeCoverPlatform = 'douyin' | 'xiaohongshu' | 'youtube' | 'youtubeShorts';
+export type LifeCoverPlatform = 'douyin' | 'xiaohongshu';
 export interface LifeCoverInput {
   language: LifeLanguage;
   headline: string;
@@ -362,16 +359,14 @@ export interface LifeCoverInput {
 const COVER_SPECS = {
   douyin: { width: 1440, height: 1080, extension: 'png', palette: LIFE_PALETTES[1]! },
   xiaohongshu: { width: 1080, height: 1440, extension: 'png', palette: LIFE_PALETTES[2]! },
-  youtube: { width: 1920, height: 1080, extension: 'jpg', palette: LIFE_PALETTES[0]! },
-  youtubeShorts: { width: 1080, height: 1920, extension: 'jpg', palette: LIFE_PALETTES[0]! },
 } as const;
 
 export async function renderLifeCovers(input: LifeCoverInput): Promise<Partial<Record<LifeCoverPlatform, string>>> {
   const { language } = input;
-  if (language !== 'zh-CN' && language !== 'en-US') throw new Error('未知的封面语言');
-  const platforms = input.platforms ?? (language === 'en-US' ? ['youtube', 'youtubeShorts'] : ['douyin', 'xiaohongshu']);
+  if (language !== 'zh-CN') throw new Error('未知的封面语言');
+  const platforms = input.platforms ?? ['douyin', 'xiaohongshu'];
   if (!platforms.length || new Set(platforms).size !== platforms.length || platforms.some(platform =>
-    !Object.hasOwn(COVER_SPECS, platform) || ((platform === 'youtube' || platform === 'youtubeShorts') !== (language === 'en-US')))) {
+    !Object.hasOwn(COVER_SPECS, platform))) {
     throw new Error('封面平台与语言不匹配，或有重复平台');
   }
   const prop = input.prop ?? 'book';
@@ -385,13 +380,13 @@ export async function renderLifeCovers(input: LifeCoverInput): Promise<Partial<R
   const paths: Partial<Record<LifeCoverPlatform, string>> = {};
   try {
     await copyFile(font, join(work, 'font.bin'));
-    await writeFile(join(work, 'brand.txt'), language === 'zh-CN' ? '普通人生活研究所' : 'Everyday Life Lab');
+    await writeFile(join(work, 'brand.txt'), '普通人生活研究所');
     for (const platform of platforms) {
       const { width, height, extension, palette } = COVER_SPECS[platform];
       const portrait = height > width;
       const inset = Math.round(width * (portrait ? 0.09 : 0.11));
       const titleWidth = portrait ? 10 : platform === 'douyin' ? 13 : 17;
-      const lines = wrap(headline, titleWidth, language);
+      const lines = wrap(headline, titleWidth);
       if (lines.length > 5) throw new Error('封面标题超过五行');
       const titleSpace = portrait || lines.length > 3 ? width - inset * 2 : width - inset * 2 - Math.round(height * .40) - 42;
       const titleY = Math.round(height * (portrait ? 0.28 : 0.34));
@@ -421,7 +416,7 @@ export async function renderLifeCovers(input: LifeCoverInput): Promise<Partial<R
       const graph = `[1:v]scale=${artSize}:${artSize}[art];[0:v][art]overlay=${artX}:${artY},${filter}[cover]`;
       await command(ffmpeg, ['-v', 'error', '-y', '-filter_complex_threads', '2', '-f', 'lavfi', '-i', `color=c=0x${palette.paper}:s=${width}x${height}`,
         '-i', art, '-frames:v', '1', '-filter_complex', graph, '-map', '[cover]', '-threads', '1',
-        ...(extension === 'jpg' ? ['-q:v', '3'] : []), '-update', '1', file], work);
+        '-update', '1', file], work);
       if ((await stat(join(work, file))).size < 1024) throw new Error(`封面未生成：${platform}`);
       const target = join(output, file);
       await copyFile(join(work, file), target, constants.COPYFILE_EXCL);

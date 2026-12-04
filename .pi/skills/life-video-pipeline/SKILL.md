@@ -1,6 +1,6 @@
 ---
 name: life-video-pipeline
-description: 为普通人生活研究所自动选题、查证、写稿、制作并核验抖音、小红书及英语 YouTube Shorts 成片和文案。用于制作一期或续跑，不自动发布。
+description: 为普通人生活研究所自动选题、查证、写稿、制作并核验中文成片与抖音、小红书两套文案。用于制作一期或续跑，不自动发布。
 ---
 
 # 生活研究所 · 一次调用做完一期
@@ -9,8 +9,8 @@ description: 为普通人生活研究所自动选题、查证、写稿、制作�
 
 1. **准备。** 确认项目与可信工具。正式配音只用仓库 [已确认的 CosyVoice3 基线](../../../docs/life-workflow.md#已确认的配音基线) `config/life.cosyvoice.example.json`。不自动换引擎、语速、参考音或模型。环境不足，先完成可核验的研究与稿件，说明实际阻塞。
 2. **找真问题。** 读[需求研究](references/topic-research.md)和[板形状](../../../tests/life/board.example.json)。先执行 `npm run life -- sources`，从原发经历和真实长尾找 a) 有代价的生活决策、b) 条件变化时会选不同方案的题。不从榜单词或厂商排错文档直接写稿。本轮自行写入 `input/life/<轮次>/topics.json`；运行 `npm run life -- select --board <topics.json>`。默认选当前最优且能核验、能原创演示的低风险选题。未入围先补证据或换低风险候选；没有可验证需求就如实停止，不把夹具、旧数据或转载当新证据。
-3. **把一个冲突讲完整。** 按[编辑规范](references/editorial.md)和[镜头设计](references/motion-design.md)制作 `episode.json`；参考[双语示例](../../../tests/life-editorial/unit-price.json)的字段，不复用它的主题、台词或证据。把入围主题的 `decision` 明确写进故事与对照。在两种语言的 mechanism 分镜引用需求板 `decision.fact_basis` 中至少一个实际用到的一手来源，写清什么条件会改变选择，再写中英各自自然的分镜、配音与三平台文案。按[参考路由](references/skill-routing.md)只读适用工艺。运行 `npm run life -- check --episode <episode.json>`；有普通错误自己修正。健康、财务、儿童等审核要求仍生效，需人工复核时不能自己解除。
-4. **做成片，而不是卡片轮播。** 运行 `npm run life -- run --board <topics.json> --episode <episode.json> --config config/life.cosyvoice.example.json`，再运行 `npm run life -- verify --id <ID>`。检查 `run` 的双语 `motion.renderer=continuous-hero-v1` 与承接计数，再确认 `verified_export_not_published` 才汇报正式交付；明确预览用 `preview → verify-preview`。公开交付仅中文 MP4、独立英文 MP4 和中英文两份发布素材（含三平台独立文案），共四个文件。不默认生成封面；字幕仍嵌入视频，独立 SRT 只留内部凭证供核验和按需交接。不用竞品图、全屏字幕板、生成素材作事实证据。可看成片时核对首帧、转折帧与结尾在手机尺寸上的阅读、布局和动作；预览仅在需要排错或明确要求时使用，不默认先完整制作预览再重做正式版。可见标题或标签改动后重新检查对应排版，不能沿用旧画面的检查结论，也不能用字节校验替代审美检查。
-5. **交付及续跑。** 最终只列中英视频和发布素材的四条链接，必要时附一句状态；ID 和日期可并入说明，不再列封面、字幕或内部记录。已有正式交付则先 verify，不覆盖；未交付从对应 `input/life/*/episode.json` 的稿件 ID 和需求板续跑，核对信号时效。旧版选题板若缺真实证据、镜头或内容对照，补做研究并改为新版，不重置旧信号日期。麦田和复盘按[分发手册](references/distribution.md)按需走。默认只交本地文件，不登录、上传、排期、发帖；不得自动执行 `hub run`。
+3. **把一个冲突讲完整。** 按[编辑规范](references/editorial.md)和[镜头设计](references/motion-design.md)制作 `episode.json`；参考[中文示例](../../../tests/life-editorial/unit-price.json)的字段，不复用它的主题、台词或证据。把入围主题的 `decision` 明确写进故事与对照。在 mechanism 分镜引用需求板 `decision.fact_basis` 中至少一个实际用到的一手来源，写清什么条件会改变选择，再写自然的中文分镜、旁白与双平台文案。按[参考路由](references/skill-routing.md)只读适用工艺。运行 `npm run life -- check --episode <episode.json>`；有普通错误自己修正。健康、财务、儿童等审核要求仍生效，需人工复核时不能自己解除。
+4. **做成片，而不是卡片轮播。** 运行 `npm run life -- run --board <topics.json> --episode <episode.json> --config config/life.cosyvoice.example.json`，再运行 `npm run life -- verify --id <ID>`。检查 `run` 的`motion.renderer=continuous-hero-v1` 与承接计数，再确认 `verified_export_not_published` 才汇报正式交付；明确预览用 `preview → verify-preview`。公开交付仅一支中文 MP4 和一份含抖音、小红书各自文案的 Markdown。不默认生成封面；字幕仍嵌入视频，独立 SRT 只留内部凭证供核验和按需交接。不用竞品图、全屏字幕板、生成素材作事实证据。可看成片时核对首帧、转折帧与结尾在手机尺寸上的阅读、布局和动作；预览仅在需要排错或明确要求时使用，不默认先完整制作预览再重做正式版。可见标题或标签改动后重新检查对应排版，不能沿用旧画面的检查结论，也不能用字节校验替代审美检查。
+5. **交付及续跑。** 最终只列中文视频和双平台发布素材两条链接，必要时附一句状态；ID 和日期可并入说明，不再列封面、字幕或内部记录。已有正式交付则先 verify，不覆盖；历史交付保留原状，不用新版回执强行转换；未交付从对应 `input/life/*/episode.json` 的稿件 ID 和需求板续跑，核对信号时效。旧版选题板若缺真实证据、镜头或内容对照，补做研究并改为新版，不重置旧信号日期。麦田和复盘按[分发手册](references/distribution.md)按需走。默认只交本地文件，不登录、上传、排期、发帖；不得自动执行 `hub run`。
 
 缺数据或工具时，准确说停在哪一步、已有文件和恢复方法，不声称跑完或虚报质量。

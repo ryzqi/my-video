@@ -3,8 +3,8 @@
 先运行 `npm run life -- sources`，按角色找证据。默认渠道分工和公开案例见 [选题深度与渠道](../../../../docs/life-topic-depth.md)。
 
 1. **先看带代价的原发经历。** 从小红书/抖音原话、公开论坛原发帖或自己已获授权的真实评论找“试过什么、付了什么、为什么后悔”。如评论打不开，换一个开放原帖，不能拿转载、摘要或假装长期实测补数。“很多人看”不等于“这个决定对他们重要”。
-2. **再找独立证据。** 每题至少一条含具体代价的 `audience_case`，另有一条不同平台、原发主体和页面的 `audience_case` 或 `audience_intent`。至少一条直接证据为 `market: zh`；有可靠英语对应需求才可称英文市场也有独立佐证。Google Trends、各平台榜单、AI 灵感、转载只能标 `discovery`，不计入。搜索项必须给可复现的受众意图，自己输入的搜索词和结果条数不算。
+2. **再找独立证据。** 每题至少一条含具体代价的 `audience_case`，另有一条不同平台、原发主体和页面的 `audience_case` 或 `audience_intent`。两条直接证据都必须是 `market: zh`；全球热点可提供方向，不算双平台受众需求。Google Trends、各平台榜单、AI 灵感、转载只能标 `discovery`，不计入。搜索项必须给可复现的受众意图，自己输入的搜索词和结果条数不算。
 3. **能不能改变决定？** 对比两条已经打开的类似内容。若官方帮助中心或主流视频已把步骤说完，本期只是换个表达，淘汰。纯故障排查、产品介绍和通用清单不是生活主线；不靠删掉“先查三处”几个字混过。可留下具有真实成本、不同条件会选不同方案的人群决策，但是重新调研，不拿原排错热度充数。
-4. **填 V3 板。** 写 `lane`、`premise_key`、`angle` 和 `gap`；用 `decision` 写 `cost_axis`（money/time/effort/relationship/control）、`case_id`、`hidden_cost`、`hinge`（改动哪个条件会翻转结论）、`model`（能拍出的对照/推导）、两个 `options`（各有 `when/action/outcome`），及 `fact_basis`（一手 `url/finding`）。`audience_case` 记录 `consequence`，并保留 `signal_at`、`observed_at`、市场、原发 ID、证据口径和匿名摘录。有效信号时间按实际发帖或数据时段，重开网页不刷新。
-5. **取证再写。** 另开一手机制来源，不把经验当一般结论。两语种稿件机制场都挂板上的一手出处和 claim；保留原口径及适用条件，把假设的价格/时间/对话标明为示例。遇到医疗、个性化财务或法律等照旧走人工审查。
+4. **填 V4 板。** 写 `lane`、`premise_key`、`angle` 和 `gap`；用 `decision` 写 `cost_axis`（money/time/effort/relationship/control）、`case_id`、`hidden_cost`、`hinge`（改动哪个条件会翻转结论）、`model`（能拍出的对照/推导）、两个 `options`（各有 `when/action/outcome`），及 `fact_basis`（一手 `url/finding`）。`audience_case` 记录 `consequence`，并保留 `signal_at`、`observed_at`、市场、原发 ID、证据口径和匿名摘录。有效信号时间按实际发帖或数据时段，重开网页不刷新。
+5. **取证再写。** 另开一手机制来源，不把经验当一般结论。稿件机制场须挂板上的一手出处和 claim；保留原口径及适用条件，把假设的价格/时间/对话标明为示例。遇到医疗、个性化财务或法律等照旧走人工审查。
 6. **没有合格题就停。** 可从多个栏目补查一轮，但不降低门槛、不用旧热榜凑数。栏目权重只在同等证据时辅助排序，夹具只准预览。

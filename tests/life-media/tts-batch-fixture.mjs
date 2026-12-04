@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const [jobFile] = process.argv.slice(2);
 const job = JSON.parse(readFileSync(jobFile, 'utf8'));
 assert.equal(job.schema_version, '1.0.0');
-assert.equal(job.language, 'en-US');
+assert.equal(job.language, 'zh-CN');
 assert.equal(job.segments.length, 3);
 assert.deepEqual(job.segments.map(s => s.id), ['s0-c0', 's0-c1', 's1-c0']);
 // Exclusive marker catches accidentally invoking the batch model once per cue.
