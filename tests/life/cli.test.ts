@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { locateLifeDelivery, verifyLifeDelivery } from '../../src/life/delivery.ts';
 
 const cwd = fileURLToPath(new URL('../../', import.meta.url));
 const cli = (...args: string[]) => spawnSync(process.execPath, ['src/life/cli.ts', ...args], { cwd, encoding: 'utf8' });
@@ -16,4 +20,49 @@ test('provides no direct live publication command', () => {
   const r = cli('publish');
   assert.equal(r.status, 1);
   assert.match(r.stderr, /未知 life 命令/);
+});
+
+test('preview CLI exports four public files without covers and verifies internal subtitles', { timeout: 120_000 }, async () => {
+  const area = join(cwd, '.scratch');
+  await mkdir(area, { recursive: true });
+  const temp = await mkdtemp(join(area, 'life-cli-test-'));
+  const id = `fixture-delivery-${randomUUID().slice(0, 8)}`;
+  const output = join(area, 'life-preview');
+  try {
+    const board = JSON.parse(await readFile(join(cwd, 'tests/life/board.example.json'), 'utf8'));
+    const episode = JSON.parse(await readFile(join(cwd, 'tests/life-editorial/unit-price.json'), 'utf8'));
+    const now = new Date().toISOString();
+    board.topics[0].id = id;
+    // These are explicitly synthetic fixture observations, never production demand evidence.
+    for (const observation of board.topics[0].observations) observation.observed_at = observation.signal_at = now;
+    episode.id = id;
+    const voice = { ttsExecutable: process.execPath, ttsArgs: [join(cwd, 'tests/life/tts-fixture.mjs'), '{jobFile}'] };
+    const config = { schema_version: '1.0.0', zh: voice, en: voice,
+      ...(process.env.FFMPEG ? { ffmpeg: process.env.FFMPEG } : {}),
+      ...(process.env.FFPROBE ? { ffprobe: process.env.FFPROBE } : {}) };
+    for (const [name, data] of [['board', board], ['episode', episode], ['config', config]] as const) {
+      await writeFile(join(temp, `${name}.json`), JSON.stringify(data));
+    }
+    const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
+    assert.equal(rendered.status, 0, rendered.stderr);
+    const verified = cli('verify-preview', '--id', id);
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.deepEqual(JSON.parse(verified.stdout), { id, status: 'verified_preview_not_publishable', files: 11 });
+    const delivery = await verifyLifeDelivery(output, id, 'preview_not_publishable');
+    assert.deepEqual((await readdir(delivery.directory)).filter(name => name.startsWith(id)).sort(), [
+      `${id}-中文.mp4`, `${id}-英文.mp4`, `${id}-中文-发布素材.md`, `${id}-英文-发布素材.md`,
+    ].sort());
+    assert.ok((await readFile(join(delivery.directory, '.life', id, 'zh-subtitles.srt'), 'utf8')).includes(' --> '));
+    assert.ok((await readFile(join(delivery.directory, '.life', id, 'en-subtitles.srt'), 'utf8')).includes(' --> '));
+  } finally {
+    const delivery = await locateLifeDelivery(output, id);
+    if (delivery) {
+      for (const language of ['中文', '英文']) {
+        await rm(join(delivery.directory, `${id}-${language}.mp4`), { force: true });
+        await rm(join(delivery.directory, `${id}-${language}-发布素材.md`), { force: true });
+      }
+      await rm(join(delivery.directory, '.life', id), { recursive: true, force: true });
+    }
+    await rm(temp, { recursive: true, force: true });
+  }
 });

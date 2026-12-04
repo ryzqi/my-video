@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { cp, copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectLifeTopics } from './selection.ts';
@@ -22,7 +22,7 @@ const usage = `普通人生活研究所
   npm run life -- maitian-plan --id <选题 ID> --maitian-root <已安装麦田目录> --inbox <麦田发布根或其子目录>
   npm run life -- feedback --id <选题 ID> --db <麦田数据库>
 
-run 只制作并导出到 output/本机日期/，不访问创作者后台或点击发布。
+run 只制作并导出中英文视频和发布素材到 output/本机日期/，不访问创作者后台或点击发布。
 `;
 
 function flags(args: string[], required: string[]) {
@@ -128,7 +128,7 @@ export async function lifeMain(args: string[]): Promise<number> {
     prepareLifeScenes(draft.versions.zh.scenes, 'zh-CN');
     prepareLifeScenes(draft.versions.en.scenes, 'en-US');
     const c = config(await input(opt('--config')));
-    const { renderLifeVideo, renderLifeCovers } = await import('./media.ts');
+    const { renderLifeVideo } = await import('./media.ts');
     const { exportMaitianEpisode } = await import('./maitian.ts');
     const output = await localDirectory(preview ? '.scratch/life-preview' : 'output');
     const work = await localDirectory('.scratch/life');
@@ -143,21 +143,17 @@ export async function lifeMain(args: string[]): Promise<number> {
       const zh = await renderLifeVideo({ ...common, ...c.zh, language: 'zh-CN', scenes: draft.versions.zh.scenes, outputDir: join(lock, 'zh') });
       const en = await renderLifeVideo({ ...common, ...c.en, language: 'en-US', scenes: draft.versions.en.scenes, outputDir: join(lock, 'en') });
       if (await hash(zh.videoPath) === await hash(en.videoPath)) throw new Error('中英文成片相同，拒绝交付');
-      const zhCovers = await renderLifeCovers({ ...common, ...c.zh, language: 'zh-CN', headline: draft.versions.zh.scenes[0]!.headline, prop: draft.versions.zh.scenes[0]!.visual?.prop, outputDir: join(lock, 'cover-zh') });
-      const enCovers = await renderLifeCovers({ ...common, ...c.en, language: 'en-US', headline: draft.versions.en.scenes[0]!.headline, prop: draft.versions.en.scenes[0]!.visual?.prop, outputDir: join(lock, 'cover-en') });
-      if (!zhCovers.douyin || !zhCovers.xiaohongshu || !enCovers.youtube || !enCovers.youtubeShorts) throw new Error('缺少平台封面');
       const assembled = join(lock, 'assembled');
       await mkdir(assembled);
       await exportMaitianEpisode({
         contentId: draft.id, name: draft.topic, outputDir: assembled,
-        zh: { video: zh.videoPath, subtitle: zh.subtitlePath, durationSec: zh.durationSeconds, covers: { '4x3': zhCovers.douyin, '3x4': zhCovers.xiaohongshu } },
-        en: { video: en.videoPath, subtitle: en.subtitlePath, durationSec: en.durationSeconds, covers: { '16x9': enCovers.youtube } },
+        zh: { video: zh.videoPath, subtitle: zh.subtitlePath, durationSec: zh.durationSeconds },
+        en: { video: en.videoPath, subtitle: en.subtitlePath, durationSec: en.durationSeconds },
         copy: draft.copy
       });
-      await copyFile(enCovers.youtubeShorts, join(assembled, 'shorts-cover.jpg'));
       await write(join(assembled, 'editorial.json'), draft);
       await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of, target_mix: selected.target_mix });
-      const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status, verticalCover: true });
+      const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status });
       json({ id: draft.id, status, path: relative(root, dest) });
       return 0;
     } finally { await rm(lock, { recursive: true, force: true }); }

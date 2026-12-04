@@ -4,6 +4,7 @@ import { copyFile, link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, ren
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 
 type DeliveryState = 'exported_not_published' | 'preview_not_publishable';
+type DeliveryVersion = '1.0.0' | '2.0.0' | '3.0.0' | '4.0.0';
 export type LifeDelivery = {
   id: string;
   directory: string;
@@ -30,7 +31,7 @@ export function lifeDeliveryDate(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-function deliveryPaths(id: string, verticalCover = false): Record<string, string> {
+function deliveryPaths(id: string, version: DeliveryVersion = '4.0.0'): Record<string, string> {
   if (!safeId.test(id)) throw new Error('选题 ID 无效');
   const meta = `.life/${id}`;
   const paths: Record<string, string> = {
@@ -42,13 +43,15 @@ function deliveryPaths(id: string, verticalCover = false): Record<string, string
     const source = `${id}/${id}-${locale}`;
     paths[`${source}/publish.json`] = `${meta}/${locale}-publish.json`;
     paths[`${source}/成片.mp4`] = `${id}-${language}.mp4`;
-    paths[`${source}/字幕.srt`] = `${id}-${language}.srt`;
+    paths[`${source}/字幕.srt`] = version === '4.0.0' ? `${meta}/${locale}-subtitles.srt` : `${id}-${language}.srt`;
     paths[`${source}/发布素材.md`] = `${id}-${language}-发布素材.md`;
   }
-  paths[`${id}/${id}-zh/封面/cover-4x3.png`] = `${id}-抖音封面.png`;
-  paths[`${id}/${id}-zh/封面/cover-3x4.png`] = `${id}-小红书封面.png`;
-  paths[`${id}/${id}-en/封面/cover-16x9.jpg`] = `${id}-YouTube封面.jpg`;
-  if (verticalCover) paths[shortsAsset] = `${id}-YouTube-Shorts竖封面.jpg`;
+  if (version !== '4.0.0') {
+    paths[`${id}/${id}-zh/封面/cover-4x3.png`] = `${id}-抖音封面.png`;
+    paths[`${id}/${id}-zh/封面/cover-3x4.png`] = `${id}-小红书封面.png`;
+    paths[`${id}/${id}-en/封面/cover-16x9.jpg`] = `${id}-YouTube封面.jpg`;
+    if (version === '3.0.0') paths[shortsAsset] = `${id}-YouTube-Shorts竖封面.jpg`;
+  }
   return paths;
 }
 
@@ -109,10 +112,15 @@ export async function verifyLifeDelivery(output: string, id: string, state: Deli
       !(await lstat(receiptPath)).isFile()) throw new Error('交付路径或凭证无效');
   const receipt = object(JSON.parse(await readFile(receiptPath, 'utf8')));
   const hashes = object(receipt.hashes);
-  const modern = date && receipt.schema_version === '3.0.0';
-  const paths = date ? deliveryPaths(id, Boolean(modern)) : Object.fromEntries(Object.keys(deliveryPaths(id)).map(path => [path, path]));
+  const version = receipt.schema_version;
+  if (version !== '1.0.0' && version !== '2.0.0' && version !== '3.0.0' && version !== '4.0.0') {
+    throw new Error('交付凭证版本无效');
+  }
+  if (date ? version === '1.0.0' : version !== '1.0.0') throw new Error('交付凭证版本与目录不一致');
+  const paths = date ? deliveryPaths(id, version)
+    : Object.fromEntries(Object.keys(deliveryPaths(id, '1.0.0')).map(path => [path, path]));
   if (receipt.id !== id || receipt.state !== state || receipt.zh !== `${id}/${id}-zh` || receipt.en !== `${id}/${id}-en` ||
-      receipt.schema_version !== (date ? (modern ? '3.0.0' : '2.0.0') : '1.0.0') || (date && receipt.date !== date) ||
+      (date && receipt.date !== date) ||
       Object.keys(hashes).length !== Object.keys(paths).length) throw new Error('交付凭证与选题或文件清单不一致');
   if (date) {
     const recorded = object(receipt.paths);
@@ -138,13 +146,16 @@ export async function verifyLifeDelivery(output: string, id: string, state: Deli
 
 /** Flatten a validated native assembly. Metadata is committed last; failed copies roll back only new files. */
 export async function exportLifeDelivery(input: {
-  assembled: string; outputDir: string; id: string; date: string; state: DeliveryState; verticalCover?: boolean;
+  assembled: string; outputDir: string; id: string; date: string; state: DeliveryState;
+  /** Legacy full export only: false = v2, true = v3. Omit for the current videos-and-copy delivery. */
+  verticalCover?: boolean;
 }): Promise<string> {
-  const paths = deliveryPaths(input.id, input.verticalCover);
+  const version: DeliveryVersion = input.verticalCover === undefined ? '4.0.0' : input.verticalCover ? '3.0.0' : '2.0.0';
+  const paths = deliveryPaths(input.id, version);
   if (!datePattern.test(input.date) || new Date(`${input.date}T12:00:00Z`).toISOString().slice(0, 10) !== input.date) throw new Error('交付日期无效');
   const hashes = await lifeInventory(input.assembled);
   if (Object.keys(hashes).length !== Object.keys(paths).length || Object.keys(paths).some(path => !hashes[path])) {
-    throw new Error('交付需要双语视频、字幕、发布素材、三平台封面及完整元数据');
+    throw new Error('交付需要双语视频、发布素材及完整元数据；内部字幕须保留，旧版还需对应封面');
   }
   await directory(input.outputDir);
   const dest = join(input.outputDir, input.date);
@@ -164,7 +175,7 @@ export async function exportLifeDelivery(input: {
       if (!internal) created.push(to);
     }
     await writeFile(join(staged, 'receipt.json'), JSON.stringify({
-      schema_version: input.verticalCover ? '3.0.0' : '2.0.0', id: input.id, state: input.state, date: input.date,
+      schema_version: version, id: input.id, state: input.state, date: input.date,
       zh: `${input.id}/${input.id}-zh`, en: `${input.id}/${input.id}-en`, paths, hashes,
     }, null, 2) + '\n', { flag: 'wx' });
     await rename(staged, meta);
