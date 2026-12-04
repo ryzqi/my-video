@@ -45,6 +45,8 @@ test('preview CLI exports four public files without covers and verifies internal
     }
     const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
+    const motion = { renderer: 'continuous-hero-v1', matched: 2, handoffs: 2 };
+    assert.deepEqual(JSON.parse(rendered.stdout).motion, { zh: motion, en: motion });
     const verified = cli('verify-preview', '--id', id);
     assert.equal(verified.status, 0, verified.stderr);
     assert.deepEqual(JSON.parse(verified.stdout), { id, status: 'verified_preview_not_publishable', files: 11 });

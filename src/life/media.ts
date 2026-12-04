@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { projectRoot } from '../lib/fsx.ts';
-import { eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, prepareCoverArt, prepareMotion, type LifeVisual } from './motion.ts';
+import { bridgeEase, bridgeHero, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, prepareCoverArt, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
 export type { LifeVisual } from './motion.ts';
 
 export type LifeLanguage = 'zh-CN' | 'en-US';
@@ -20,7 +20,7 @@ export interface LifeMediaInput {
   ttsArgs?: string[];
   fontFile?: string;
 }
-export interface LifeMediaResult { videoPath: string; subtitlePath: string; durationSeconds: number }
+export interface LifeMediaResult { videoPath: string; subtitlePath: string; durationSeconds: number; motion: { renderer: typeof LIFE_MOTION_RENDERER; matched: number; handoffs: number } }
 
 const FPS = 30;
 const HZ = 48_000;
@@ -221,21 +221,25 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     }
     const clips: string[] = [], wavs: string[] = [], captions: string[] = [];
     let frames = 0;
+    let previous: { plan: LifeMotion; pose: [number, number] } | undefined;
+    const motion: LifeMediaResult['motion'] = { renderer: LIFE_MOTION_RENDERER, matched: 0, handoffs: 0 };
     for (const [index, scene] of parsed.entries()) {
       const scenePrefix = `s${index}`;
-      const headline = `${scenePrefix}-headline.txt`, detail = `${scenePrefix}-detail.txt`, section = `${scenePrefix}-section.txt`;
+      const headline = `${scenePrefix}-headline.txt`, detail = `${scenePrefix}-detail.txt`;
       await writeFile(join(work, headline), scene.headline.join('\n'));
       if (scene.detail.length) await writeFile(join(work, detail), scene.detail.join('\n'));
-      await writeFile(join(work, section), `${String(index + 1).padStart(2, '0')} / ${String(parsed.length).padStart(2, '0')}`);
       // One artistic palette per episode, rather than unrelated scene-by-scene card colours.
       const palette = LIFE_PALETTES[({ receipt: 0, bag: 0, phone: 1, clock: 1, chat: 2, calendar: 2, book: 3 } as const)[parsed[0]!.visual.prop]]!;
       const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, scene.headline.length);
+      const bridge = previous ? bridgeHero(previous.plan, plan, previous.pose) : undefined;
+      if (bridge) motion[bridge.kind === 'match' ? 'matched' : 'handoffs']++;
       const labelFiles = await Promise.all((scene.visual.labels ?? []).map(async (text, labelIndex) => {
         const file = `${scenePrefix}-label-${labelIndex}.txt`;
         await writeFile(join(work, file), text);
         return file;
       }));
       let sceneFrames = 0;
+      let revealAt = .55;
       for (const [cueIndex, cue] of scene.cues.entries()) {
         const prefix = `${scenePrefix}-c${cueIndex}`;
         const textFile = `${prefix}.txt`, spoken = `${prefix}-source.wav`, audio = `${prefix}.wav`, clip = `${prefix}.mp4`, subtitle = `${prefix}-caption.txt`;
@@ -261,33 +265,51 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         await writeFile(join(work, subtitle), lines.join('\n'));
         const clock = `(t+${(sceneFrames / FPS).toFixed(6)})`;
         // Keep one scene clock across sentence clips, so the visual does not restart with each caption.
-        const overlays = plan.layers.map((layer, number) => {
+        if (cueIndex === 0 && scene.cues.length > 1) revealAt = Math.max(.65, cueFrames / FPS - .25);
+        const layers = [...(bridge?.outgoing ? [bridge.outgoing] : []), ...plan.layers];
+        const overlays = layers.map((layer, number) => {
           const base = number === 0 ? '[0:v]' : `[layer${number}]`;
-          const ease = eased(clock, layer.delay, layer.length);
-          const x = `${layer.x}+(${layer.dx})*${ease}`;
-          const y = `${layer.y}+(${layer.dy})*${ease}+${layer.drift}*sin(${clock}*2.7)* (1-${ease})`;
-          return `${base}[${number + 1}:v]overlay=x='${x}':y='${y}':eval=frame:eof_action=repeat:format=yuv420[layer${number + 1}]`;
+          let x: string, y: string;
+          if (layer === bridge?.outgoing) {
+            const progress = `(1-${eased(clock, 0, .48)})`;
+            x = `${layer.x}-(${layer.x + 360})*${progress}`;
+            y = `${layer.y}+55*${progress}`;
+          } else if (layer === plan.hero && bridge) {
+            const ease = bridgeEase(clock);
+            x = `${layer.x}+(${bridge.from[0] - layer.x})*${ease}`;
+            y = `${layer.y}+(${bridge.from[1] - layer.y})*${ease}`;
+          } else {
+            const isReveal = layer !== plan.hero;
+            const delay = isReveal ? layer.delay + (bridge ? .25 : 0) : layer.delay;
+            const ease = eased(clock, delay, layer.length);
+            x = `${layer.x}+(${layer.dx})*${ease}`;
+            y = `${layer.y}+(${layer.dy})*${ease}+${layer.drift}*sin(${clock}*2.7)*(1-${ease})`;
+          }
+          const isExtra = layer !== plan.hero && layer !== bridge?.outgoing;
+          const show = isExtra ? `:enable='gte(${clock},${(layer.delay + (bridge ? .25 : 0)).toFixed(3)})'` : '';
+          return `${base}[${number + 1}:v]overlay=x='${x}':y='${y}':eval=frame:eof_action=repeat:format=yuv420${show}[layer${number + 1}]`;
         });
-        const progress = Math.round(818 * (index + 1) / parsed.length);
-        const bodyY = Math.max(532, 291 + scene.headline.length * 92) + 659;
-        const bodyFont = Math.min(34, Math.floor((1358 - bodyY) / Math.max(1, scene.detail.length) - 6));
-        const bodySpacing = scene.detail.length < 4 ? 7 : 1;
+        const openingOrEnding = index === 0 || index === parsed.length - 1;
+        const titleSize = openingOrEnding ? 72 : 53;
+        const titleMove = eased(clock, .10, .42);
+        const bodyY = 1132;
+        const reveal = eased(clock, revealAt, .35);
         const filter = [
-          `drawbox=x=69:y=1540:w=${progress}:h=5:color=0x${palette.ink}:t=fill`,
-          draw('brand.txt', 30, 112, 130, palette.soft),
-          draw(section, 27, '878-text_w', 205, palette.soft),
-          draw(headline, 70, 71, 251, palette.ink, 12, `:borderw=1:bordercolor=0x${palette.ink}`),
+          draw('brand.txt', 29, 107, 143, palette.soft),
+          draw(headline, titleSize, 70, `218+25*${titleMove}`, palette.ink, 10,
+            `:borderw=1:bordercolor=0x${palette.ink}${index ? `:alpha='1-${titleMove}'` : ''}`),
           ...labelFiles.map((file, labelIndex) => {
             const { x, y, delay } = plan.labelSlots[labelIndex]!;
-            const ease = eased(clock, delay, .34);
+            const enter = delay + (bridge ? .25 : 0);
+            const ease = eased(clock, labelIndex === 0 ? enter : Math.max(enter, revealAt + (labelIndex - 1) * .22), .34);
             return draw(file, 34, `${x}-text_w/2`, `${y}-text_h/2+17*${ease}`, palette.ink, 0, `:borderw=1:bordercolor=0x${palette.ink}:alpha='1-${ease}'`);
           }),
-          ...(scene.detail.length ? [draw(detail, bodyFont, 75, bodyY, palette.ink, bodySpacing)] : []),
-          draw(subtitle, 42, '484-text_w/2', '1442-text_h/2', palette.white, 5, `:borderw=1:bordercolor=0x${palette.white}`),
+          ...(scene.detail.length ? [draw(detail, 33, 74, `${bodyY}+21*${reveal}`, palette.soft, 7, `:alpha='1-${reveal}'`)] : []),
+          draw(subtitle, 42, '484-text_w/2', '1453-text_h/2', palette.white, 5, `:borderw=1:bordercolor=0x${palette.white}`),
         ].join(',');
-        const graph = `${overlays.join(';')};[layer${plan.layers.length}]${filter}[picture]`;
+        const graph = `${overlays.join(';')};[layer${layers.length}]${filter}[picture]`;
         await command(ffmpeg, ['-v', 'error', '-y', '-filter_complex_threads', '2',
-          '-loop', '1', '-framerate', String(FPS), '-i', plan.background, ...plan.layers.flatMap(layer => ['-i', layer.file]),
+          '-loop', '1', '-framerate', String(FPS), '-i', plan.background, ...layers.flatMap(layer => ['-i', layer.file]),
           '-filter_complex', graph, '-map', '[picture]', '-an', '-frames:v', String(cueFrames), '-c:v', 'libx264', '-threads', '2',
           '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(FPS), clip], work);
         sceneFrames += cueFrames;
@@ -296,6 +318,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         frames += cueFrames;
         captions.push(`${captions.length + 1}\n${srtTime(start)} --> ${srtTime(Math.round(frames * 1000 / FPS))}\n${lines.join('\n')}\n`);
       }
+      previous = { plan, pose: heroPose(plan.hero, (sceneFrames - 1) / FPS, bridge?.from) };
     }
     const list = (paths: string[]) => paths.map(file => `file '${file}'`).join('\n') + '\n';
     await writeFile(join(work, 'video.concat'), list(clips));
@@ -316,7 +339,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     await copyFile(join(work, 'video.mp4'), videoPath, constants.COPYFILE_EXCL);
     committedVideo = true;
     await copyFile(join(work, 'captions.srt'), subtitlePath, constants.COPYFILE_EXCL);
-    return { videoPath, subtitlePath, durationSeconds: rendered.duration };
+    return { videoPath, subtitlePath, durationSeconds: rendered.duration, motion };
   } catch (error) {
     if (committedVideo) await rm(videoPath, { force: true });
     throw error;

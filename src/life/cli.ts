@@ -5,6 +5,7 @@ import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } 
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectLifeTopics } from './selection.ts';
+import { LIFE_MOTION_RENDERER } from './motion.ts';
 import { lifeTtsMode, prepareLifeScenes } from './media.ts';
 import { exportLifeDelivery, lifeDeliveryDate, lifeInventory as inventory, locateLifeDelivery, materializeLifeDelivery, verifyLifeDelivery } from './delivery.ts';
 
@@ -142,6 +143,11 @@ export async function lifeMain(args: string[]): Promise<number> {
       const common = { ffmpeg: c.ffmpeg, ffprobe: c.ffprobe };
       const zh = await renderLifeVideo({ ...common, ...c.zh, language: 'zh-CN', scenes: draft.versions.zh.scenes, outputDir: join(lock, 'zh') });
       const en = await renderLifeVideo({ ...common, ...c.en, language: 'en-US', scenes: draft.versions.en.scenes, outputDir: join(lock, 'en') });
+      for (const [render, scenes] of [[zh, draft.versions.zh.scenes], [en, draft.versions.en.scenes]] as const) {
+        if (render.motion.renderer !== LIFE_MOTION_RENDERER || render.motion.matched + render.motion.handoffs !== scenes.length - 1) {
+          throw new Error('连续镜头合成未覆盖全部分镜，拒绝交付');
+        }
+      }
       if (await hash(zh.videoPath) === await hash(en.videoPath)) throw new Error('中英文成片相同，拒绝交付');
       const assembled = join(lock, 'assembled');
       await mkdir(assembled);
@@ -154,7 +160,7 @@ export async function lifeMain(args: string[]): Promise<number> {
       await write(join(assembled, 'editorial.json'), draft);
       await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of, target_mix: selected.target_mix });
       const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status });
-      json({ id: draft.id, status, path: relative(root, dest) });
+      json({ id: draft.id, status, path: relative(root, dest), motion: { zh: zh.motion, en: en.motion } });
       return 0;
     } finally { await rm(lock, { recursive: true, force: true }); }
   }

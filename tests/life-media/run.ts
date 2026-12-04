@@ -14,7 +14,7 @@ const input: LifeMediaInput = {
     { headline: 'Before a free trial', detail: 'Check the renewal price and date.', narration: 'Start with the renewal date. Write it down before you sign up.',
       visual: {layout: 'compare', prop: 'calendar', labels: ['Trial', 'Renewal']} },
     { headline: 'Keep a record', detail: 'Save the terms with the date.', narration: 'Keep a copy of what the screen said.',
-      visual: {layout: 'steps', prop: 'phone', labels: ['Check', 'Save', 'Confirm']} },
+      visual: {layout: 'steps', prop: 'calendar', labels: ['Check', 'Save', 'Confirm']} },
   ],
   outputDir: join(temp, 'normal'),
   ...(process.env.FFMPEG ? { ffmpeg: process.env.FFMPEG } : {}),
@@ -24,6 +24,7 @@ const input: LifeMediaInput = {
 };
 try {
   const result = await renderLifeVideo(input);
+  assert.deepEqual(result.motion, {renderer: 'continuous-hero-v1', matched: 1, handoffs: 0});
   assert.ok(result.durationSeconds > 3 && result.durationSeconds < 30);
   assert.ok((await stat(result.videoPath)).size > 10_000);
   const srt = await readFile(result.subtitlePath, 'utf8');
@@ -31,10 +32,10 @@ try {
   assert.ok(srt.startsWith('1\n00:00:00,000 --> '));
   assert.ok(srt.includes('Start with the renewal date.'));
   assert.ok(srt.includes('Keep a copy'));
-  const artworkAt = (seconds: number): Buffer => {
+  const artworkAt = (seconds: number, frameIndex?: number): Buffer => {
     const frame = spawnSync(input.ffmpeg ?? 'ffmpeg', [
-      '-v', 'error', '-ss', String(seconds), '-i', result.videoPath, '-frames:v', '1', '-an',
-      '-vf', 'crop=780:480:80:570,scale=78:48,format=gray', '-threads', '1', '-f', 'rawvideo', '-',
+      '-v', 'error', ...(frameIndex === undefined ? ['-ss', String(seconds)] : []), '-i', result.videoPath, '-frames:v', '1', '-an',
+      '-vf', (frameIndex === undefined ? '' : `select=eq(n\\,${frameIndex}),`) + 'crop=780:480:80:570,scale=78:48,format=gray', '-threads', '1', '-f', 'rawvideo', '-',
     ]);
     assert.equal(frame.status, 0, frame.stderr.toString());
     assert.equal(frame.stdout.length, 78 * 48);
@@ -48,12 +49,28 @@ try {
   const cueBoundary = Number(end[1]) + Number(end[2]) / 1000;
   assert.ok(delta(artworkAt(cueBoundary - .1), artworkAt(cueBoundary + .1)) < 1.5,
     'one scene must not replay its entrance when narration moves to its next cue');
+  const match = [...srt.matchAll(/--> 00:00:(\d+),(\d+)/gu)][1]!;
+  const shotBoundary = Number(match[1]) + Number(match[2]) / 1000;
+  const cut = Math.round(shotBoundary * 30);
+  const before = artworkAt(0, cut - 1);
+  const after = artworkAt(0, cut);
+  const nextPose = artworkAt(shotBoundary + .68);
+  // Left option (the shared hero) must still occupy the same pixels at the cut,
+  // then move into the checklist on the right. Cropping isolates that identity from new graphics.
+  const left = (pixels: Buffer) => Buffer.concat(Array.from({length: 29}, (_, y) =>
+    pixels.subarray((y + 6) * 78 + 4, (y + 6) * 78 + 30)));
+  const crossing = delta(left(before), left(after));
+  assert.ok(crossing < 5, `matching hero jumps at the shot boundary: ${crossing.toFixed(2)}`);
+  assert.ok(delta(left(before), left(nextPose)) > 6, 'matching hero never changes pose');
   await assert.rejects(() => renderLifeVideo({ ...input, scenes: [
     {headline: 'Invalid comparison', narration: 'A valid narration.', visual: {layout:'compare',prop:'book',labels:['one']}},
   ] }), /视觉标签/);
-  const batchInput = { ...input, outputDir: join(temp, 'batch'),
+  const batchInput: LifeMediaInput = { ...input,
+    scenes: [input.scenes[0]!, {...input.scenes[1]!, visual: {layout:'steps', prop:'phone', labels:['Check','Save','Confirm']}}],
+    outputDir: join(temp, 'batch'),
     ttsArgs: [join(projectRoot(), 'tests', 'life-media', 'tts-batch-fixture.mjs'), '{jobFile}'] };
   const batch = await renderLifeVideo(batchInput);
+  assert.deepEqual(batch.motion, {renderer: 'continuous-hero-v1', matched: 0, handoffs: 1});
   assert.ok(batch.durationSeconds > 3 && batch.durationSeconds < 30);
   assert.equal(await readFile(batch.subtitlePath, 'utf8'), srt);
   assert.equal(lifeTtsMode(['{jobFile}']), 'batch');
@@ -88,7 +105,7 @@ try {
   await assert.rejects(() => renderLifeVideo({ ...batchInput, outputDir: join(temp, 'batch-silent') }), /静音/);
   await assert.rejects(() => stat(join(silentDir, 'video.mp4')), /ENOENT/);
   await assert.rejects(() => renderLifeVideo({ ...input, outputDir: '..' }), /项目目录内/);
-  console.log('English speech, MP4/SRT, scene motion + cue continuity, four cover formats, silent-input rejection and project path boundary passed.');
+  console.log('English speech, MP4/SRT, scene motion + cue and shot continuity, four cover formats, silent-input rejection and project path boundary passed.');
 } finally {
   delete process.env.LIFE_TEST_SILENCE;
   delete process.env.LIFE_TEST_MISSING;

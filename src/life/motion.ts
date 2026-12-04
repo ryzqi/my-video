@@ -128,7 +128,7 @@ function propPicture(art: Art, prop: Prop, p: Palette, paper: Colour) {
 }
 
 export interface Layer { file: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number }
-export interface LifeMotion { background: string; palette: Palette; layers: Layer[]; labelSlots: { x: number; y: number; delay: number }[] }
+export interface LifeMotion { background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[]; labelSlots: { x: number; y: number; delay: number }[] }
 const motion = (file: string, x: number, y: number, dx = 0, dy = -40, delay = 0, length = .56, drift = 0): Layer =>
   ({file, x, y, dx, dy, delay, length, drift});
 
@@ -141,27 +141,18 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
   const p = palette;
   const bg = new Art(W, H);
   bg.box(0, 0, W, H, 0, p.paper);
-  bg.box(69, 184, 818, 2, 0, p.ink, .35);
-  bg.disc(86, 143, 13, p.punch);
-  bg.disc(86, 143, 4, p.ink);
-  for (let y = 124; y <= 149; y += 12) for (let x = 814; x <= 886; x += 12) bg.disc(x, y, 2, p.soft, .35);
-  const fieldY = Math.max(532, 245 + headlineLines * 92 + 46);
-  bg.box(69, fieldY, 818, 650, 58, p.line);
-  bg.box(69, fieldY, 813, 641, 54, p.field);
-  for (let y = fieldY + 36; y < fieldY + 625; y += 40) {
-    for (let x = 98; x < 870; x += 40) bg.disc(x, y, 1.7, p.soft, .26);
+  const fieldY = Math.max(492, 211 + headlineLines * 86);
+  // One full-bleed illustrated set, not a different panel or slide chrome per shot.
+  bg.disc(785, 826, 533, p.field, .68);
+  bg.disc(302, 876, 439, p.field, .63);
+  bg.disc(1031, 1022, 376, p.accent, .10);
+  for (let y = 562; y < 1180; y += 43) {
+    for (let x = 0; x < W; x += 43) bg.disc(x, y, 2, p.soft, .14);
   }
-  if (visual.layout === 'compare') {
-    for (let y = fieldY + 67; y < fieldY + 600; y += 21) bg.disc(473, y, 3, p.ink, .20);
-    bg.box(98, fieldY + 495, 338, 65, 29, p.white, .70);
-    bg.box(516, fieldY + 495, 338, 65, 29, p.white, .70);
-  }
-  if (visual.layout === 'steps') {
-    bg.line([159, fieldY + 188], [159, fieldY + 188 + ((visual.labels?.length ?? 3) - 1) * 111], 7, p.ink, .27);
-  }
-  bg.box(69, 1370, 818, 142, 26, p.ink);
-  bg.box(91, 1402, 6, 78, 3, p.accent);
-  bg.box(69, 1540, 818, 5, 3, p.line);
+  bg.line([0, 1200], [1080, 1200], 3, p.soft, .20);
+  bg.disc(85, 158, 9, p.punch);
+  bg.box(69, 1382, 818, 142, 32, p.ink);
+  bg.box(90, 1412, 5, 80, 2, p.accent);
   const background = `${prefix}-paper.pam`;
   await bg.save(join(work, background));
   const hero = new Art(344, 344);
@@ -225,7 +216,7 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     }
     labelSlots.push(...[0, 1].map(i => ({x: (visual.labels?.length === 2 ? 286 + i * 387 : 475), y: fieldY + 538, delay: i * .16 + .22})));
   }
-  return {background, palette, layers, labelSlots};
+  return {background, palette, layers, labelSlots, hero: layers[0]!, prop: visual.prop};
 }
 
 
@@ -234,3 +225,25 @@ export async function prepareCoverArt(file: string, prop: Prop, palette: Palette
   propPicture(scene, prop, palette, palette.accent);
   await scene.save(file);
 }
+
+/** Subject continuity is separate from captions and shot changes. The same prop retains
+ * its exact previous pose; a different prop is staged as an explicit visual handoff. */
+const BRIDGE_SECONDS = .62;
+export function bridgeEase(clock: string): string {
+  const u = `clip(${clock}/${BRIDGE_SECONDS},0,1)`;
+  return `(1-${u}*${u}*(3-2*${u}))`;
+}
+export function heroPose(layer: Layer, time: number, from?: Point): Point {
+  const ease = 1 - clamp((time - layer.delay) / layer.length);
+  const u = clamp(time / BRIDGE_SECONDS), remaining = 1 - u * u * (3 - 2 * u);
+  return from
+    ? [layer.x + (from[0] - layer.x) * remaining, layer.y + (from[1] - layer.y) * remaining]
+    : [layer.x + layer.dx * ease ** 3, layer.y + layer.dy * ease ** 3 + layer.drift * Math.sin(time * 2.7) * (1 - ease ** 3)];
+}
+export type HeroBridge = { kind: 'match' | 'handoff'; from: Point; outgoing?: Layer };
+export function bridgeHero(previous: LifeMotion, current: LifeMotion, last: Point): HeroBridge {
+  return previous.prop === current.prop
+    ? { kind: 'match', from: last }
+    : { kind: 'handoff', from: [1080, current.hero.y + 30], outgoing: { ...previous.hero, x: last[0], y: last[1] } };
+}
+export const LIFE_MOTION_RENDERER = 'continuous-hero-v1';

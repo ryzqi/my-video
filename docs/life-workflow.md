@@ -58,6 +58,8 @@ npm run life -- verify --id <id>
 
 ## 双语成片
 
+默认使用[连续镜头合成与开源调研](life-continuous-motion.md)。`run` 与 `preview` 共用渲染器；不需要在 Pi 再调用动画技能或传动效开关。
+
 ### 为什么让 AI 编分镜，让本地程序做关键画面
 
 [YouTube 的 Shorts 创作者案例](https://blog.youtube/creator-and-artist-stories/youtube-shorts-deep-dive/)用一个完整小故事兑现开场；[TikTok Creative Codes](https://ads.tiktok.com/business/en-US/creative-codes)的钩子、主体与收束可参考，但它是广告创作建议，不是抖音自然流量规则。这里采用五个叙事节拍和可见物件回扣。选题板中的“第一帧”和“揭晓”应能画成两张不同的图，动画只用来说明中间发生了什么。
