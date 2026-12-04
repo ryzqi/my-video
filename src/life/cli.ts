@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lifeEvidenceKey, selectLifeTopics } from './selection.ts';
@@ -146,9 +146,11 @@ export async function lifeMain(args: string[]): Promise<number> {
     if (await locateLifeDelivery(output, draft.id)) throw new Error('成片已存在，不覆盖');
     try { await mkdir(lock); }
     catch (e) { if ((e as NodeJS.ErrnoException).code === 'EEXIST') throw new Error('同一选题正在制作或上次进程未退出；确认无运行后再清除该选题的 .scratch/life 目录'); throw e; }
+    let reviewDir: string | undefined;
+    let exported = false;
     try {
       const common = { ffmpeg: c.ffmpeg, ffprobe: c.ffprobe };
-      const zh = await renderLifeVideo({ ...common, ...c.voice, language: 'zh-CN', scenes: draft.scenes, outputDir: join(lock, 'zh') });
+      const zh = await renderLifeVideo({ ...common, ...c.voice, language: 'zh-CN', scenes: draft.scenes, outputDir: join(lock, 'zh'), reviewFrames: true });
       if (zh.motion.renderer !== LIFE_MOTION_RENDERER || zh.motion.matched + zh.motion.handoffs !== draft.scenes.length - 1) {
         throw new Error('连续镜头合成未覆盖全部分镜，拒绝交付');
       }
@@ -161,10 +163,18 @@ export async function lifeMain(args: string[]): Promise<number> {
       });
       await write(join(assembled, 'editorial.json'), draft);
       await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of, target_mix: selected.target_mix });
+      if (!zh.reviewPath) throw new Error('未生成成片抽帧');
+      reviewDir = await mkdtemp(join(await localDirectory('.scratch/life-review'), `${draft.id}-`));
+      const reviewFile = join(reviewDir, 'frames.jpg');
+      await copyFile(zh.reviewPath, reviewFile);
       const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status });
-      json({ id: draft.id, status, path: relative(root, dest), motion: zh.motion });
+      exported = true;
+      json({ id: draft.id, status, path: relative(root, dest), motion: zh.motion, review: relative(root, reviewFile) });
       return 0;
-    } finally { await rm(lock, { recursive: true, force: true }); }
+    } finally {
+      if (!exported && reviewDir) await rm(reviewDir, { recursive: true, force: true });
+      await rm(lock, { recursive: true, force: true });
+    }
   }
   if (command === 'verify' || command === 'verify-preview' || command === 'maitian-check' || command === 'maitian-plan' || command === 'feedback') {
     const opt = flags(tail, command === 'maitian-plan' ? ['--id','--maitian-root','--inbox'] : command === 'maitian-check' ? ['--id','--maitian-root'] : command === 'feedback' ? ['--id','--db'] : ['--id']);

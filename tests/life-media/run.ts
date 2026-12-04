@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFile, mkdtemp, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { diagramBeats } from '../../src/life/motion.ts';
 import { projectRoot } from '../../src/lib/fsx.ts';
 import { renderLifeCovers, renderLifeVideo, lifeTtsMode, prepareLifeScenes, type LifeMediaInput } from '../../src/life/media.ts';
 
@@ -24,8 +25,12 @@ const input: LifeMediaInput = {
   ttsArgs: [join(projectRoot(), 'tests', 'life-media', 'tts-fixture.mjs'), '{language}', '{textFile}', '{output}'],
 };
 try {
+  assert.deepEqual(diagramBeats([60, 60], 2, 30), [.25, 2.06]);
+  const shortBeats = diagramBeats([6], 3, 30);
+  assert.ok(shortBeats[0]! < shortBeats[1]! && shortBeats[1]! < shortBeats[2]! && shortBeats[2]! < .18,
+    'compressed shot must leave a settled final frame instead of dropping steps');
   const result = await renderLifeVideo(input);
-  assert.deepEqual(result.motion, {renderer: 'continuous-hero-mobile-v2', matched: 1, handoffs: 0});
+  assert.deepEqual(result.motion, {renderer: 'editorial-illustration-v3', matched: 1, handoffs: 0});
   assert.ok(result.durationSeconds > 3 && result.durationSeconds < 30);
   assert.ok((await stat(result.videoPath)).size > 10_000);
   const srt = await readFile(result.subtitlePath, 'utf8');
@@ -48,8 +53,13 @@ try {
   const end = srt.match(/--> 00:00:(\d+),(\d+)/u);
   assert.ok(end);
   const cueBoundary = Number(end[1]) + Number(end[2]) / 1000;
-  assert.ok(delta(artworkAt(cueBoundary - .1), artworkAt(cueBoundary + .1)) < 1.5,
-    'one scene must not replay its entrance when narration moves to its next cue');
+  const region = (pixels: Buffer, x0: number, x1: number) => Buffer.concat(Array.from({length: 29}, (_, y) =>
+    pixels.subarray((y + 6) * 78 + x0, (y + 6) * 78 + x1)));
+  const justBefore = artworkAt(cueBoundary - .1), afterReveal = artworkAt(cueBoundary + .60);
+  assert.ok(delta(region(justBefore, 4, 30), region(afterReveal, 4, 30)) < 1.5,
+    'the first subject must not replay its entrance at the next cue');
+  assert.ok(delta(region(justBefore, 45, 75), region(afterReveal, 45, 75)) > 7,
+    'the second option must only appear in time with the second cue');
   const match = [...srt.matchAll(/--> 00:00:(\d+),(\d+)/gu)][1]!;
   const shotBoundary = Number(match[1]) + Number(match[2]) / 1000;
   const cut = Math.round(shotBoundary * 30);
@@ -58,8 +68,7 @@ try {
   const nextPose = artworkAt(shotBoundary + .68);
   // Left option (the shared hero) must still occupy the same pixels at the cut,
   // then move into the checklist on the right. Cropping isolates that identity from new graphics.
-  const left = (pixels: Buffer) => Buffer.concat(Array.from({length: 29}, (_, y) =>
-    pixels.subarray((y + 6) * 78 + 4, (y + 6) * 78 + 30)));
+  const left = (pixels: Buffer) => region(pixels, 4, 30);
   const crossing = delta(left(before), left(after));
   assert.ok(crossing < 5, `matching hero jumps at the shot boundary: ${crossing.toFixed(2)}`);
   assert.ok(delta(left(before), left(nextPose)) > 6, 'matching hero never changes pose');
@@ -71,7 +80,7 @@ try {
     outputDir: join(temp, 'batch'),
     ttsArgs: [join(projectRoot(), 'tests', 'life-media', 'tts-batch-fixture.mjs'), '{jobFile}'] };
   const batch = await renderLifeVideo(batchInput);
-  assert.deepEqual(batch.motion, {renderer: 'continuous-hero-mobile-v2', matched: 0, handoffs: 1});
+  assert.deepEqual(batch.motion, {renderer: 'editorial-illustration-v3', matched: 0, handoffs: 1});
   assert.ok(batch.durationSeconds > 3 && batch.durationSeconds < 30);
   assert.equal(await readFile(batch.subtitlePath, 'utf8'), srt);
   const stream = spawnSync(input.ffprobe ?? 'ffprobe', [

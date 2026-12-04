@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { projectRoot } from '../lib/fsx.ts';
-import { bridgeEase, bridgeHero, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, prepareCoverArt, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
+import { bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
 import { LIFE_MOBILE } from './mobile-layout.ts';
 export type { LifeVisual } from './motion.ts';
 
@@ -20,8 +20,9 @@ export interface LifeMediaInput {
   /** Exact-token placeholders: {language}/{textFile}/{output}, or one {jobFile} for batch synthesis. */
   ttsArgs?: string[];
   fontFile?: string;
+  reviewFrames?: boolean;
 }
-export interface LifeMediaResult { videoPath: string; subtitlePath: string; durationSeconds: number; motion: { renderer: typeof LIFE_MOTION_RENDERER; matched: number; handoffs: number } }
+export interface LifeMediaResult { videoPath: string; subtitlePath: string; durationSeconds: number; reviewPath?: string; motion: { renderer: typeof LIFE_MOTION_RENDERER; matched: number; handoffs: number } }
 
 const { width, height, safe, caption } = LIFE_MOBILE;
 const FPS = 30;
@@ -218,7 +219,9 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
   const work = await mkdtemp(join(output, '.life-media-'));
   const videoPath = join(output, 'video.mp4');
   const subtitlePath = join(output, 'captions.srt');
-  let committedVideo = false;
+  const reviewPath = input.reviewFrames ? join(output, 'review.jpg') : undefined;
+  const committed: string[] = [];
+  const reviewAt = [0];
   try {
     await copyFile(font, join(work, 'font.bin'));
     await writeFile(join(work, 'brand.txt'), '普通人生活研究所');
@@ -232,15 +235,15 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     }
     const clips: string[] = [], wavs: string[] = [], captions: string[] = [];
     let frames = 0;
+    const palette = LIFE_PALETTES[({ receipt: 0, bag: 0, phone: 1, clock: 1, chat: 2, calendar: 2, book: 3 } as const)[parsed[0]!.visual.prop]]!;
+    const background = await prepareLifeBackdrop(work, palette);
     let previous: { plan: LifeMotion; pose: [number, number] } | undefined;
     const motion: LifeMediaResult['motion'] = { renderer: LIFE_MOTION_RENDERER, matched: 0, handoffs: 0 };
     for (const [index, scene] of parsed.entries()) {
       const scenePrefix = `s${index}`;
       const headline = await writeTextLines(work, `${scenePrefix}-headline`, scene.headline);
       const detail = await writeTextLines(work, `${scenePrefix}-detail`, scene.detail);
-      // One artistic palette per episode, rather than unrelated scene-by-scene card colours.
-      const palette = LIFE_PALETTES[({ receipt: 0, bag: 0, phone: 1, clock: 1, chat: 2, calendar: 2, book: 3 } as const)[parsed[0]!.visual.prop]]!;
-      const plan = await prepareMotion(work, scenePrefix, scene.visual, palette);
+      const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, background);
       const bridge = previous ? bridgeHero(previous.plan, plan, previous.pose) : undefined;
       if (bridge) motion[bridge.kind === 'match' ? 'matched' : 'handoffs']++;
       const labelFiles = await Promise.all((scene.visual.labels ?? []).map(async (text, labelIndex) => {
@@ -248,11 +251,11 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         await writeFile(join(work, file), text);
         return file;
       }));
-      let sceneFrames = 0;
-      let revealAt = .55;
+      const audioCues: {prefix: string; audio: string; cueFrames: number}[] = [];
+      let decodedFrames = frames;
       for (const [cueIndex, cue] of scene.cues.entries()) {
         const prefix = `${scenePrefix}-c${cueIndex}`;
-        const textFile = `${prefix}.txt`, spoken = `${prefix}-source.wav`, audio = `${prefix}.wav`, clip = `${prefix}.mp4`;
+        const textFile = `${prefix}.txt`, spoken = `${prefix}-source.wav`, audio = `${prefix}.wav`;
         await writeFile(join(work, textFile), cue);
         const argMap: Record<string, string> = {
           '{language}': language, '{textFile}': join(work, textFile), '{output}': join(work, spoken),
@@ -263,7 +266,8 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         if (source.streams.length !== 1 || source.streams[0]?.codec_type !== 'audio' || !source.streams[0].codec_name?.startsWith('pcm_')
           || source.duration < 0.2 || source.duration > MAX_CUE_SECONDS) throw new Error('TTS 必须为每句输出 0.2–12 秒 PCM WAV');
         const cueFrames = Math.ceil(source.duration * FPS);
-        if (frames + cueFrames > MAX_VIDEO_SECONDS * FPS) throw new Error('视频超过 180 秒');
+        decodedFrames += cueFrames;
+        if (decodedFrames > MAX_VIDEO_SECONDS * FPS) throw new Error('视频超过 180 秒');
         // Check actual amplitude; an empty/silent track is a provider failure, not valid dubbing.
         const volumeLog = join(work, `${prefix}-amplitude.txt`);
         await command(ffmpeg, ['-v', 'error', '-y', '-i', spoken, '-af', `astats=metadata=1:reset=0,ametadata=mode=print:key=lavfi.astats.Overall.Peak_level:file=${prefix}-amplitude.txt`, '-f', 'null', '-'], work);
@@ -271,12 +275,22 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         if (!peak || !Number.isFinite(Number(peak)) || Number(peak) <= -55) throw new Error('TTS 输出静音或音量过低，拒绝无声成片');
         await command(ffmpeg, ['-v', 'error', '-y', '-i', spoken, '-af', `aresample=${HZ},apad,atrim=end_sample=${cueFrames * (HZ / FPS)}`,
           '-ar', String(HZ), '-ac', '1', '-c:a', 'pcm_s16le', audio], work);
+        audioCues.push({prefix, audio, cueFrames});
+      }
+      const beats = diagramBeats(audioCues.map(cue => cue.cueFrames),
+        Math.max(1, labelFiles.length, ...plan.layers.map(layer => (layer.beat ?? 0) + 1)), FPS);
+      const duration = (decodedFrames - frames) / FPS;
+      // Sample at the settled end of each shot as well as the true first and last frames.
+      reviewAt.push(Math.min(decodedFrames - 1, frames + Math.round(Math.max(duration * .75, beats.at(-1)! + .35) * FPS)));
+      let sceneFrames = 0;
+      for (const [cueIndex, {prefix, audio, cueFrames}] of audioCues.entries()) {
+        const clip = `${prefix}.mp4`;
         const lines = scene.captionLines[cueIndex]!;
         const subtitle = await writeTextLines(work, `${prefix}-caption`, lines);
         const clock = `(t+${(sceneFrames / FPS).toFixed(6)})`;
         // Keep one scene clock across sentence clips, so the visual does not restart with each caption.
-        if (cueIndex === 0 && scene.cues.length > 1) revealAt = Math.max(.65, cueFrames / FPS - .25);
         const layers = [...(bridge?.outgoing ? [bridge.outgoing] : []), ...plan.layers];
+        const enterAt = (beat: number, settle = 0) => Math.min(duration * .78, beats[beat]! + settle);
         const overlays = layers.map((layer, number) => {
           const base = number === 0 ? '[stage]' : `[layer${number}]`;
           let x: string, y: string;
@@ -289,30 +303,27 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
             x = `${layer.x}+(${bridge.from[0] - layer.x})*${ease}`;
             y = `${layer.y}+(${bridge.from[1] - layer.y})*${ease}`;
           } else {
-            const isReveal = layer !== plan.hero;
-            const delay = isReveal ? layer.delay + (bridge ? .25 : 0) : layer.delay;
+            const delay = layer.beat === undefined ? layer.delay : enterAt(layer.beat, layer.delay);
             const ease = eased(clock, delay, layer.length);
             x = `${layer.x}+(${layer.dx})*${ease}`;
             y = `${layer.y}+(${layer.dy})*${ease}+${layer.drift}*sin(${clock}*2.7)*(1-${ease})`;
           }
-          const isExtra = layer !== plan.hero && layer !== bridge?.outgoing;
-          const show = isExtra ? `:enable='gte(${clock},${(layer.delay + (bridge ? .25 : 0)).toFixed(3)})'` : '';
+          const show = layer.beat !== undefined ? `:enable='gte(${clock},${enterAt(layer.beat, layer.delay).toFixed(3)})'` : '';
           return `${base}[${number + 1}:v]overlay=x='${x}':y='${y}':eval=frame:eof_action=repeat:format=yuv420${show}[layer${number + 1}]`;
         });
         const openingOrEnding = index === 0 || index === parsed.length - 1;
         const titleSize = openingOrEnding ? 72 : 53;
         const titleMove = eased(clock, .10, .42);
         const bodyY = 1102;
-        const reveal = eased(clock, revealAt, .35);
+        const reveal = eased(clock, enterAt(beats.length - 1), .30);
         const filter = [
-          draw('brand.txt', 29, 144, 230, palette.soft),
+          ...(index === 0 ? [draw('brand.txt', 26, 120, 230, palette.soft)] : []),
           ...headline.map((file, row) => draw(file, titleSize, 120, `${319 + row * (titleSize + 10)}-text_h/2+25*${titleMove}`, palette.ink, 0,
             `:borderw=1:bordercolor=0x${palette.ink}${index ? `:alpha='1-${titleMove}'` : ''}`)),
           ...labelFiles.map((file, labelIndex) => {
-            const { x, y, delay } = plan.labelSlots[labelIndex]!;
-            const enter = delay + (bridge ? .25 : 0);
-            const ease = eased(clock, labelIndex === 0 ? enter : Math.max(enter, revealAt + (labelIndex - 1) * .22), .34);
-            return draw(file, 34, `${x}-text_w/2`, `${y}-text_h/2+17*${ease}`, palette.ink, 0, `:borderw=1:bordercolor=0x${palette.ink}:alpha='1-${ease}'`);
+            const { x, y, beat } = plan.labelSlots[labelIndex]!;
+            const ease = eased(clock, enterAt(beat), .28);
+            return draw(file, 34, `${x}-text_w/2`, `${y}-text_h/2+7*${ease}`, palette.ink, 0, `:borderw=1:bordercolor=0x${palette.ink}:alpha='1-${ease}'`);
           }),
           ...detail.map((file, row) => draw(file, 32, 120, `${bodyY + row * 37}-text_h/2+17*${reveal}`, palette.soft, 0, `:alpha='1-${reveal}'`)),
           ...subtitle.map((file, row) => draw(file, caption.size, `${caption.x + caption.width / 2}-text_w/2`,
@@ -352,12 +363,22 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       || Math.abs(rendered.duration - duration) > 0.12 || audio?.codec_name !== 'aac' || audio.sample_rate !== String(HZ)) throw new Error('成片未通过视频规格、音轨或时长检查');
     await assertFaststart(join(work, 'video.mp4'));
     await command(ffmpeg, ['-v', 'error', '-xerror', '-i', 'video.mp4', '-f', 'null', '-'], work);
-    await copyFile(join(work, 'video.mp4'), videoPath, constants.COPYFILE_EXCL);
-    committedVideo = true;
-    await copyFile(join(work, 'captions.srt'), subtitlePath, constants.COPYFILE_EXCL);
-    return { videoPath, subtitlePath, durationSeconds: rendered.duration, motion };
+    if (reviewPath) {
+      const indices = [...new Set([...reviewAt, frames - 1])].sort((a, b) => a - b);
+      const cols = Math.min(5, indices.length), rows = Math.ceil(indices.length / cols);
+      const selection = indices.map(index => `eq(n,${index})`).join('+');
+      await command(ffmpeg, ['-v', 'error', '-i', 'video.mp4', '-an', '-frames:v', '1', '-threads', '1',
+        '-vf', `select='${selection}',scale=216:384,tile=${cols}x${rows}:padding=8:margin=8:color=0x212721`,
+        '-q:v', '3', 'review.jpg'], work);
+    }
+    for (const [name, path] of [['video.mp4', videoPath], ['captions.srt', subtitlePath], ['review.jpg', reviewPath]]) {
+      if (!name || !path) continue;
+      await copyFile(join(work, name), path, constants.COPYFILE_EXCL);
+      committed.push(path);
+    }
+    return { videoPath, subtitlePath, durationSeconds: rendered.duration, motion, ...(reviewPath ? {reviewPath} : {}) };
   } catch (error) {
-    if (committedVideo) await rm(videoPath, { force: true });
+    await Promise.all(committed.map(path => rm(path, { force: true })));
     throw error;
   } finally {
     await rm(work, { recursive: true, force: true });

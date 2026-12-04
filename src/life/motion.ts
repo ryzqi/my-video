@@ -31,6 +31,20 @@ class Art {
   private readonly w: number;
   private readonly h: number;
   constructor(w: number, h: number) { this.w = w; this.h = h; this.pixels = Buffer.alloc(w * h * 4); }
+  /** Seeded, low-frequency ink on paper. A static plate avoids shimmering and visual resets. */
+  paper(base: Colour, light: Colour, shade: Colour) {
+    const colors = [base, light, shade].map(rgb);
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      const u = x / this.w, v = y / this.h;
+      const glow = .46 * Math.max(0, 1 - Math.hypot((u - .24) * 1.28, (v - .26) * 1.3));
+      const falloff = .54 * Math.max(0, 1 - Math.hypot(u - .97, (v - .91) * 1.7));
+      const grain = ((Math.imul((x >> 1) + 267, 0x9e3779b1) ^ Math.imul((y >> 1) + 77, 0x85ebca77)) >>> 28) / 15 - .5;
+      const pos = (y * this.w + x) * 4;
+      for (let k = 0; k < 3; k++) this.pixels[pos + k] = Math.round(colors[0]![k]! * (1 - glow - falloff)
+        + colors[1]![k]! * glow + colors[2]![k]! * falloff + grain * 3);
+      this.pixels[pos + 3] = 255;
+    }
+  }
   private fill(x0: number, y0: number, x1: number, y1: number, hex: Colour, dist: (x: number, y: number) => number, opacity = 1) {
     const [r, g, b] = rgb(hex) as [number, number, number];
     for (let y = Math.max(0, Math.floor(y0) - 1); y < Math.min(this.h, Math.ceil(y1) + 1); y++) {
@@ -128,100 +142,118 @@ function propPicture(art: Art, prop: Prop, p: Palette, paper: Colour) {
   }
 }
 
-export interface Layer { file: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number }
-export interface LifeMotion { background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[]; labelSlots: { x: number; y: number; delay: number }[] }
-const motion = (file: string, x: number, y: number, dx = 0, dy = -40, delay = 0, length = .56, drift = 0): Layer =>
-  ({file, x, y, dx, dy, delay, length, drift});
+export interface Layer { file: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number; beat?: number }
+export interface LifeMotion { background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[]; labelSlots: { x: number; y: number; beat: number }[] }
+const motion = (file: string, x: number, y: number, dx = 0, dy = -40, delay = 0, length = .56, drift = 0, beat?: number): Layer =>
+  ({file, x, y, dx, dy, delay, length, drift, beat});
 
 /** FFmpeg expressions receive numbers selected by code, never editorial text. */
 export function eased(clock: string, delay: number, length: number): string {
   return `pow(1-clip((${clock}-${delay.toFixed(3)})/${length.toFixed(3)},0,1),3)`;
 }
 
-export async function prepareMotion(work: string, prefix: string, visual: LifeVisual, palette: Palette): Promise<LifeMotion> {
-  const p = palette;
+/** Reveal the first diagram unit after the subject settles, then follow actual cue starts.
+ * Short shots compress to preserve reading time instead of letting a label miss its shot. */
+export function diagramBeats(cueFrames: readonly number[], count: number, fps: number): number[] {
+  const duration = cueFrames.reduce((a, b) => a + b, 0) / fps;
+  const hold = Math.min(.65, duration * .30);
+  const end = duration - hold;
+  const gap = Math.min(.25, end / Math.max(1, count + 1));
+  let previous = 0;
+  let cueStart = 0;
+  return Array.from({length: count}, (_, i) => {
+    if (i > 0) cueStart += (cueFrames[i - 1] ?? 0) / fps;
+    // If a later step has no cue of its own, spread over the last cue instead of stacking.
+    const readAt = i === 0 ? .18 : i < cueFrames.length ? cueStart + .06 : previous + Math.min(.72, duration * .2);
+    previous = Math.max(previous + gap, Math.min(readAt, end - (count - i - 1) * gap));
+    return previous;
+  });
+}
+
+export async function prepareLifeBackdrop(work: string, p: Palette): Promise<string> {
   const bg = new Art(W, H);
-  bg.box(0, 0, W, H, 0, p.paper);
-  const fieldY = 500;
-  // One full-bleed illustrated set, not a different panel or slide chrome per shot.
-  bg.disc(785, 826, 533, p.field, .68);
-  bg.disc(302, 876, 439, p.field, .63);
-  bg.disc(1031, 1022, 376, p.accent, .10);
-  for (let y = 562; y < 1180; y += 43) {
-    for (let x = 0; x < W; x += 43) bg.disc(x, y, 2, p.soft, .14);
-  }
-  bg.line([0, 1228], [W, 1228], 3, p.soft, .20);
-  // Decorative artwork may bleed behind the UI; readable graphics do not.
-  bg.disc(934, 1588, 408, p.field, .24);
-  bg.disc(126, 245, 7, p.punch);
-  bg.box(caption.x, caption.y, caption.width, caption.height, 32, p.ink);
-  bg.box(caption.x + 12, caption.y + 32, 4, 80, 2, p.accent);
-  const background = `${prefix}-paper.pam`;
-  await bg.save(join(work, background));
+  bg.paper(p.paper, p.white, p.field);
+  bg.disc(643, 835, 530, p.white, .21);
+  bg.disc(979, 920, 453, p.field, .30);
+  bg.disc(969, 1622, 364, p.field, .16);
+  // Full-bleed decorative marks are low contrast. Nothing outside the safe box is essential.
+  for (let i = 0; i < 6; i++) bg.line([878, 665 + i * 20], [1040, 819 + i * 20], 2, p.soft, .085);
+  bg.box(caption.x, caption.y, caption.width, caption.height, 27, p.ink);
+  const file = 'life-paper.pam';
+  await bg.save(join(work, file));
+  return file;
+}
+
+export async function prepareMotion(work: string, prefix: string, visual: LifeVisual, p: Palette, background: string): Promise<LifeMotion> {
   const hero = new Art(344, 344);
   propPicture(hero, visual.prop, p, p.accent);
   const prop = `${prefix}-prop.pam`;
   await hero.save(join(work, prop));
-  const token = new Art(144, 144);
-  token.disc(72, 78, 64, p.ink, .43);
-  token.disc(70, 68, 63, p.punch);
-  token.disc(70, 68, 53, p.white, .36);
-  if (visual.layout === 'resolve') {
-    token.line([40, 69], [61, 89], 12, p.ink); token.line([61, 89], [100, 48], 12, p.ink);
-  } else {
-    token.line([41, 68], [101, 68], 11, p.ink);
-    token.line([77, 44], [101, 68], 11, p.ink); token.line([77, 92], [101, 68], 11, p.ink);
-  }
-  const stamp = `${prefix}-stamp.pam`;
-  await token.save(join(work, stamp));
   const labelSlots: LifeMotion['labelSlots'] = [];
   const layers: Layer[] = [];
+  const art = async (id: string, w: number, h: number, paint: (a: Art) => void) => {
+    const asset = new Art(w, h), file = `${prefix}-${id}.pam`;
+    paint(asset); await asset.save(join(work, file)); return file;
+  };
+  const count = visual.labels?.length ?? 0;
   if (visual.layout === 'compare') {
-    // Dedicated split panel: two competing options enter from opposite directions.
-    const second = new Art(344, 344);
-    propPicture(second, visual.prop, p, p.punch);
-    const other = `${prefix}-second.pam`;
-    await second.save(join(work, other));
-    layers.push(motion(prop, 116, fieldY + 120, 54, 0, .02, .44), motion(other, 514, fieldY + 120, -54, 0, .2, .5),
-      motion(stamp, 402, fieldY + 219, 0, 44, .39, .46));
-    labelSlots.push({x: 288, y: fieldY + 518, delay: .19}, {x: 686, y: fieldY + 518, delay: .39});
+    const other = await art('second', 344, 344, a => propPicture(a, visual.prop, p, p.punch));
+    // A neutral seam, not a giant arrow claiming the second option wins.
+    const axis = await art('axis', 36, 313, a => {
+      for (let y = 18; y < 290; y += 21) a.disc(18, y, 2.4, p.soft, .56);
+      a.disc(18, 149, 14, p.white);
+      for (const y of [145, 153]) a.line([12, y], [24, y], 2.8, p.ink);
+    });
+    layers.push(motion(prop, 116, 615, 52, 13, .02, .46), motion(axis, 469, 629, 0, 18, 0, .35, 0, 1),
+      motion(other, 514, 615, 25, 22, 0, .52, 0, 1));
+    labelSlots.push({x: 288, y: 1001, beat: 0}, {x: 686, y: 1001, beat: 1});
   } else if (visual.layout === 'steps') {
-    const count = visual.labels?.length ?? 3;
-    layers.push(motion(prop, 514, fieldY + 137, -28, -48, .04, .63, 6));
+    layers.push(motion(prop, 514, 638, -24, -29, .04, .54));
     for (let i = 0; i < count; i++) {
-      const chip = new Art(376, 94);
-      chip.box(5, 7, 364, 82, 36, p.line);
-      chip.box(0, 0, 364, 82, 36, p.white);
-      chip.disc(43, 41, 29, i === count - 1 ? p.punch : p.accent);
-      for (let dot = 0; dot <= i; dot++) chip.disc(43 + (dot - i / 2) * 12, 41, 4, p.ink);
-      const file = `${prefix}-step-${i}.pam`;
-      await chip.save(join(work, file));
-      const y = fieldY + 154 + i * 111, delay = i * .19 + .11;
-      layers.push(motion(file, 116, y, 28, -12, delay, .48));
-      labelSlots.push({x: 343, y: y + 41, delay});
+      const node = await art(`step-${i}`, 344, 104, a => {
+        if (i > 0) a.line([29, 2], [29, 38], 2, p.soft, .43);
+        a.disc(29, 49, 21, i === count - 1 ? p.punch : p.accent);
+        for (let dot = 0; dot <= i; dot++) a.disc(29 + (dot - i / 2) * 8, 49, 2.6, p.ink);
+        a.line([66, 80], [321, 80], 2, p.soft, .24);
+      });
+      const y = 640 + i * 104;
+      layers.push(motion(node, 122, y, 0, 19, 0, .39, 0, i));
+      labelSlots.push({x: 317, y: y + 49, beat: i});
     }
   } else {
-    const centered = visual.layout === 'resolve';
     const explain = visual.layout === 'explain';
+    const resolve = visual.layout === 'resolve';
+    const x = explain ? 313 : resolve ? 315 : 276;
+    const y = explain ? 599 : resolve ? 612 : 635;
+    layers.push(motion(prop, x, y, explain ? 37 : -24, explain ? -30 : 38, 0, .59));
     if (explain) {
-      // The callout slides towards the object; its transparent centre leaves the mechanism visible.
-      const callout = new Art(262, 92);
-      callout.box(0, 0, 255, 86, 26, p.punch, .36);
-      callout.line([17, 26], [17, 15], 6, p.ink); callout.line([17, 15], [41, 15], 6, p.ink);
-      callout.line([215, 68], [238, 68], 6, p.ink); callout.line([238, 68], [238, 56], 6, p.ink);
-      const mark = `${prefix}-focus.pam`;
-      await callout.save(join(work, mark));
-      layers.push(motion(prop, 333, fieldY + 103, 54, -43, 0, .57, 8),
-        motion(mark, 366, fieldY + 305, 147, -35, .24, .59), motion(stamp, 645, fieldY + 283, 57, -34, .33, .53));
-    } else {
-      layers.push(motion(prop, centered ? 306 : 333, fieldY + (centered ? 113 : 103), 0, centered ? 54 : -43, 0, .57, centered ? 0 : 8),
-        motion(stamp, centered ? 610 : 626, fieldY + 302, 57, -34, .27, .53));
+      // Highlight an actual detail on each prop (price strip, hands, selected date, etc.).
+      const region: Record<Prop, [number, number, number, number]> = {
+        phone: [112, 104, 125, 77], receipt: [106, 201, 125, 45], clock: [141, 92, 93, 121],
+        calendar: [172, 171, 55, 47], chat: [94, 108, 110, 49], bag: [93, 163, 138, 61], book: [109, 101, 121, 81],
+      };
+      const [ax, ay, w, h] = region[visual.prop];
+      const mark = await art('focus', w, h, a => {
+        a.box(0, 0, w, h, 13, p.punch, .19);
+        const len = Math.min(17, Math.floor(h / 4));
+        for (const [cx, cy, dx, dy] of [[3, 3, 1, 1], [w - 3, 3, -1, 1], [3, h - 3, 1, -1], [w - 3, h - 3, -1, -1]] as const) {
+          a.line([cx, cy + dy * len], [cx, cy], 4, p.ink); a.line([cx, cy], [cx + dx * len, cy], 4, p.ink);
+        }
+      });
+      // Begin after camera/hero settle in a normal-length shot.
+      layers.push(motion(mark, x + ax, y + ay, 22, -14, .15, .32, 0, count > 1 ? 1 : 0));
+    } else if (resolve) {
+      const mark = await art('underline', 262, 36, a => {
+        a.line([17, 13], [220, 13], 3, p.soft, .48);
+        a.line([100, 13], [154, 13], 5, p.punch);
+        a.disc(241, 13, 6, p.accent);
+      });
+      layers.push(motion(mark, 358, 1021, 0, 11, 0, .40, 0, 0));
     }
-    labelSlots.push(...[0, 1].map(i => ({x: (visual.labels?.length === 2 ? 286 + i * 387 : 475), y: fieldY + 538, delay: i * .16 + .22})));
+    labelSlots.push(...[0, 1].map(i => ({x: count === 2 ? 292 + i * 372 : 488, y: 993, beat: i})));
   }
-  return {background, palette, layers, labelSlots, hero: layers[0]!, prop: visual.prop};
+  return {background, palette: p, layers, labelSlots, hero: layers[0]!, prop: visual.prop};
 }
-
 
 export async function prepareCoverArt(file: string, prop: Prop, palette: Palette): Promise<void> {
   const scene = new Art(344, 344);
@@ -249,4 +281,4 @@ export function bridgeHero(previous: LifeMotion, current: LifeMotion, last: Poin
     ? { kind: 'match', from: last }
     : { kind: 'handoff', from: [safe.right, current.hero.y + 30], outgoing: { ...previous.hero, x: last[0], y: last[1] } };
 }
-export const LIFE_MOTION_RENDERER = 'continuous-hero-mobile-v2';
+export const LIFE_MOTION_RENDERER = 'editorial-illustration-v3';

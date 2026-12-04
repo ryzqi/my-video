@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { locateLifeDelivery, verifyLifeDelivery } from '../../src/life/delivery.ts';
@@ -28,6 +28,7 @@ test('preview CLI exports two public files without covers and verifies internal 
   const temp = await mkdtemp(join(area, 'life-cli-test-'));
   const id = `fixture-delivery-${randomUUID().slice(0, 8)}`;
   const output = join(area, 'life-preview');
+  let review: string | undefined;
   try {
     const board = JSON.parse(await readFile(join(cwd, 'tests/life/board.example.json'), 'utf8'));
     const episode = JSON.parse(await readFile(join(cwd, 'tests/life-editorial/unit-price.json'), 'utf8'));
@@ -56,8 +57,15 @@ test('preview CLI exports two public files without covers and verifies internal 
     assert.match(retired.stderr, /单路中文配音配置/);
     const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
-    const motion = { renderer: 'continuous-hero-mobile-v2', matched: 2, handoffs: 2 };
-    assert.deepEqual(JSON.parse(rendered.stdout).motion, motion);
+    const motion = { renderer: 'editorial-illustration-v3', matched: 2, handoffs: 2 };
+    const renderReport = JSON.parse(rendered.stdout);
+    assert.deepEqual(renderReport.motion, motion);
+    const reviewPath = join(cwd, renderReport.review);
+    assert.match(renderReport.review, /[\\/]life-review[\\/].+[\\/]frames\.jpg$/u);
+    review = reviewPath;
+    const jpg = await readFile(reviewPath);
+    assert.ok(jpg.length > 10_000);
+    assert.equal(jpg.readUInt16BE(), 0xffd8);
     const verified = cli('verify-preview', '--id', id);
     assert.equal(verified.status, 0, verified.stderr);
     assert.deepEqual(JSON.parse(verified.stdout), { id, status: 'verified_preview_not_publishable', files: 7 });
@@ -67,6 +75,7 @@ test('preview CLI exports two public files without covers and verifies internal 
     ].sort());
     assert.ok((await readFile(join(delivery.directory, '.life', id, 'zh-subtitles.srt'), 'utf8')).includes(' --> '));
   } finally {
+    if (review) await rm(dirname(review), {recursive: true, force: true});
     const delivery = await locateLifeDelivery(output, id);
     if (delivery) {
       for (const language of ['中文']) {
