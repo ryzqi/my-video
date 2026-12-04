@@ -182,3 +182,11 @@ test('platform headline length is checked before rendering and before handoff', 
     draft.copy.douyin.title = '燕'.repeat(31);
   })), /copy.douyin.title/);
 });
+
+test('image notes validate independent reading order and attach claims to the mechanism', () => {
+  assert.equal(validateLifeEditorial(fixture()).xhs_cards?.length, 5);
+  assert.throws(() => validateLifeEditorial(edited(d => { d.xhs_cards![1]!.role = 'action'; })), /xhs_cards\[1\].role/);
+  assert.throws(() => validateLifeEditorial(edited(d => { d.xhs_cards![2]!.claim_ids = []; })), /xhs_cards\[2\].claim_ids/);
+  assert.throws(() => validateLifeEditorial(edited(d => { d.xhs_cards![4]!.items[0]!.text = '这样做能减少50%的开销。'; })), /百分比/);
+  assert.throws(() => validateLifeEditorial(edited(d => { d.xhs_cards![4]!.items[0]!.text = '自行停药就能改善状态。'; })), /风险标记/);
+});

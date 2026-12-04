@@ -1,6 +1,6 @@
 # 普通人生活研究所 · 中文双平台生产线
 
-默认使用 [生活研究所工作流](docs/life-workflow.md)：从日常需求选题，经事实核对、中文脚本和动画制作，在 `output/YYYY-MM-DD/` 输出一支中文视频和一份含抖音、小红书独立文案的发布素材，共两个公开文件；字幕保留在片内和内部凭证中，不默认生成封面，按需再重建麦田交接工程。日常在仓库会话只调用一次 `/skill:life-video-pipeline`（例如「自动选题，制作一期」），技能会自行准备输入、执行制作并核验交付；`npm run life -- help` 只用于手动执行或排错。成片、片内字幕、文案、证据和产物校验在本地完成；生产命令不登录、上传或发布。
+默认使用 [生活研究所工作流](docs/life-workflow.md)：从同一选题和事实账本分别制作抖音中文视频及文案、小红书五页 3:4 图文及笔记，放在按日期和选题区分的目录下。只调用一次 `/skill:life-video-pipeline`，默认不上传或发布。
 
 以下是原工具实测流水线，仅在明确制作软件、App 或仓库的实测介绍时使用。
 
@@ -104,6 +104,6 @@ node 'G:\mmm\src\cli.ts' selftest
 
 三阶段工作流、内容包、真实录屏、口语审阅、三层混音、安全区和自动媒体检查见 [生产工作流](docs/production-workflow.md)。规则见 [AGENTS.md](AGENTS.md)，合同见 [schemas/](schemas/)。
 
-完整 FFmpeg/FFprobe 路径配置在 `config/production.json`，人设在 `config/voice.md`。视频统一 1080×1920、9:16、30fps，适合作为抖音与小红书的共用竖屏视频；3:4 图文封面比例不用于视频。尺寸和帧率来自 pipeline.content.video，安全区来自 production.layout，模板与检查共用。伴奏与轻音效由本地程序原创，侧链闪避后双遍 −16 LUFS，并在 AAC 成片实测。字幕按真实时间轴分页逐字高亮，避开底部 430px 与右侧 168px；这些是本地设计余量，不是平台永久界面规范。
+完整 FFmpeg/FFprobe 路径配置在 `config/production.json`，人设在 `config/voice.md`。视频统一 1080×1920、9:16、30fps，指下文工具实测的旧视频规格；生活主线只把这种比例交给抖音，小红书使用独立 3:4 图文。尺寸和帧率来自 pipeline.content.video，安全区来自 production.layout，模板与检查共用。伴奏与轻音效由本地程序原创，侧链闪避后双遍 −16 LUFS，并在 AAC 成片实测。字幕按真实时间轴分页逐字高亮，避开底部 430px 与右侧 168px；这些是本地设计余量，不是平台永久界面规范。
 
 `npm run test:production` 使用真实 Chromium、FFmpeg 和 Remotion 验证动态媒体链路。`selftest --run <自检run>` 恢复中断自检；自检要求自动 QA 通过后清理夹具，无需审片记录。review 和 deliver --preview 仅用于按需诊断，不是交付步骤。

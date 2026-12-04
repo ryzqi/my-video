@@ -40,7 +40,7 @@ export function lifeTtsMode(args: string[]): 'batch' | 'cue' {
 const clean = (text: string): string => text.normalize('NFC').replace(/[\r\n\t\u0000-\u001F]/gu, ' ').replace(/\s+/gu, ' ').trim();
 const captionText = (text: string): string => text.replaceAll('<', '‹').replaceAll('>', '›').replaceAll('{', '｛').replaceAll('}', '｝');
 
-function command(file: string, args: string[], cwd: string, timeoutMs = 180_000): Promise<string> {
+export function command(file: string, args: string[], cwd: string, timeoutMs = 180_000): Promise<string> {
   return new Promise((ok, fail) => {
     const child = spawn(file, args, { cwd, shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '', stderr = '', timedOut = false;
@@ -62,7 +62,7 @@ function assertBelow(root: string, target: string): void {
   if (!path || path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) throw new Error('媒体输出必须位于项目目录内');
 }
 
-async function projectOutput(outputDir: string): Promise<string> {
+export async function projectOutput(outputDir: string): Promise<string> {
   const lexicalRoot = projectRoot();
   const abs = resolve(lexicalRoot, outputDir);
   assertBelow(lexicalRoot, abs);
@@ -85,9 +85,9 @@ async function projectOutput(outputDir: string): Promise<string> {
 
 // Use full-width equivalents for editorial limits and conservative widths for the mobile typesetting.
 const units = (s: string): number => Array.from(s).reduce((sum, char) => sum + (/^[\u0000-\u007f]$/u.test(char) ? 0.62 : 1), 0);
-const layoutUnits = (text: string): number => Array.from(text).reduce((sum, char) =>
+export const layoutUnits = (text: string): number => Array.from(text).reduce((sum, char) =>
   sum + (/^[MW@%mw]$/u.test(char) ? 1 : /^[\x20-\x7e]$/u.test(char) ? .75 : 1), 0);
-function wrap(text: string, width: number, measure = units): string[] {
+export function wrap(text: string, width: number, measure = units): string[] {
   const parts = text.match(/[A-Za-z0-9][A-Za-z0-9.+/%_-]*|./gu) ?? [];
   const result: string[] = [];
   let line = '';
@@ -123,7 +123,7 @@ function srtTime(ms: number): string {
   return `${two(Math.floor(ms / 3_600_000))}:${two(Math.floor(ms / 60_000) % 60)}:${two(Math.floor(ms / 1000) % 60)},${String(ms % 1000).padStart(3, '0')}`;
 }
 
-async function chooseFont(language: LifeLanguage, override?: string): Promise<string> {
+export async function chooseFont(language: LifeLanguage, override?: string): Promise<string> {
   const linux = ['/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf'];
   const windows = join(process.env.WINDIR ?? 'C:\\Windows', 'Fonts', 'msyh.ttc');
   const mac = '/System/Library/Fonts/PingFang.ttc';
@@ -156,12 +156,12 @@ async function assertFaststart(output: string): Promise<void> {
   throw new Error('MP4 未通过 faststart 检查');
 }
 
-const draw = (file: string, size: number, x: number | string, y: number | string, color: string, spacing = 14, extra = '') =>
+export const draw = (file: string, size: number, x: number | string, y: number | string, color: string, spacing = 14, extra = '') =>
   `drawtext=fontfile=font.bin:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=0x${color}:x='${x}':y='${y}':line_spacing=${spacing}${extra}`;
 
 // Position each line independently: drawtext's multiline advance differs across fonts,
 // and using it to center a three-line block can make the last line drop out of the panel.
-const writeTextLines = (dir: string, prefix: string, lines: string[]): Promise<string[]> =>
+export const writeTextLines = (dir: string, prefix: string, lines: string[]): Promise<string[]> =>
   Promise.all(lines.map(async (line, i) => {
     const file = `${prefix}-${i}.txt`;
     await writeFile(join(dir, file), line);

@@ -22,7 +22,7 @@ test('provides no direct live publication command', () => {
   assert.match(r.stderr, /未知 life 命令/);
 });
 
-test('preview CLI exports two public files without covers and verifies internal subtitles', { timeout: 120_000 }, async () => {
+test('preview CLI exports one Douyin video and five verified note pages, never one video for both', { timeout: 120_000 }, async () => {
   const area = join(cwd, '.scratch');
   await mkdir(area, { recursive: true });
   const temp = await mkdtemp(join(area, 'life-cli-test-'));
@@ -57,6 +57,13 @@ test('preview CLI exports two public files without covers and verifies internal 
     assert.match(retired.stderr, /单路中文配音配置/);
     const easy = cli('check', '--episode', join(temp, 'episode.json'));
     assert.equal(easy.status, 0, easy.stderr);
+    assert.equal(JSON.parse(easy.stdout).xhs_pages, 5);
+    const withoutCards = structuredClone(episode);
+    delete withoutCards.xhs_cards;
+    await writeFile(join(temp,'legacy-copy.json'),JSON.stringify(withoutCards));
+    const legacy = cli('check', '--episode', join(temp, 'legacy-copy.json'));
+    assert.equal(legacy.status,1);
+    assert.match(legacy.stderr,/5 页独立小红书图文/);
     assert.deepEqual(JSON.parse(easy.stdout).writing.issues, []);
     const badCopy = structuredClone(episode);
     badCopy.copy.douyin.title = '一定要看到最后，超市燕麦这样买';
@@ -83,25 +90,40 @@ test('preview CLI exports two public files without covers and verifies internal 
     assert.equal(jpg.readUInt16BE(), 0xffd8);
     const verified = cli('verify-preview', '--id', id);
     assert.equal(verified.status, 0, verified.stderr);
-    assert.deepEqual(JSON.parse(verified.stdout), { id, status: 'verified_preview_not_publishable', files: 7 });
+    assert.deepEqual(JSON.parse(verified.stdout), { id, status: 'verified_preview_not_publishable', files: 13 });
     const delivery = await verifyLifeDelivery(output, id, 'preview_not_publishable');
-    assert.deepEqual((await readdir(delivery.directory)).filter(name => name.startsWith(id)).sort(), [
-      `${id}-中文.mp4`, `${id}-中文-发布素材.md`,
-    ].sort());
+    const deliveryDir = join(delivery.directory, id);
+    assert.equal(delivery.format, 'split');
+    assert.deepEqual((await readdir(deliveryDir)).sort(), ['小红书','抖音'].sort());
+    assert.deepEqual((await readdir(join(deliveryDir, '抖音'))).sort(), ['发布素材.md', '成片.mp4'].sort());
+    const note = join(deliveryDir, '小红书');
+    const notes = await readdir(note);
+    assert.deepEqual(notes.sort(), ['01-封面.jpg','02-对照.jpg','03-机制.jpg','04-例子.jpg','05-行动.jpg','笔记.md'].sort());
+    for (const name of notes.filter(name => name.endsWith('.jpg'))) {
+      const buf = await readFile(join(note, name));
+      assert.ok(buf.length > 5000, name);
+      assert.equal(buf.readUInt16BE(), 0xffd8, name);
+    }
+    const markdown = await readFile(join(note, '笔记.md'), 'utf8');
+    assert.ok(markdown.includes(episode.copy.xhs.title));
+    assert.ok(markdown.includes('2. 标价 ÷ 净含量（克）× 100'));
+    assert.ok(!markdown.includes(episode.copy.douyin.title));
+    const native = JSON.parse(await readFile(join(delivery.directory,'.life',id,'zh-publish.json'),'utf8'));
+    assert.deepEqual(Object.keys(native.platforms), ['douyin']);
     assert.ok((await readFile(join(delivery.directory, '.life', id, 'zh-subtitles.srt'), 'utf8')).includes(' --> '));
-    const publishingCopy = await readFile(join(delivery.directory, `${id}-中文-发布素材.md`), 'utf8');
+    const publishingCopy = await readFile(join(delivery.directory, id, '抖音', '发布素材.md'), 'utf8');
     assert.ok(publishingCopy.includes(episode.copy.douyin.title));
-    assert.ok(publishingCopy.includes(episode.copy.xhs.title));
-    assert.ok(publishingCopy.includes('2. 标价 ÷ 净含量（克）× 100'));
+    assert.ok(!publishingCopy.includes(episode.copy.xhs.title));
+    await writeFile(join(note,'03-机制.jpg'), 'tampered');
+    const tampered = cli('verify-preview','--id', id);
+    assert.equal(tampered.status, 1);
+    assert.match(tampered.stderr, /哈希/);
 
   } finally {
     if (review) await rm(dirname(review), {recursive: true, force: true});
     const delivery = await locateLifeDelivery(output, id);
     if (delivery) {
-      for (const language of ['中文']) {
-        await rm(join(delivery.directory, `${id}-${language}.mp4`), { force: true });
-        await rm(join(delivery.directory, `${id}-${language}-发布素材.md`), { force: true });
-      }
+      await rm(join(delivery.directory, id), {recursive: true, force: true});
       await rm(join(delivery.directory, '.life', id), { recursive: true, force: true });
     }
     await rm(temp, { recursive: true, force: true });

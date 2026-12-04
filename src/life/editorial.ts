@@ -47,6 +47,15 @@ export interface LifeScene {
   visual?: LifeVisualBrief;
 }
 
+export const LIFE_NOTE_ROLES = ['cover', 'compare', 'explain', 'example', 'action'] as const;
+export interface LifeNoteCard {
+  role: typeof LIFE_NOTE_ROLES[number];
+  headline: string;
+  detail: string;
+  items: { label: string; text: string }[];
+  claim_ids: string[];
+}
+
 export interface LifeEditorial {
   schema_version: '2.0.0';
   id: string;
@@ -57,6 +66,7 @@ export interface LifeEditorial {
   sources: LifeSource[];
   claims: LifeClaim[];
   scenes: LifeScene[];
+  xhs_cards?: LifeNoteCard[];
   copy: {
     douyin: { title: string; body: string; topics: string[] };
     xhs: { title: string; body: string; topics: string[] };
@@ -198,7 +208,7 @@ const tagList = (raw: unknown, label: string): string[] => {
 };
 
 export function validateLifeEditorial(raw: unknown): LifeEditorial {
-  const row = object(raw, 'episode', ['schema_version', 'id', 'pillar', 'topic', 'risk', 'risk_factors', 'sources', 'claims', 'scenes', 'copy']);
+  const row = object(raw, 'episode', ['schema_version', 'id', 'pillar', 'topic', 'risk', 'risk_factors', 'sources', 'claims', 'scenes', 'copy', 'xhs_cards'], ['xhs_cards']);
   const schema_version = oneOf(row.schema_version, ['2.0.0'] as const, 'schema_version');
   const pillar = oneOf(row.pillar, LIFE_PILLARS, 'pillar');
   const topic = zhText(string(row.topic, 'topic', 3, 100, true), 'topic');
@@ -247,6 +257,28 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
     checkPercents(scenePublicText(item).join('\n'), allowed, 'scenes');
   }
   for (const claim of claims) if (!referenced.has(claim.id)) fail('scenes', `缺少对事实 ${claim.id} 的场景引用`);
+  const xhs_cards = row.xhs_cards === undefined ? undefined : multi(row.xhs_cards, 'xhs_cards', 5, 5).map((raw, index): LifeNoteCard => {
+    const path = `xhs_cards[${index}]`;
+    const card = object(raw, path, ['role', 'headline', 'detail', 'items', 'claim_ids']);
+    const role = oneOf(card.role, [LIFE_NOTE_ROLES[index]!], `${path}.role`);
+    const text = (raw: unknown, field: string, min: number, max: number) =>
+      zhText(string(raw, `${path}.${field}`, min, max, true), `${path}.${field}`);
+    const headline = text(card.headline, 'headline', 4, 24);
+    const detail = text(card.detail, 'detail', 6, 52);
+    const items = multi(card.items, `${path}.items`, role === 'cover' ? 0 : 2, role === 'cover' ? 0 : 2).map((entry, i) => {
+      const pair = object(entry, `${path}.items[${i}]`, ['label', 'text']);
+      return {label: text(pair.label, `items[${i}].label`, 2, 12), text: text(pair.text, `items[${i}].text`, 4, 48)};
+    });
+    distinct(items.map(item => item.label), `${path}.items.label`);
+    const claim_ids = ids(card.claim_ids, `${path}.claim_ids`, role === 'explain' ? 1 : 0, 12);
+    const supported = new Set(claim_ids.flatMap(key => {
+      const claim = byClaim.get(key) ?? fail(path, `未知事实 ${key}`);
+      return percentTokens(claim.zh);
+    }));
+    checkPercents([headline, detail, ...items.flatMap(i => [i.label, i.text])].join('\n'), supported, path);
+    return {role, headline, detail, items, claim_ids};
+  });
+  if (xhs_cards) distinct(xhs_cards.map(card => skeletonText(card.headline)), 'xhs_cards.headline');
 
   const rawCopy = object(row.copy, 'copy', ['douyin', 'xhs']);
   const domesticCopy = (platform: 'douyin' | 'xhs') => {
@@ -269,6 +301,7 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
     topic,
     ...claims.map(claim => claim.zh),
     ...scenes.flatMap(scenePublicText),
+    ...(xhs_cards ?? []).flatMap(card => [card.headline, card.detail, ...card.items.flatMap(item => [item.label, item.text])]),
     copy.douyin.title, copy.douyin.body, ...copy.douyin.topics, copy.xhs.title, copy.xhs.body, ...copy.xhs.topics,
   ].join('\n');
   if (noUnqualifiedPromises.test(publicText)) fail('episode', '不得承诺收益、提分、治愈或其他确定结果');
@@ -276,7 +309,7 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
   for (const [factor, marker] of riskMarkers) if (marker.test(publicText) && !risk_factors.includes(factor)) {
     fail('risk_factors', `内容命中风险标记 ${factor}，不能按未标记内容入队`);
   }
-  return { schema_version, id: id(row.id, 'id'), pillar, topic, risk, risk_factors, sources, claims, scenes, copy };
+  return { schema_version, id: id(row.id, 'id'), pillar, topic, risk, risk_factors, sources, claims, scenes, copy, ...(xhs_cards ? {xhs_cards} : {}) };
 }
 
 const layoutByBeat: Readonly<Record<LifeSceneBeat, readonly LifeVisualBrief['layout'][]>> = {

@@ -6,6 +6,7 @@ import { lifeEvidenceKey, selectLifeTopics } from './selection.ts';
 import { LIFE_TOPIC_SOURCES } from './topic-sources.ts';
 import { LIFE_MOTION_RENDERER } from './motion.ts';
 import { lifeTtsMode, prepareLifeScenes } from './media.ts';
+import { prepareLifeNote, renderLifeNote } from './note.ts';
 import { reviewLifeWriting } from './writing.ts';
 import { exportLifeDelivery, lifeDeliveryDate, lifeInventory as inventory, locateLifeDelivery, materializeLifeDelivery, verifyLifeDelivery } from './delivery.ts';
 
@@ -24,7 +25,7 @@ const usage = `普通人生活研究所
   npm run life -- maitian-plan --id <选题 ID> --maitian-root <已安装麦田目录> --inbox <麦田发布根或其子目录>
   npm run life -- feedback --id <选题 ID> --db <麦田数据库>
 
-run 只制作并导出中文视频和抖音／小红书发布素材到 output/本机日期/，不访问创作者后台或点击发布。
+run 制作抖音视频和小红书图文到 output/本机日期/选题ID/，不登录或发布。
 `;
 
 function flags(args: string[], required: string[]) {
@@ -112,13 +113,16 @@ export async function lifeMain(args: string[]): Promise<number> {
     const opt = flags(tail, command === 'check' ? ['--episode'] : ['--board','--episode','--config']);
     const { assertLifeNarrativeReady, assertLifePublicationAllowed } = await import('./editorial.ts');
     const draft = assertLifeNarrativeReady(await input(opt('--episode')));
+    const cards = draft.xhs_cards;
+    if (!cards) throw new Error('当前工作流需要 xhs_cards（5 页独立小红书图文）；旧稿补齐后再制作');
+    if (draft.risk === 'low') prepareLifeNote(cards);
     const writing = reviewLifeWriting(draft);
     const blockers = writing.issues.filter(issue => issue.level === 'error');
     if (command === 'check') {
       if (draft.risk === 'low') {
         prepareLifeScenes(draft.scenes, 'zh-CN');
       }
-      json({ id: draft.id, risk: draft.risk, sources: draft.sources.length, claims: draft.claims.length,
+      json({ id: draft.id, risk: draft.risk, sources: draft.sources.length, claims: draft.claims.length, xhs_pages: cards.length,
         decision: draft.risk !== 'low' ? 'human_review_required' : blockers.length ? 'revise_writing' : 'structure_checked', writing });
       return draft.risk === 'low' && !blockers.length ? 0 : 2;
     }
@@ -139,10 +143,13 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
     if (!draft.scenes.some(scene => scene.beat === 'mechanism' && scene.claim_ids.some(id => mechanismClaims.has(id)))) {
       throw new Error('机制分镜须引用选题板 decision.fact_basis 中实际使用的一手出处');
     }
+    if (!cards.find(card => card.role === 'explain')!.claim_ids.some(id => mechanismClaims.has(id))) {
+      throw new Error('小红书机制页须引用选题板实际使用的一手出处');
+    }
     prepareLifeScenes(draft.scenes, 'zh-CN');
     const c = config(await input(opt('--config')));
     const { renderLifeVideo } = await import('./media.ts');
-    const { exportMaitianEpisode } = await import('./maitian.ts');
+    const { exportMaitianEpisode, platformCopySection } = await import('./maitian.ts');
     const output = await localDirectory(preview ? '.scratch/life-preview' : 'output');
     const work = await localDirectory('.scratch/life');
     const status = preview ? 'preview_not_publishable' : 'exported_not_published';
@@ -155,16 +162,20 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
     let exported = false;
     try {
       const common = { ffmpeg: c.ffmpeg, ffprobe: c.ffprobe };
+      const assembled = join(lock, 'assembled');
+      const note = join(assembled, 'note');
+      await renderLifeNote({ ...common, fontFile: c.voice.fontFile, cards, prop: draft.scenes[0]!.visual!.prop, outputDir: note });
+      await writeFile(join(note, '笔记.md'), '# ' + draft.copy.xhs.title + '\n\n'
+        + platformCopySection('小红书发布文案', draft.copy.xhs)
+        + '\n\n---\n上传时按 01–05 顺序选择同目录的 JPG，首图即封面。仅复制标题、正文和话题。\n', {flag: 'wx'});
       const zh = await renderLifeVideo({ ...common, ...c.voice, language: 'zh-CN', scenes: draft.scenes, outputDir: join(lock, 'zh'), reviewFrames: true });
       if (zh.motion.renderer !== LIFE_MOTION_RENDERER || zh.motion.matched + zh.motion.handoffs !== draft.scenes.length - 1) {
         throw new Error('连续镜头合成未覆盖全部分镜，拒绝交付');
       }
-      const assembled = join(lock, 'assembled');
-      await mkdir(assembled);
       await exportMaitianEpisode({
         contentId: draft.id, name: draft.topic, outputDir: assembled,
         zh: { video: zh.videoPath, subtitle: zh.subtitlePath, durationSec: zh.durationSeconds },
-        copy: draft.copy
+        copy: {douyin: draft.copy.douyin}
       });
       await write(join(assembled, 'editorial.json'), draft);
       await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of, target_mix: selected.target_mix });
@@ -172,9 +183,9 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
       reviewDir = await mkdtemp(join(await localDirectory('.scratch/life-review'), `${draft.id}-`));
       const reviewFile = join(reviewDir, 'frames.jpg');
       await copyFile(zh.reviewPath, reviewFile);
-      const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status });
+      const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status, format: 'split' });
       exported = true;
-      json({ id: draft.id, status, path: relative(root, dest), motion: zh.motion, review: relative(root, reviewFile) });
+      json({ id: draft.id, status, path: relative(root, join(dest, draft.id)), formats: {douyin: 'video', xhs: 'image_note'}, motion: zh.motion, review: relative(root, reviewFile) });
       return 0;
     } finally {
       if (!exported && reviewDir) await rm(reviewDir, { recursive: true, force: true });
@@ -191,6 +202,7 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
     const dir = delivery.directory;
     const files = delivery.hashes;
     if (command === 'maitian-check' || command === 'maitian-plan') {
+      if (delivery.format !== 'split') throw new Error('历史共用视频仅核验，不由新链路重新登记或交接');
       const { validateMaitianEpisode, planMaitianEpisode } = await import('./maitian.ts');
       const planning = command === 'maitian-plan';
       const handoff = await mkdtemp(join(await localDirectory('.scratch/life-handoff'), `${id}-`));

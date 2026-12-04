@@ -1,0 +1,102 @@
+import { constants } from 'node:fs';
+import { copyFile, mkdtemp, rm } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import type { LifeNoteCard } from './editorial.ts';
+import { command, projectOutput, chooseFont, draw, writeTextLines, wrap, layoutUnits } from './media.ts';
+import { LIFE_PALETTES, prepareCoverArt, type LifeVisual } from './motion.ts';
+
+export const LIFE_NOTE_FILES = ['01-封面.jpg', '02-对照.jpg', '03-机制.jpg', '04-例子.jpg', '05-行动.jpg'] as const;
+const width = 1080, height = 1440;
+const tool = (name: string | undefined, fallback: string) => name && /[/\\]/u.test(name) ? resolve(name) : name ?? fallback;
+const section = ['本期问题', '两种选法', '为什么', '算一遍', '下次怎么选'];
+
+export function prepareLifeNote(cards: LifeNoteCard[]) {
+  if (!Array.isArray(cards) || cards.length !== LIFE_NOTE_FILES.length) throw new Error('需要独立的 5 页小红书图文 xhs_cards，不从视频自动截图');
+  return cards.map(({role, headline, detail, items}, index) => {
+    const split = (text: string, units: number, rows: number, field: string) => {
+      const lines = wrap(text, units, layoutUnits);
+      // Render budgets leave room for CJK closing punctuation, rather than orphaning it on a new line.
+      for (let i = 1; i < lines.length; i++) {
+        const closing = lines[i]!.match(/^[，。！？；、：）】]+/u)?.[0];
+        if (!closing) continue;
+        if (layoutUnits(lines[i - 1]! + closing) > units + 1.5) {
+          throw new Error(`小红书第 ${index + 1} 页 ${field} 有标点断行，请删减或改写`);
+        }
+        lines[i - 1] += closing;
+        lines[i] = lines[i]!.slice(closing.length);
+        if (!lines[i]) { lines.splice(i, 1); i--; }
+      }
+      if (lines.length < 1 || lines.length > rows) throw new Error(`小红书第 ${index + 1} 页 ${field} 排不下，请缩短文案（最多 ${rows} 行）`);
+      return lines;
+    };
+    return {
+      role, headline: split(headline, index === 0 ? 12 : 15, 2, '标题'), detail: split(detail, 24, 3, '说明'),
+      items: items.map(item => ({label: split(item.label, 13, 1, '对照标签'), text: split(item.text, 21, 3, '对照说明')})),
+    };
+  });
+}
+
+/** Static paper edition. Authored card text only; no video frames, TTS or browser. */
+export async function renderLifeNote(input: {
+  cards: LifeNoteCard[]; prop: LifeVisual['prop']; outputDir: string; fontFile?: string; ffmpeg?: string; ffprobe?: string;
+}): Promise<void> {
+  const cards = prepareLifeNote(input.cards);
+  const dst = await projectOutput(input.outputDir);
+  const work = await mkdtemp(join(dst, '.note-'));
+  const created: string[] = [];
+  try {
+    const font = await chooseFont('zh-CN', input.fontFile);
+    await copyFile(font, join(work, 'font.bin'));
+    const ffmpeg = tool(input.ffmpeg, 'ffmpeg'), ffprobe = tool(input.ffprobe, 'ffprobe');
+    const p = LIFE_PALETTES[({receipt:0, bag:0, phone:1, clock:1, chat:2, calendar:2, book:3} as const)[input.prop]]!;
+    await prepareCoverArt(join(work, 'prop.pam'), input.prop, p);
+    const [brand] = await writeTextLines(work, 'brand', ['普通人生活研究所']);
+    const box = (x: number, y: number, w: number, h: number, fill: string) =>
+      `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=0x${fill}:t=fill`;
+    for (const [index, page] of cards.entries()) {
+      const cover = page.role === 'cover', tagColor = index === 0 || index === 4 ? p.accent : p.punch;
+      const prefix = `n${index}`;
+      const labels = await writeTextLines(work, `${prefix}-labels`, [section[index]!, `0${index + 1} / 05`]);
+      const title = await writeTextLines(work, `${prefix}-title`, page.headline);
+      const deck = await writeTextLines(work, `${prefix}-deck`, page.detail);
+      const filters = [
+        box(85, 101, 13, 42, tagColor), box(85, 158, 909, 2, p.line), box(85, 1294, 909, 2, p.line),
+        draw(brand!, 29, 120, 109, p.soft), draw(labels[0]!, 30, 86, 204, p.soft),
+        draw(labels[1]!, 29, 878, 1328, p.soft),
+        ...title.map((file, row) => draw(file, cover ? 72 : 59, 85, 281 + row * 90, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)),
+        ...deck.map((file, row) => draw(file, 39, 89, 404 + (title.length - 1) * 80 + row * 52, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)),
+      ];
+      for (const [j, item] of page.items.entries()) {
+        const y = 702 + j * 272;
+        const label = (await writeTextLines(work, `${prefix}-i${j}-label`, item.label))[0]!;
+        const rows = await writeTextLines(work, `${prefix}-i${j}-body`, item.text);
+        const filled = page.role === 'compare' || page.role === 'action';
+        const fill = j === 0 ? p.field : p.white;
+        filters.push(...(filled ? [box(86, y, 908, 243, fill)] : [box(86, y, 908, 2, p.line)]),
+          box(106, y + 31, 9, 35, j === 0 ? p.accent : p.punch),
+          draw(label, 39, 137, y + 29, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`),
+          ...rows.map((file, n) => draw(file, 40, 139, y + 94 + n * 49, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)));
+      }
+      if (cover) filters.push(box(85, 716, 909, 515, p.field));
+      const graph = cover
+        ? `[0:v]${filters.join(',')}[base];[1:v]scale=485:485[prop];[base][prop]overlay=298:730[out]`
+        : `[0:v]${filters.join(',')}[out]`;
+      const name = LIFE_NOTE_FILES[index]!;
+      await command(ffmpeg, ['-v', 'error', '-filter_complex_threads', '1', '-f', 'lavfi', '-i', `color=c=0x${p.paper}:s=${width}x${height}`,
+        ...(cover ? ['-i', 'prop.pam'] : []), '-filter_complex', graph, '-map', '[out]', '-frames:v', '1',
+        '-c:v', 'mjpeg', '-threads', '1', '-q:v', '2', name], work);
+      const output = JSON.parse(await command(ffprobe, ['-v','error','-select_streams','v:0','-show_entries',
+        'stream=codec_name,width,height','-of','json', name], work)) as { streams?: {codec_name: string; width: number; height: number}[] };
+      const stream = output.streams?.[0];
+      if (stream?.codec_name !== 'mjpeg' || stream.width !== width || stream.height !== height) throw new Error('小红书图文图片规格失败：' + name);
+      const target = join(dst, name);
+      await copyFile(join(work, name), target, constants.COPYFILE_EXCL);
+      created.push(target);
+    }
+  } catch (err) {
+    await Promise.all(created.map(file => rm(file, {force: true})));
+    throw err;
+  } finally {
+    await rm(work, {recursive: true, force: true});
+  }
+}

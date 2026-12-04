@@ -73,33 +73,38 @@
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/SKILL.md",
-      "bytes": 5516,
-      "sha256": "f393372504f63bf9ff38e128ae96545f873fddb4a26e0530fb43a8aaf005185c"
+      "bytes": 5531,
+      "sha256": "f7143a0fe3350630fd067c0935409800547856db34077a1e63e03c982948a5ce"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/distribution.md",
-      "bytes": 998,
-      "sha256": "6777ec9c44e5cebb1d51e442ad5821dac5e671db71a6191eb04a9a9d09cd74a9"
+      "bytes": 1094,
+      "sha256": "ee8ce801f55b704d39d9ab521cc9e875a57ed4f88103c7399ba577191a0fe43d"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/editorial.md",
-      "bytes": 7021,
-      "sha256": "9a1f4b9a08d4be96061d36230eae0b79a7ff9e6bb6833f1c6dccf48ee45c21a2"
+      "bytes": 7096,
+      "sha256": "0bdbed3bc40124c043ed5f783ba85f5271253ff2426620a63ee8c5f7b891320a"
+    },
+    {
+      "local_path": ".pi/skills/life-video-pipeline/references/image-note.md",
+      "sha256": "289f240ccc93b57a0424b5c82720f330f1b9fa9876d08d621948d97e9494db14",
+      "bytes": 1536
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/motion-design.md",
-      "bytes": 5310,
-      "sha256": "110a2d82d55283a50dadd01db3b6106e043453935ce71466666bccc6e4e868c7"
+      "bytes": 5313,
+      "sha256": "0944d759b44c54fbf9e2ef84da27a8db37bb7950332974a007c79226bdd8fc9e"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/skill-routing.md",
-      "bytes": 3193,
-      "sha256": "9713a7f56a332e028bfb2386215904cd9ac26a22bfe4a19b6de3b0afdd168707"
+      "bytes": 3389,
+      "sha256": "829d77681d058bf85fae5870ecb3fdb140f273f3e6bd65ea944e020267ad3fff"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/topic-research.md",
-      "bytes": 3499,
-      "sha256": "07afe68f9bda50171cae35aa46db5ea3e1833818e151f1b97d45cd1d9f1556c1"
+      "bytes": 3911,
+      "sha256": "f171a528064e167f266d07701b8caca3ddfe3458225be67b1a2702981717e432"
     },
     {
       "local_path": ".pi/skills/tool-video-pipeline/SKILL.md",

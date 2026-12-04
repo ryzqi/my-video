@@ -15,7 +15,7 @@ export interface MaitianEpisodeInput {
   name: string;
   outputDir: string;
   zh: EpisodeMedia & { covers?: Partial<Record<CoverRatio, string>> };
-  copy: { douyin: DomesticCopy; xhs: DomesticCopy };
+  copy: { douyin: DomesticCopy; xhs?: DomesticCopy };
 }
 
 export interface MaitianEpisodePaths {
@@ -151,7 +151,7 @@ async function makeProject(staging: string, id: string, name: string, media: Epi
   const pick = (...ratios: CoverRatio[]): CoverRatio[] => ratios.filter(ratio => covers[ratio] !== undefined);
   const platforms: PublishProject['platforms'] = {
     douyin: { ...copy.douyin, covers: pick('4x3', '3x4') },
-    xhs: { ...copy.xhs, covers: pick('3x4') },
+    ...(copy.xhs ? {xhs: { ...copy.xhs, covers: pick('3x4') }} : {}),
   };
   const project: PublishProject = {
     version: 1, id, name, source: '', source_backup: MEDIA.copy,
@@ -159,12 +159,8 @@ async function makeProject(staging: string, id: string, name: string, media: Epi
     ...(durationSec === undefined ? {} : { durationSec: Math.round(durationSec) }),
     requiredTags: [], covers, platforms,
   };
-  const field = (label: string, content: string) => '**' + label + '：**\n' + content + '\n';
-  const domesticSection = (title: string, payload: DomesticCopy) => [
-    '## ' + title, field('标题', payload.title), field('正文', payload.body),
-    payload.topics.map(tag => '#' + tag).join(' '),
-  ].join('\n');
-  const md = '# ' + name + '\n\n' + [domesticSection('四、小红书', copy.xhs), domesticSection('五、抖音', copy.douyin)].join('\n\n') + '\n';
+  const sections = [...(copy.xhs ? [platformCopySection('四、小红书', copy.xhs)] : []), platformCopySection('五、抖音', copy.douyin)];
+  const md = '# ' + name + '\n\n' + sections.join('\n\n') + '\n';
   await writeFile(at('publish.json'), dump(project), { flag: 'wx' });
   await writeFile(at(MEDIA.copy), md, { flag: 'wx' });
   for (const fixed of ['publish.json', MEDIA.copy]) assets[fixed] = await sha256(at(fixed));
@@ -185,11 +181,18 @@ function missing(error: unknown): boolean {
   return (error as NodeJS.ErrnoException).code === 'ENOENT';
 }
 
+export function platformCopySection(title: string, payload: DomesticCopy): string {
+  const field = (label: string, content: string) => '**' + label + '：**\n' + content + '\n';
+  return ['## ' + title, field('标题', payload.title), field('正文', payload.body),
+    payload.topics.map(tag => '#' + tag).join(' ')].join('\n');
+}
+
 export async function exportMaitianEpisode(input: MaitianEpisodeInput): Promise<MaitianEpisodePaths> {
   assertId(input.contentId);
-  if (Object.keys(input.copy).sort().join(',') !== 'douyin,xhs') throw new Error('麦田交付仅支持抖音和小红书');
+  const keys = Object.keys(input.copy).sort().join(',');
+  if (keys !== 'douyin' && keys !== 'douyin,xhs') throw new Error('麦田交付仅支持抖音和小红书历史工程');
   const name = checked(input.name, '期名', 150);
-  const copy = { douyin: domestic(input.copy.douyin, '抖音'), xhs: domestic(input.copy.xhs, '小红书') };
+  const copy = { douyin: domestic(input.copy.douyin, '抖音'), ...(input.copy.xhs ? {xhs: domestic(input.copy.xhs, '小红书')} : {}) };
   const output = resolve(input.outputDir);
   const bundle = join(output, input.contentId);
   const zhId = idFor(input.contentId);
@@ -201,7 +204,7 @@ export async function exportMaitianEpisode(input: MaitianEpisodeInput): Promise<
     const manifest = dump({
       schemaVersion: 2, contentId: input.contentId,
       packages: [
-        { id: zhId, locale: 'zh-CN', platforms: ['douyin', 'xhs'], project: zhId + '/publish.json', assets: zh },
+        { id: zhId, locale: 'zh-CN', platforms: Object.keys(copy), project: zhId + '/publish.json', assets: zh },
       ],
     });
     const reuse = async (): Promise<boolean> => {
@@ -261,7 +264,7 @@ export async function planMaitianEpisode(maitianRoot: string, episode: MaitianEp
   const hub = join(cwd, 'src', 'hub.mjs');
   await assertRegularFile(hub);
   await assertRegularFile(episode.manifest);
-  const manifest = JSON.parse(await readFile(episode.manifest, 'utf8')) as { contentId: string; schemaVersion: number };
+  const manifest = JSON.parse(await readFile(episode.manifest, 'utf8')) as { contentId: string; schemaVersion: number; packages?: {platforms?: string[]}[] };
   if (manifest.schemaVersion !== 2) throw new Error('不支持的麦田交付清单版本');
   assertId(manifest.contentId);
   const configPath = resolve(cwd, process.env.MAITIAN_CONFIG || 'config.json');
@@ -292,8 +295,10 @@ export async function planMaitianEpisode(maitianRoot: string, episode: MaitianEp
   const file = join(physical, 'publish.json');
   await assertRegularFile(file);
   const packageData = JSON.parse(await readFile(file, 'utf8')) as PublishProject & { schedule?: unknown };
+  const intent = manifest.packages?.[0]?.platforms?.slice().sort().join(',');
   if (packageData.version !== 1 || packageData.id !== id || packageData.schedule !== undefined
-      || Object.keys(packageData.platforms ?? {}).sort().join(',') !== 'douyin,xhs') {
+      || (intent !== 'douyin' && intent !== 'douyin,xhs') || manifest.packages?.length !== 1
+      || Object.keys(packageData.platforms ?? {}).sort().join(',') !== intent) {
     throw new Error('麦田仅接受未定时的抖音／小红书交付工程：' + id);
   }
   const existing = await readExisting(id);
