@@ -55,6 +55,21 @@ test('preview CLI exports two public files without covers and verifies internal 
     const retired = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', oldConfig);
     assert.equal(retired.status, 1);
     assert.match(retired.stderr, /单路中文配音配置/);
+    const easy = cli('check', '--episode', join(temp, 'episode.json'));
+    assert.equal(easy.status, 0, easy.stderr);
+    assert.deepEqual(JSON.parse(easy.stdout).writing.issues, []);
+    const badCopy = structuredClone(episode);
+    badCopy.copy.douyin.title = '一定要看到最后，超市燕麦这样买';
+    await writeFile(join(temp, 'bad-copy.json'), JSON.stringify(badCopy));
+    const writing = cli('check', '--episode', join(temp, 'bad-copy.json'));
+    assert.equal(writing.status, 2, writing.stderr);
+    assert.equal(JSON.parse(writing.stdout).decision, 'revise_writing');
+    assert.equal(JSON.parse(writing.stdout).writing.issues[0].path, 'copy.douyin.title');
+    for (const mode of ['preview', 'run']) {
+      const blocked = cli(mode, '--board', join(temp, 'board.json'), '--episode', join(temp, 'bad-copy.json'), '--config', 'no-tts-config.json');
+      assert.equal(blocked.status, 1);
+      assert.match(blocked.stderr, /先改稿.*[\s\S]*copy\.douyin\.title/u);
+    }
     const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
     const motion = { renderer: 'editorial-illustration-v3', matched: 2, handoffs: 2 };
@@ -74,6 +89,11 @@ test('preview CLI exports two public files without covers and verifies internal 
       `${id}-中文.mp4`, `${id}-中文-发布素材.md`,
     ].sort());
     assert.ok((await readFile(join(delivery.directory, '.life', id, 'zh-subtitles.srt'), 'utf8')).includes(' --> '));
+    const publishingCopy = await readFile(join(delivery.directory, `${id}-中文-发布素材.md`), 'utf8');
+    assert.ok(publishingCopy.includes(episode.copy.douyin.title));
+    assert.ok(publishingCopy.includes(episode.copy.xhs.title));
+    assert.ok(publishingCopy.includes('2. 标价 ÷ 净含量（克）× 100'));
+
   } finally {
     if (review) await rm(dirname(review), {recursive: true, force: true});
     const delivery = await locateLifeDelivery(output, id);

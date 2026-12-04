@@ -253,7 +253,7 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
     const path = `copy.${platform}`;
     const copy = object(rawCopy[platform], path, ['title', 'body', 'topics']);
     return {
-      title: zhText(string(copy.title, `${path}.title`, 4, platform === 'xhs' ? 20 : 55, true), `${path}.title`),
+      title: zhText(string(copy.title, `${path}.title`, 4, platform === 'xhs' ? 20 : 30, true), `${path}.title`),
       body: zhText(string(copy.body, `${path}.body`, 8, platform === 'xhs' ? 900 : 350), `${path}.body`),
       topics: tagList(copy.topics, `${path}.topics`),
     };

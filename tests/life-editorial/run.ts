@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { reviewLifeWriting } from '../../src/life/writing.ts';
 import { assertLifeNarrativeReady, assertLifePublicationAllowed, LIFE_PILLAR_MIX, validateLifeEditorial, type LifeEditorial } from '../../src/life/editorial.ts';
 
 const fixture = (): LifeEditorial => JSON.parse(readFileSync(new URL('./unit-price.json', import.meta.url), 'utf8'));
@@ -132,4 +133,52 @@ test('visible scene briefs are bounded and cannot introduce invented evidence', 
   assert.throws(() => validateLifeEditorial(edited(draft => {
     draft.scenes[0]!.narration = 'Not written for a Chinese-speaking audience.';
   })), /未检测到中文/);
+});
+
+test('copy desk differentiates reused prose from shared objects, facts and examples', () => {
+  const update = edited(draft => {
+    draft.copy.xhs.body = '这两袋先算成 100 克，再想想哪袋自己吃得完。这里的价格仅供计算示例。';
+    draft.copy.douyin.body = '把这两袋先算成 100 克，再想想哪袋自己吃得完。这里的价格仅供计算示例。';
+  });
+  assert.deepEqual(reviewLifeWriting(fixture()).issues, []);
+  const issues = reviewLifeWriting(update).issues;
+  assert.ok(issues.some(issue => issue.path === 'copy.xhs.body' && issue.code === 'copy_near_duplicate' && issue.level === 'error'));
+  update.copy.xhs.body = '净含量看包装背面。举例：12 元 300 克，换成每 100 克就是 4 元。先算出来，再按自己这周吃多少选。';
+  assert.ok(!reviewLifeWriting(update).issues.some(issue => issue.code === 'copy_near_duplicate'));
+});
+
+test('copy desk locates template openings, pasted narration, title echoes and empty engagement asks', () => {
+  const draft = edited(d => {
+    d.scenes[0]!.narration = '一定要看到最后，你就知道该买哪袋了。';
+    d.scenes.at(-1)!.narration += '点个关注。';
+    d.copy.douyin.title = '后悔没早知道，燕麦居然要这么选';
+    d.copy.xhs.body = d.scenes[1]!.narration;
+  });
+  assert.deepEqual(reviewLifeWriting(draft).issues.map(({path, code, level}) => [path, code, level]), [
+    ['scenes[0].narration', 'formulaic_hook', 'error'],
+    ['copy.douyin.title', 'formulaic_hook', 'error'],
+    ['copy.xhs.body', 'pasted_narration', 'error'],
+    ['scenes[4].narration', 'engagement_bait', 'error'],
+  ]);
+  const quoted = edited(d => {
+    d.copy.douyin.body = d.copy.douyin.title + '。别被“后悔没早知道”式的标题影响，先看看净含量。';
+    d.scenes[1]!.narration = '值得注意的是，价签没写每百克。';
+    d.scenes[2]!.narration = '值得注意的是，计算时要用同一单位。';
+  });
+  assert.deepEqual(reviewLifeWriting(quoted).issues.map(({code, level}) => [code, level]), [
+    ['repeat_title', 'suggestion'], ['repeated_transition', 'suggestion'],
+  ]);
+});
+
+test('writing guidance points at the actual vendored Chinese editing skill', () => {
+  const guide = readFileSync(new URL('../../.pi/skills/life-video-pipeline/references/skill-routing.md', import.meta.url), 'utf8');
+  const path = guide.match(/\x60(humanizer-zh\/[^`]*\/SKILL\.md)\x60/u)?.[1];
+  assert.ok(path);
+  assert.match(readFileSync(new URL(`../../.pi/reference-library/${path}`, import.meta.url), 'utf8'), /Humanizer-zh/i);
+});
+
+test('platform headline length is checked before rendering and before handoff', () => {
+  assert.throws(() => validateLifeEditorial(edited(draft => {
+    draft.copy.douyin.title = '燕'.repeat(31);
+  })), /copy.douyin.title/);
 });

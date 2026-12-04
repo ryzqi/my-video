@@ -6,6 +6,7 @@ import { lifeEvidenceKey, selectLifeTopics } from './selection.ts';
 import { LIFE_TOPIC_SOURCES } from './topic-sources.ts';
 import { LIFE_MOTION_RENDERER } from './motion.ts';
 import { lifeTtsMode, prepareLifeScenes } from './media.ts';
+import { reviewLifeWriting } from './writing.ts';
 import { exportLifeDelivery, lifeDeliveryDate, lifeInventory as inventory, locateLifeDelivery, materializeLifeDelivery, verifyLifeDelivery } from './delivery.ts';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -111,15 +112,19 @@ export async function lifeMain(args: string[]): Promise<number> {
     const opt = flags(tail, command === 'check' ? ['--episode'] : ['--board','--episode','--config']);
     const { assertLifeNarrativeReady, assertLifePublicationAllowed } = await import('./editorial.ts');
     const draft = assertLifeNarrativeReady(await input(opt('--episode')));
+    const writing = reviewLifeWriting(draft);
+    const blockers = writing.issues.filter(issue => issue.level === 'error');
     if (command === 'check') {
       if (draft.risk === 'low') {
         prepareLifeScenes(draft.scenes, 'zh-CN');
       }
       json({ id: draft.id, risk: draft.risk, sources: draft.sources.length, claims: draft.claims.length,
-        decision: draft.risk === 'low' ? 'structure_checked' : 'human_review_required' });
-      return draft.risk === 'low' ? 0 : 2;
+        decision: draft.risk !== 'low' ? 'human_review_required' : blockers.length ? 'revise_writing' : 'structure_checked', writing });
+      return draft.risk === 'low' && !blockers.length ? 0 : 2;
     }
     assertLifePublicationAllowed(draft);
+    if (blockers.length) throw new Error(`请先改稿（life check 可见全部问题）：
+${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
     if (!safeId.test(draft.id) || draft.id.startsWith('selftest-')) throw new Error('正式制作需要非夹具选题 ID');
     const selected = selectLifeTopics(await input(opt('--board')), new Date().toISOString());
     const preview = command === 'preview';

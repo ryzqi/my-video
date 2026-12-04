@@ -130,3 +130,7 @@ npm run life -- feedback --id <id> --db <麦田目录>/data/hub.db
 ## 验证
 
 `npm run test:life` 运行选题、中文编辑、日期平铺交付、两个公开文件与内部字幕、真实 CLI 预览渲染、同日多期、旧目录防覆盖、哈希篡改/路径映射阻断、文件冲突回滚和原生发布工程重建回归。CLI 预览使用短音调夹具，只证明导出链路，不证明正式配音质量。`npm run test:life:media` 需要含 `drawtext` 的 FFmpeg；使用可移植 PCM 夹具。测试音频只用于真实渲染、批量与逐句接口、封面尺寸、缺失及静音输出检查，不作为正式发布建议。`npm run test:voice` 用小型真实 Qwen2 检查低内存初始化、严格权重加载与推理一致性；这些夹具不证明正式配音的自然程度。
+
+### 文案改稿和检查
+
+主 Skill 先写口播，再独立写抖音介绍和小红书可查笔记，按[项目文案规范](../.pi/skills/life-video-pipeline/references/editorial.md#先写得对再写得像人说话)逐句回改。`life check` 输出 `writing.issues`（字段、原因、修改建议）；出现 `revise_writing` 时，`run` 和 `preview` 不会开始配音。标题词或事实可以跨平台共用，机器只阻止可识别的套话、正文近似复用及整段搬旁白等问题。文本好不好、事实真不真，仍要对照稿子和证据判断。
