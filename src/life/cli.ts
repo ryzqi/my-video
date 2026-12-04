@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectLifeTopics } from './selection.ts';
+import { exportLifeDelivery, lifeDeliveryDate, lifeInventory as inventory, locateLifeDelivery, materializeLifeDelivery, verifyLifeDelivery } from './delivery.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -20,7 +21,7 @@ const usage = `普通人生活研究所
   npm run life -- maitian-plan --id <选题 ID> --maitian-root <已安装麦田目录> --inbox <麦田发布根或其子目录>
   npm run life -- feedback --id <选题 ID> --db <麦田数据库>
 
-run 只制作并导出麦田项目，不访问创作者后台或点击发布。
+run 只制作并导出到 output/本机日期/，不访问创作者后台或点击发布。
 `;
 
 function flags(args: string[], required: string[]) {
@@ -64,20 +65,6 @@ const hash = async (path: string) => {
   for await (const bytes of createReadStream(path)) sha.update(bytes);
   return sha.digest('hex');
 };
-
-async function inventory(dir: string, sub = ''): Promise<Record<string, string>> {
-  const hashes: Record<string, string> = Object.create(null);
-  for (const name of (await readdir(join(dir, sub))).sort()) {
-    if (!sub && name === 'receipt.json') continue;
-    const path = sub ? `${sub}/${name}` : name;
-    const abs = join(dir, path);
-    const info = await lstat(abs);
-    if (info.isDirectory()) Object.assign(hashes, await inventory(dir, path));
-    else if (info.isFile()) hashes[path] = await hash(abs);
-    else throw new Error(`交付中出现非常规文件：${path}`);
-  }
-  return hashes;
-}
 
 type Voice = { ttsExecutable: string; ttsArgs: string[]; fontFile?: string };
 type Config = { zh: Voice; en: Voice; ffmpeg?: string; ffprobe?: string };
@@ -136,13 +123,12 @@ export async function lifeMain(args: string[]): Promise<number> {
     const c = config(await input(opt('--config')));
     const { renderLifeVideo, renderLifeCovers } = await import('./media.ts');
     const { exportMaitianEpisode } = await import('./maitian.ts');
-    const output = await localDirectory(preview ? '.scratch/life-preview' : 'output/life');
+    const output = await localDirectory(preview ? '.scratch/life-preview' : 'output');
     const work = await localDirectory('.scratch/life');
     const status = preview ? 'preview_not_publishable' : 'exported_not_published';
-    const dest = join(output, draft.id);
+    const date = lifeDeliveryDate();
     const lock = join(work, draft.id);
-    try { await lstat(dest); throw new Error('成片已存在，不覆盖'); }
-    catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
+    if (await locateLifeDelivery(output, draft.id)) throw new Error('成片已存在，不覆盖');
     try { await mkdir(lock); }
     catch (e) { if ((e as NodeJS.ErrnoException).code === 'EEXIST') throw new Error('同一选题正在制作或上次进程未退出；确认无运行后再清除该选题的 .scratch/life 目录'); throw e; }
     try {
@@ -155,7 +141,7 @@ export async function lifeMain(args: string[]): Promise<number> {
       if (!zhCovers.douyin || !zhCovers.xiaohongshu || !enCovers.youtube) throw new Error('缺少平台封面');
       const assembled = join(lock, 'assembled');
       await mkdir(assembled);
-      const exported = await exportMaitianEpisode({
+      await exportMaitianEpisode({
         contentId: draft.id, name: draft.topic, outputDir: assembled,
         zh: { video: zh.videoPath, subtitle: zh.subtitlePath, durationSec: zh.durationSeconds, covers: { '4x3': zhCovers.douyin, '3x4': zhCovers.xiaohongshu } },
         en: { video: en.videoPath, subtitle: en.subtitlePath, durationSec: en.durationSeconds, covers: { '16x9': enCovers.youtube } },
@@ -163,12 +149,7 @@ export async function lifeMain(args: string[]): Promise<number> {
       });
       await write(join(assembled, 'editorial.json'), draft);
       await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of, target_mix: selected.target_mix });
-      await write(join(assembled, 'receipt.json'), {
-        schema_version: '1.0.0', id: draft.id, state: status,
-        zh: relative(assembled, exported.zh).split(sep).join('/'),
-        en: relative(assembled, exported.en).split(sep).join('/'), hashes: await inventory(assembled)
-      });
-      await rename(assembled, dest);
+      const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status });
       json({ id: draft.id, status, path: relative(root, dest) });
       return 0;
     } finally { await rm(lock, { recursive: true, force: true }); }
@@ -178,52 +159,47 @@ export async function lifeMain(args: string[]): Promise<number> {
     const id = opt('--id');
     if (!safeId.test(id)) throw new Error('选题 ID 无效');
     const preview = command === 'verify-preview';
-    const zone = preview ? ['.scratch', 'life-preview'] : ['output', 'life'];
-    const dir = await projectPath(join(...zone, id));
-    if (!within(join(await realpath(root), ...zone), dir)) throw new Error('交付路径无效');
-    const receiptPath = join(dir, 'receipt.json');
-    if (!(await lstat(receiptPath)).isFile()) throw new Error('缺少有效交付凭证');
-    const receipt = mapping(await readJson(receiptPath));
-    const files = await inventory(dir);
-    const expected = mapping(receipt.hashes);
-    const zh = `${id}/${id}-zh`, en = `${id}/${id}-en`;
-    if (receipt.id !== id || receipt.schema_version !== '1.0.0' || receipt.state !== (preview ? 'preview_not_publishable' : 'exported_not_published') ||
-      receipt.zh !== zh || receipt.en !== en || !files[`${zh}/publish.json`] || !files[`${en}/publish.json`] ||
-      Object.keys(expected).length !== Object.keys(files).length ||
-      Object.entries(files).some(([k, v]) => expected[k] !== v)) throw new Error('交付缺文件、混入额外文件，或哈希发生改动');
+    const output = await localDirectory(preview ? '.scratch/life-preview' : 'output');
+    const delivery = await verifyLifeDelivery(output, id, preview ? 'preview_not_publishable' : 'exported_not_published');
+    const dir = delivery.directory;
+    const files = delivery.hashes;
     if (command === 'maitian-check' || command === 'maitian-plan') {
       const { validateMaitianEpisode, planMaitianEpisode } = await import('./maitian.ts');
       const planning = command === 'maitian-plan';
-      let bundle = join(dir, id);
-      if (planning) {
-        // The upstream publisher may update receipts in its own working copy; keep our export immutable.
-        const inbox = await realpath(opt('--inbox'));
-        if (!(await lstat(inbox)).isDirectory() || inbox === dir || within(dir, inbox) || within(inbox, dir)) {
-          throw new Error('选择与原始交付分离、已存在的麦田目录');
-        }
-        const dest = join(inbox, id);
-        try {
-          const d = await lstat(dest);
-          if (!d.isDirectory() || d.isSymbolicLink()) throw new Error('麦田副本路径无效');
-        } catch (e) {
-          if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
-          const staged = await mkdtemp(join(inbox, '.life-handoff-'));
+      const handoff = await mkdtemp(join(await localDirectory('.scratch/life-handoff'), `${id}-`));
+      try {
+        await materializeLifeDelivery(delivery, handoff);
+        let bundle = join(handoff, id);
+        if (planning) {
+          // The upstream publisher may update receipts in its own working copy; keep our export immutable.
+          const inbox = await realpath(opt('--inbox'));
+          if (!(await lstat(inbox)).isDirectory() || inbox === dir || within(dir, inbox) || within(inbox, dir)) {
+            throw new Error('选择与原始交付分离、已存在的麦田目录');
+          }
+          const dest = join(inbox, id);
           try {
-            await cp(bundle, join(staged, id), { recursive: true, force: false, errorOnExist: true });
-            await rename(join(staged, id), dest);
-          } finally { await rm(staged, { recursive: true, force: true }); }
+            const d = await lstat(dest);
+            if (!d.isDirectory() || d.isSymbolicLink()) throw new Error('麦田副本路径无效');
+          } catch (e) {
+            if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+            const staged = await mkdtemp(join(inbox, '.life-handoff-'));
+            try {
+              await cp(bundle, join(staged, id), { recursive: true, force: false, errorOnExist: true });
+              await rename(join(staged, id), dest);
+            } finally { await rm(staged, { recursive: true, force: true }); }
+          }
+          const digest = await inventory(dest);
+          const original = Object.entries(files).filter(([k]) => k.startsWith(`${id}/`));
+          if (original.length !== Object.keys(digest).length ||
+              original.some(([k, v]) => digest[k.slice(id.length + 1)] !== v)) {
+            throw new Error('麦田工作副本已修改，拒绝重新覆盖或登记，请核对既有计划');
+          }
+          bundle = dest;
         }
-        const digest = await inventory(dest);
-        const original = Object.entries(files).filter(([k]) => k.startsWith(`${id}/`));
-        if (original.length !== Object.keys(digest).length ||
-            original.some(([k, v]) => digest[k.slice(id.length + 1)] !== v)) {
-          throw new Error('麦田工作副本已修改，拒绝重新覆盖或登记，请核对既有计划');
-        }
-        bundle = dest;
-      }
-      const paths = { manifest: join(bundle, 'maitian-handoff.json'), zh: join(bundle, `${id}-zh`), en: join(bundle, `${id}-en`) };
-      const result = await (planning ? planMaitianEpisode : validateMaitianEpisode)(opt('--maitian-root'), paths);
-      json({ id, status: planning ? 'maitian_registered_unscheduled' : 'maitian_validated_not_published', result });
+        const paths = { manifest: join(bundle, 'maitian-handoff.json'), zh: join(bundle, `${id}-zh`), en: join(bundle, `${id}-en`) };
+        const result = await (planning ? planMaitianEpisode : validateMaitianEpisode)(opt('--maitian-root'), paths);
+        json({ id, status: planning ? 'maitian_registered_unscheduled' : 'maitian_validated_not_published', result });
+      } finally { await rm(handoff, { recursive: true, force: true }); }
     } else if (command === 'feedback') {
       const { readMaitianFeedback } = await import('./maitian.ts');
       json(readMaitianFeedback(opt('--db'), id));
