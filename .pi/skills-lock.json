@@ -118,9 +118,6 @@
       "role": "普通人生活研究所双语三平台内容工作流；工具实测流程供显式请求使用",
       "installed_skills": [
         "life-video-pipeline",
-        "life-topic-research",
-        "life-editorial",
-        "life-distribution",
         "tool-video-pipeline",
         "source-radar",
         "topic-screen",
@@ -137,10 +134,10 @@
         "metrics-review"
       ],
       "source_profile": "由本项目维护；新流程的可执行合同见 src/life/，工作流见 docs/life-workflow.md，旧工具流程见 docs/production-workflow.md。不自动升级第三方技能或依赖。",
-      "stage_map": "life select → life check → life run → life verify / maitian-check → feedback；旧工具工作流单独使用",
+      "stage_map": "life-video-pipeline 单入口：学习内置参考、完成真实选题和双语稿件，执行 life select/check/run/verify；麦田校验与回读按需",
       "runtime_requirements": "生活流程使用 Node、FFmpeg/FFprobe、独立双语 TTS；麦田、扩展与真人登录仅在显式对接时需要。旧工具流程使用原 Chromium/Remotion/配音和对齐环境。",
       "integrity_manifest": ".pi/skills-manifests/pipeline-skills.json",
-      "integrity_manifest_sha256": "5abe6646028c0494f4a6690863cec913fc09a5386bbc0b1945e523911cc3eaf3"
+      "integrity_manifest_sha256": "d5b5d1f6aac6d41f4d14311aa875397ba7766bf9e344399e87d94abd4c23dc26"
     },
     {
       "bundle": "humanizer-zh",

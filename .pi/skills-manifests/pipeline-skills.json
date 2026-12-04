@@ -12,24 +12,24 @@
       "sha256": "644708a63b56cad95a9e2988c8624eb667ff215167a938fdbe637eb33625a026"
     },
     {
-      "local_path": ".pi/skills/pipeline-skills/skills/life-distribution/SKILL.md",
-      "bytes": 1270,
-      "sha256": "4af3a9d3b756deab82bb6b8c3e4ffb4d451ffd14e00f084c28380c450c6d034c"
-    },
-    {
-      "local_path": ".pi/skills/pipeline-skills/skills/life-editorial/SKILL.md",
-      "bytes": 1796,
-      "sha256": "cbac94d11813f54278104f0884d534fb8a3c0cc32260c2208779e0c5fabd86b4"
-    },
-    {
-      "local_path": ".pi/skills/pipeline-skills/skills/life-topic-research/SKILL.md",
-      "bytes": 1641,
-      "sha256": "9922ecc913f60d7113cffb3a165e99c8f32e323cf7d405bfdfc1646f37662aa5"
-    },
-    {
       "local_path": ".pi/skills/pipeline-skills/skills/life-video-pipeline/SKILL.md",
-      "bytes": 1632,
-      "sha256": "a53ffe17d143600ef30bb7f1733c6549c5637ad7471279389d84e2a4780811a0"
+      "bytes": 4374,
+      "sha256": "1c992292bb0bfc7762fd7b7b3800dd763359fadc1f94f2741e7e242b7fab9418"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/life-video-pipeline/references/distribution.md",
+      "bytes": 1100,
+      "sha256": "efc9cd97e097349622357f0546af63af6044d93845d2694c4c1e862c6a24e1c4"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/life-video-pipeline/references/editorial.md",
+      "bytes": 1584,
+      "sha256": "5415363bbb0d368ab6860a41c1faaeba296c190896291027007f66f1baa7c715"
+    },
+    {
+      "local_path": ".pi/skills/pipeline-skills/skills/life-video-pipeline/references/topic-research.md",
+      "bytes": 1439,
+      "sha256": "ae1760bf78b06e6c1a79e7958c807c158c2a28eb25be7604e04394a1f2aeea2d"
     },
     {
       "local_path": ".pi/skills/pipeline-skills/skills/metrics-review/SKILL.md",

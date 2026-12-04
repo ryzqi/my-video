@@ -11,7 +11,9 @@
 
 [首批 20 个选题备忘](life-topic-backlog.md)是待验证的备选，不是已经发现的热榜；可以从这里开始调研。
 
-依次运行：
+日常只调用一次 `@life-video-pipeline 自动选题，制作一期抖音、小红书、YouTube Shorts`。主技能自行收集信息、写入本轮两份 JSON、使用可用的本机配音配置并执行到核验；未要求发布时止于可交接的麦田工程。也可写「续跑 <选题 ID>」复用已留下的材料。
+
+以下为技能内部命令，以及手动排错入口：
 
 ```powershell
 npm run life -- select --board input/life/topics.json
@@ -22,9 +24,9 @@ npm run life -- verify --id <id>
 
 ## 需求输入与事实账本
 
-1. 依项目技能 `life-video-pipeline` / `life-topic-research` 调研。可用 [抖音官方热点](https://www.douyin.com/share/billboard)、经授权的官方 API、小红书站内创作灵感与真实搜索、YouTube 本地市场或自己的 Studio；公开聚合与舆情用于旁证。默认没有联网采集守护进程，也不需要进入私人后台。来源取不到就保留未知，不补造数据。示例 [需求输入形状](../tests/life/board.example.json) 是离线夹具；固定时间戳会过期，不要重置时间冒充新观测。夹具只走 `life preview` / `life verify-preview`，只写 `.scratch/life-preview`，无法通过正式交付入口登记麦田。
+1. 由主技能读取[需求研究参考](../.pi/skills/pipeline-skills/skills/life-video-pipeline/references/topic-research.md)调研。可用 [抖音官方热点](https://www.douyin.com/share/billboard)、经授权的官方 API、小红书站内创作灵感与真实搜索、YouTube 本地市场或自己的 Studio；公开聚合与舆情用于旁证。默认没有联网采集守护进程，也不需要进入私人后台。来源取不到就保留未知，不补造数据。示例 [需求输入形状](../tests/life/board.example.json) 是离线夹具；固定时间戳会过期，不要重置时间冒充新观测。夹具只走 `life preview` / `life verify-preview`，只写 `.scratch/life-preview`，无法通过正式交付入口登记麦田。
 2. 每条留 `id`、栏目、受众、任务结论、画面形式和观察。不同转载服务的相同原榜只计一个平台。事件/季节/常青的证据最多用 48 小时/7 天/30 天。保留真发布历史，同一内容的多平台记录不重复计数；栏目权重只用于同分，并不保证 30/25/25/20 机械排期。
-3. 依 `life-editorial` 做资料与稿件。结构样本见 [单位价格示例](../tests/life-editorial/unit-price.json)。中英文应独立自然、使用相同事实 ID；文案分别服务抖音、小红书和 YouTube。程序会核对证据字段、重复、事实 ID 覆盖和部分高风险信号，不能证明一手身份、文字含义、翻译或医学结论；撰稿者必须真实打开并核对出处和对外文案。需要人工复核的条目不会导出，不提供脚本自批或通过改标签绕过检查的路径。
+3. 由主技能读取[双语编辑参考](../.pi/skills/pipeline-skills/skills/life-video-pipeline/references/editorial.md)写稿。结构样本见 [单位价格示例](../tests/life-editorial/unit-price.json)。中英文应独立自然、使用相同事实 ID；文案分别服务抖音、小红书和 YouTube。程序会核对证据字段、重复、事实 ID 覆盖和部分高风险信号，不能证明一手身份、文字含义、翻译或医学结论；撰稿者必须真实打开并核对出处和对外文案。需要人工复核的条目不会导出，不提供脚本自批或通过改标签绕过检查的路径。
 4. 首批 21 条可把财富职场、健康生活、孩子教育各做 7 条，独立于平时四栏目初始权重。保持近似时长、制作质量、发布时段。第 1/3/7 天同平台对比背后的实际分母和指标，成熟后再测试 70/20/10；没有足够数据不自动下结论。
 
 ## 双语成片
