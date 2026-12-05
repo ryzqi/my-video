@@ -1,11 +1,8 @@
-/** Input contract for the Chinese 普通人生活研究所 workflow.
+/** Input contract for the Chinese 普通人的 AI 实操 workflow.
  * Validation checks structure and editorial invariants, not source authenticity or claim entailment.
  */
-export const LIFE_PILLARS = ['wealth', 'health', 'children', 'society'] as const;
+export const LIFE_PILLARS = ['everyday', 'wealth', 'health', 'children', 'society'] as const;
 export type LifePillar = typeof LIFE_PILLARS[number];
-export const LIFE_PILLAR_MIX: Record<LifePillar, number> = {
-  wealth: 35, health: 30, children: 30, society: 5,
-};
 export const LIFE_RISK_FACTORS = [
   'medical_advice', 'financial_advice', 'child_psychology', 'legal_advice', 'minor_privacy', 'unverified_sensitive_claim',
 ] as const;

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { createHash } from 'node:crypto';
+import { assertPracticeReceipt, practiceDraftProblems, type Practice } from './practice.ts';
 import { lstat, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,9 +16,10 @@ import { exportLifeDelivery, lifeDeliveryDate, locateLifeDelivery, verifyLifeDel
 
 const root = resolve(import.meta.dirname, '../..');
 const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const usage = `普通人生活研究所
+const usage = `普通人的 AI 实操
 
   npm run life -- sources
+  npm run life -- practice-proof --receipt <input/life/practice/记录.json>
   npm run life -- select --board <项目内 JSON>
   npm run life -- check --episode <项目内 JSON>
   npm run life -- run --board <项目内 JSON> --episode <项目内 JSON> --config <本机可信配置 JSON>
@@ -58,6 +61,20 @@ async function localDirectory(raw: string) {
     if (!info.isDirectory() || info.isSymbolicLink()) throw new Error('拒绝使用链接目录或普通文件作为输出目录');
   }
   return dir;
+}
+async function practiceReceipt(raw: string) {
+  if (!/^input\/life\/practice\/[a-z0-9-]+\.json$/.test(raw)) throw new Error('实测回执必须位于 input/life/practice/<id>.json');
+  const location = await projectPath(raw);
+  if (location !== resolve(await realpath(root), raw)) throw new Error('拒绝使用实测回执链接');
+  const info = await lstat(location);
+  if (!info.isFile() || info.size > 16_384) throw new Error('实测回执必须为不超过 16 KB 的普通 JSON 文件');
+  const bytes = await readFile(location);
+  return { hash: createHash('sha256').update(bytes).digest('hex'), document: JSON.parse(bytes.toString('utf8')) as unknown };
+}
+async function verifyPractice(chosen: {practice: Practice}) {
+  const { hash, document } = await practiceReceipt(chosen.practice.test.receipt);
+  if (hash !== chosen.practice.test.sha256) throw new Error('实测回执 SHA-256 不匹配，不能用改写过的回执制作');
+  assertPracticeReceipt(chosen, document);
 }
 const readJson = async (path: string): Promise<unknown> => JSON.parse(await readFile(path, 'utf8'));
 const input = async (path: string) => readJson(await projectPath(path));
@@ -102,9 +119,16 @@ export async function lifeMain(args: string[]): Promise<number> {
     json(LIFE_TOPIC_SOURCES);
     return 0;
   }
+  if (command === 'practice-proof') {
+    const raw = flags(tail, ['--receipt'])('--receipt');
+    const proof = await practiceReceipt(raw);
+    json({ receipt: raw, sha256: proof.hash });
+    return 0;
+  }
   if (command === 'select') {
     const opt = flags(tail, ['--board']);
     const result = selectLifeTopics(await input(opt('--board')), new Date().toISOString());
+    for (const candidate of result.shortlist) await verifyPractice(candidate);
     json(result);
     return result.shortlist.length ? 0 : 2;
   }
@@ -154,6 +178,10 @@ ${entryProblems.join('\n')}`);
     const solutionProblems = solutionDraftProblems(chosen.solution, draft);
     if (solutionProblems.length) throw new Error(`解决方法未落地：
 ${solutionProblems.join('\n')}`);
+    const practiceProblems = practiceDraftProblems(chosen.practice, draft);
+    if (practiceProblems.length) throw new Error(`原创实测未落地：
+${practiceProblems.join('\n')}`);
+    await verifyPractice(chosen);
     prepareLifeScenes(draft.scenes, 'zh-CN');
     const c = config(await input(opt('--config')));
     const { renderLifeVideo } = await import('./media.ts');
@@ -175,7 +203,7 @@ ${solutionProblems.join('\n')}`);
       await renderLifeVideo({ ...common, ...c.voice, language: 'zh-CN', scenes: draft.scenes, outputDir: videoDir });
       await writeFile(join(videoDir, 'copy.md'), formatLifePublishingCopy('douyin', draft.copy.douyin), { flag: 'wx' });
       await write(join(assembled, 'editorial.json'), draft);
-      await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of, target_mix: selected.target_mix });
+      await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of });
       const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status });
       json({ id: draft.id, status, path: relative(root, join(dest, draft.id)), formats: {douyin: 'video', xhs: 'image_note'} });
       return 0;

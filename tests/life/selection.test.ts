@@ -4,19 +4,29 @@ import { readFile } from 'node:fs/promises';
 import { selectLifeTopics } from '../../src/life/selection.ts';
 
 const fixture = JSON.parse(await readFile(new URL('./board.example.json', import.meta.url), 'utf8'));
-const example = fixture.topics[0];
+const firsthandExample = fixture.topics[0];
+const example = { ...firsthandExample, practice: { ...firsthandExample.practice, route: 'peer-trend',
+  test: { ...firsthandExample.practice.test, by: 'agent' },
+  peer: {
+    url: firsthandExample.gap.references[0].url, source_title: '群里收到一张通知图怎么识字', hook: '模拟开头给出一张手上的原始截图',
+    rhythm: '模拟随后拿出控制条件并给安装门槛', observed_metric: '仅夹具字段，没有真实平台数字',
+    original_delta: '用自己生成的图做同一句原文的清晰度控制',
+    trend_url: 'https://example.org/synthetic-trend', trend_term: '模拟观察到聊天图片里的字怎么复制',
+    observed_at: '2026-12-03T12:00:00Z',
+  },
+}};
 const [decision, query] = example.observations;
 const now = '2026-12-03T13:00:00Z';
 const select = (topics = [example], history: unknown[] = []) => selectLifeTopics({ ...fixture, topics, history }, now);
 
-test('retains the story, gap, observed demand and deterministic pillar target', () => {
+test('retains the story, gap, observed demand and deterministic firsthand preference', () => {
   const r = selectLifeTopics(fixture, now);
   assert.equal(r.shortlist[0]?.id, example.id);
   assert.equal(r.shortlist[0]?.usable.length, 2);
   assert.deepEqual(r.shortlist[0]?.corroborated_by, ['fixture-query', 'fixture-question']);
   assert.deepEqual(r.shortlist[0]?.angle, example.angle);
   assert.deepEqual(r.shortlist[0]?.markets, ['zh']);
-  assert.deepEqual(r.target_mix, { wealth: .35, health: .30, children: .30, society: .05 });
+  assert.equal(r.shortlist[0]?.practice.route, 'recent-pitfall');
   assert.deepEqual(selectLifeTopics(fixture, now), r);
 });
 test('rank and observations cannot imply reach; popular awareness does not beat a concrete decision', () => {
@@ -70,7 +80,7 @@ test('published premise survives aliases and duplicate history does not fill mix
   const rest = ['wealth','children'].map((pillar, i) => ({ ...example, id: 'new-' + i, premise_key: 'other-' + i, pillar, depth: { ...example.depth, outcome: pillar === 'children' ? 'learning-autonomy' : 'net-income' }, topic: '新题' + i }));
   const renamed = { ...example, id: 'renamed', topic: '换个标题问同一件事' };
   const result = select([example, renamed, ...rest], history);
-  assert.deepEqual(result.shortlist.map(x => x.id), ['new-1', 'new-0']);
+  assert.deepEqual(result.shortlist.map(x => x.id), ['new-0', 'new-1']);
   assert.equal(result.rows.find(x => x.id === 'renamed')?.eligible, false);
 });
 test('same wording or premise is short-listed only once', () => {
@@ -86,7 +96,7 @@ test('bad IDs, example domains in production, private URLs and legacy score-only
     { ...example, observations: [{ ...decision, url }] }
   ])]) assert.throws(() => select(topics));
   assert.throws(() => selectLifeTopics({ ...fixture, fixture: false }, now), /示例域名/);
-  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0','5.1.0','5.2.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
+  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0','5.1.0','5.2.0','5.3.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
 });
 
 test('rejects the reported USB-C checklist even with two valid signals and a filled decision form', () => {
@@ -150,7 +160,7 @@ test('rejects product efficiency even with two valid signals and a completed-loo
   assert.throws(() => select([{ ...example, depth: { ...example.depth, outcome: 'physical-function' } }]), /须与栏目对应/);
 });
 
-test('accepts evidence-backed human stakes in each core desk and ranks society as fallback', () => {
+test('accepts AI practices in any human context without pillar quotas', () => {
   const rows = [
     { ...example, id:'school', pillar:'children', premise_key:'school-autonomy', topic:'先让孩子记，还是家长直接转述？',
       depth: { ...example.depth, outcome:'learning-autonomy' } },
@@ -158,11 +168,11 @@ test('accepts evidence-backed human stakes in each core desk and ranks society a
       depth: { ...example.depth, outcome:'recovery-and-rest' } },
     { ...example, id:'care', pillar:'society', premise_key:'care-coordination', topic:'买了扫地机器人以后，家里谁还得负责提醒？',
       depth: { ...example.depth, outcome:'care-distribution' }, visual:3, clarity:3 },
-    { ...example, id:'income', premise_key:'net-hour-pay', topic:'流水涨了，为什么家里能留下的钱反而少了？', visual:2,
+    { ...example, pillar:'wealth', id:'income', premise_key:'net-hour-pay', topic:'流水涨了，为什么家里能留下的钱反而少了？', visual:2,
       depth: { ...example.depth, outcome:'net-income' } },
   ];
   const r = select(rows);
-  assert.deepEqual(r.shortlist.map(x=>x.id), ['night','school','income']);
+  assert.deepEqual(r.shortlist.map(x=>x.id), ['care','night','school']);
   assert.equal(r.rows.find(x=>x.id==='care')?.eligible, true);
   assert.equal(select([rows[2]]).shortlist[0]?.id, 'care');
 });
@@ -225,17 +235,36 @@ test('rejects a polished topic that simply restates the symptom or cites no mech
 
 test('requires practical actions and verified external recommendations, but not a tool for its own sake', () => {
   const base = example.solution;
-  const missing = select([{ ...example, solution: { ...base, kind: 'website' } }]);
+  const practice = { ...example.practice, category: 'ai-workflow' };
+  const missing = select([{ ...example, practice, solution: { ...base, kind: 'website', resource: undefined } }]);
   assert.match(missing.rows[0]!.reasons.join(), /官方原页/);
   assert.equal(missing.shortlist.length, 0);
   assert.match(select([{ ...example, solution: { ...base, first_step: '保持耐心多沟通' } }]).rows[0]!.reasons.join(), /不能只写口号/);
   assert.equal(select([{ ...example, solution: { ...base, first_step: base.fallback } }]).shortlist.length, 0);
   const resource = { official_url: 'https://example.org/fixture-resource', checked_at: '2026-12-03T09:00:00Z',
-    access: '模拟官方公开下载入口，不是线上实测情况' };
-  const r = { ...example, solution: { ...base, kind: 'open-source', name: 'Fixture Calc', resource } };
+    access: '模拟官方公开下载入口，不是线上实测情况', cost: '软件免费，需要设备与安装时间', account: '不用登录，需安装其他语言包', privacy: '本地使用不需要上传用户文件' };
+  const r = { ...example, solution: { ...base, kind: 'open-source', name: 'Tesseract', resource } };
   assert.match(select([r]).rows[0]!.reasons.join(), /开源许可证/);
   assert.equal(select([{ ...r, solution: { ...r.solution, resource: { ...resource, license: 'MPL-2.0' } } }]).shortlist.length, 1);
   assert.match(select([{ ...r, solution: { ...r.solution, resource: { ...resource,
     checked_at: '2026-08-01T09:00:00Z', license: 'MPL-2.0' } } }]).rows[0]!.reasons.join(), /近 30 天/);
-  assert.equal(select().shortlist[0]?.solution.kind, 'method');
+  assert.equal(select([{ ...example, practice, solution: { ...base, kind:'method', resource: undefined } }]).shortlist[0]?.solution.kind, 'method');
+});
+
+test('qualified fresh personal experience takes precedence over a higher-scoring trend', () => {
+  const personal = { ...firsthandExample, observations: [decision], gap: { ...firsthandExample.gap, references: [firsthandExample.gap.references[0]] }};
+  const trending = { ...example, id: 'trend-lane', premise_key: 'fallback-lane', topic: '另一个题：同事发来的通知小图怎么识字' };
+  const r = select([trending, personal]);
+  assert.deepEqual(r.shortlist.map(x => x.id), [personal.id]);
+  assert.ok(r.rows[0]!.score < r.rows[1]!.score);
+  assert.equal(select([trending, { ...personal, observations: [] }]).shortlist[0]?.id, trending.id);
+});
+test('rejects peer-only discovery, synthetic firsthand, stale replay and a fake broad audience', () => {
+  const p = firsthandExample.practice;
+  assert.match(select([{ ...example, practice: { ...example.practice, peer: undefined } }]).rows[0]!.reasons.join(), /备用路线/);
+  assert.match(select([{ ...firsthandExample, practice: { ...p, test: { ...p.test, by:'agent' } } }]).rows[0]!.reasons.join(), /冒充亲历/);
+  assert.match(select([{ ...firsthandExample, practice: { ...p, test: { ...p.test, tested_at:'2026-11-03T12:00:00Z' } } }]).rows[0]!.reasons.join(), /最近 14 日/);
+  assert.match(select([{ ...firsthandExample, practice: { ...p, reach: { ...p.reach, contexts:[p.reach.contexts[0], p.reach.contexts[0] + '。'] } } }]).rows[0]!.reasons.join(), /两个普通人/);
+  assert.match(select([{ ...firsthandExample, practice: { ...p, test: { ...p.test, after: p.test.before } } }]).rows[0]!.reasons.join(), /实际结果/);
+  assert.equal(select([{ ...firsthandExample, observations: [{...decision, origin:'creator-self'}, query] }]).shortlist.length, 0);
 });

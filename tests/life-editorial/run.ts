@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { reviewLifeWriting } from '../../src/life/writing.ts';
-import { assertLifeNarrativeReady, assertLifePublicationAllowed, LIFE_PILLAR_MIX, validateLifeEditorial, type LifeEditorial } from '../../src/life/editorial.ts';
+import { assertLifeNarrativeReady, assertLifePublicationAllowed, LIFE_PILLARS, validateLifeEditorial, type LifeEditorial } from '../../src/life/editorial.ts';
 
 const fixture = (): LifeEditorial => JSON.parse(readFileSync(new URL('./unit-price.json', import.meta.url), 'utf8'));
 const edited = (edit: (draft: LifeEditorial) => void): LifeEditorial => {
@@ -11,9 +11,9 @@ const edited = (edit: (draft: LifeEditorial) => void): LifeEditorial => {
   return draft;
 };
 
-test('keeps four account pillars and treats the mix as a declared editorial target', () => {
-  assert.deepEqual(LIFE_PILLAR_MIX, { wealth: 35, health: 30, children: 30, society: 5 });
-  for (const pillar of Object.keys(LIFE_PILLAR_MIX) as LifeEditorial['pillar'][]) {
+test('keeps everyday AI and human context labels without editorial quotas', () => {
+  assert.deepEqual(LIFE_PILLARS, ['everyday', 'wealth', 'health', 'children', 'society']);
+  for (const pillar of LIFE_PILLARS) {
     assert.equal(validateLifeEditorial(edited(draft => { draft.pillar = pillar; })).pillar, pillar);
   }
 });

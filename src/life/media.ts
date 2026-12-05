@@ -221,7 +221,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
   const committed: string[] = [];
   try {
     await copyFile(font, join(work, 'font.bin'));
-    await writeFile(join(work, 'brand.txt'), '普通人生活研究所');
+    await writeFile(join(work, 'brand.txt'), '普通人的 AI 实操');
     if (ttsMode === 'batch') {
       const jobFile = join(work, 'speech-job.json');
       const segments = parsed.flatMap((scene, index) => scene.cues.map((text, cueIndex) => ({
@@ -406,7 +406,7 @@ export async function renderLifeCovers(input: LifeCoverInput): Promise<Partial<R
   const paths: Partial<Record<LifeCoverPlatform, string>> = {};
   try {
     await copyFile(font, join(work, 'font.bin'));
-    await writeFile(join(work, 'brand.txt'), '普通人生活研究所');
+    await writeFile(join(work, 'brand.txt'), '普通人的 AI 实操');
     for (const platform of platforms) {
       const { width, height, extension, palette } = COVER_SPECS[platform];
       const portrait = height > width;

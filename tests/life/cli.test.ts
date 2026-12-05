@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,7 @@ const cwd = fileURLToPath(new URL('../../', import.meta.url));
 const cli = (...args: string[]) => spawnSync(process.execPath, ['src/life/cli.ts', ...args], { cwd, encoding: 'utf8' });
 
 test('fixture is rejected by production run before TTS or publishing is attempted', () => {
-  const r = cli('run', '--board', 'tests/life/board.example.json', '--episode', 'tests/life-editorial/unit-price.json',
+  const r = cli('run', '--board', 'tests/life/board.example.json', '--episode', 'tests/life-editorial/screenshot-ocr.json',
     '--config', 'nonexistent-production-config.json');
   assert.equal(r.status, 1);
   assert.match(r.stderr, /测试需求板不能用于正式交付/);
@@ -30,14 +30,24 @@ test('preview CLI exports video and verified note pages without a motion review 
   const temp = await mkdtemp(join(area, 'life-cli-test-'));
   const id = `fixture-delivery-${randomUUID().slice(0, 8)}`;
   const output = join(area, 'life-preview');
+  const receipt = `input/life/practice/${id}.json`;
   try {
     const board = JSON.parse(await readFile(join(cwd, 'tests/life/board.example.json'), 'utf8'));
-    const episode = JSON.parse(await readFile(join(cwd, 'tests/life-editorial/unit-price.json'), 'utf8'));
+    const episode = JSON.parse(await readFile(join(cwd, 'tests/life-editorial/screenshot-ocr.json'), 'utf8'));
     const now = new Date().toISOString();
     board.topics[0].id = id;
     // These are explicitly synthetic fixture observations, never production demand evidence.
     for (const observation of board.topics[0].observations) observation.observed_at = observation.signal_at = now;
     episode.id = id;
+    const practice = board.topics[0].practice;
+    const { receipt: _old, sha256: _hash, ...values } = practice.test;
+    values.tested_at = now;
+    const proof = JSON.stringify({schema_version:'1.0.0', subject:practice.subject, ...values});
+    await mkdir(join(cwd, 'input/life/practice'), {recursive: true});
+    await writeFile(join(cwd, receipt), proof, {flag:'wx'});
+    practice.test = { ...values, receipt, sha256:createHash('sha256').update(proof).digest('hex') };
+    assert.deepEqual(JSON.parse(cli('practice-proof', '--receipt', receipt).stdout), {receipt, sha256:practice.test.sha256});
+
     const voice = { ttsExecutable: process.execPath, ttsArgs: [join(cwd, 'tests/life/tts-fixture.mjs'), '{jobFile}'] };
     const config = { schema_version: '2.0.0', voice,
       ...(process.env.FFMPEG ? { ffmpeg: process.env.FFMPEG } : {}),
@@ -126,6 +136,23 @@ test('preview CLI exports video and verified note pages without a motion review 
     assert.match(missingAction.stderr, /解决方法未落地/);
     assert.match(missingAction.stderr, /抖音结尾/);
     assert.match(missingAction.stderr, /小红书行动页/);
+    const noResult = structuredClone(episode);
+    noResult.xhs_cards.find((c: {role: string}) => c.role === 'example').headline = '只说原因，不展示测试结果';
+    await writeFile(join(temp, 'no-result.json'), JSON.stringify(noResult));
+    const omitted = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'no-result.json'), '--config', 'missing.json');
+    assert.match(omitted.stderr, /小红书示例页须展示/);
+
+    await writeFile(join(cwd, receipt), proof + '\n');
+    const tamperedReceipt = cli('select', '--board', join(temp, 'board.json'));
+    assert.equal(tamperedReceipt.status, 1);
+    assert.match(tamperedReceipt.stderr, /SHA-256 不匹配/);
+    const changed = structuredClone(board);
+    changed.topics[0].practice.test.sha256 = createHash('sha256').update(proof + '\n').digest('hex');
+    changed.topics[0].practice.test.environment = '临时改写没有验证过的环境';
+    await writeFile(join(temp, 'changed-proof.json'), JSON.stringify(changed));
+    const forged = cli('preview', '--board', join(temp, 'changed-proof.json'), '--episode', join(temp, 'episode.json'), '--config', 'missing.json');
+    assert.match(forged.stderr, /环境.*与选题不一致/);
+    await writeFile(join(cwd, receipt), proof);
     const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
     const renderReport = JSON.parse(rendered.stdout);
@@ -153,7 +180,7 @@ test('preview CLI exports video and verified note pages without a motion review 
     }
     const markdown = await readFile(join(note, '笔记.md'), 'utf8');
     assert.ok(markdown.includes(episode.copy.xhs.title));
-    assert.ok(markdown.includes('2. 标价 ÷ 净含量（克）× 100'));
+    assert.ok(markdown.includes('2. 用手机相册识字'));
     assert.ok(!markdown.includes(episode.copy.douyin.title));
     assert.deepEqual((await readdir(join(delivery.directory, '.life', id))).sort(),
       ['editorial.json', 'receipt.json', 'selection.json', 'zh-subtitles.srt']);
@@ -172,6 +199,7 @@ test('preview CLI exports video and verified note pages without a motion review 
       await rm(join(delivery.directory, id), {recursive: true, force: true});
       await rm(join(delivery.directory, '.life', id), { recursive: true, force: true });
     }
+    await rm(join(cwd, receipt), {force:true});
     await rm(temp, { recursive: true, force: true });
   }
 });
@@ -179,9 +207,9 @@ test('preview CLI exports video and verified note pages without a motion review 
 test('exposes Chinese demand, discovery and fact collection routes', () => {
   const result = cli('sources');
   assert.equal(result.status, 0, result.stderr);
-  const {board_version, desks, routes} = JSON.parse(result.stdout);
-  assert.equal(board_version, '5.3.0');
-  assert.deepEqual(desks.map((d: {pillar: string}) => d.pillar), ['children','wealth','health','society']);
+  const {board_version, order, routes} = JSON.parse(result.stdout);
+  assert.equal(board_version, '6.0.0');
+  assert.deepEqual(order, ['recent-learning','recent-pitfall','peer-trend']);
   assert.ok(routes.some((x: {role: string}) => x.role === 'reported_case'));
   assert.deepEqual([...new Set(routes.map((x: { market: string }) => x.market))].sort(), ['global','zh']);
   assert.ok(routes.some((x: {role: string; market: string}) => x.role === 'audience_case' && x.market === 'zh'));

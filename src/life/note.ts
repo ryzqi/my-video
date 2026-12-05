@@ -50,7 +50,7 @@ export async function renderLifeNote(input: {
     const ffmpeg = tool(input.ffmpeg, 'ffmpeg'), ffprobe = tool(input.ffprobe, 'ffprobe');
     const p = LIFE_PALETTES[({receipt:0, bag:0, phone:1, clock:1, chat:2, calendar:2, book:3} as const)[input.prop]]!;
     await prepareCoverArt(join(work, 'prop.pam'), input.prop, p);
-    const [brand] = await writeTextLines(work, 'brand', ['普通人生活研究所']);
+    const [brand] = await writeTextLines(work, 'brand', ['普通人的 AI 实操']);
     const box = (x: number, y: number, w: number, h: number, fill: string) =>
       `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=0x${fill}:t=fill`;
     for (const [index, page] of cards.entries()) {

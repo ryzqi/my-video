@@ -2,13 +2,14 @@
 import { isIP } from 'node:net';
 import { SOLUTION_KINDS, solutionPlanProblems, type LifeSolution } from './solution.ts';
 import { entryPlanProblems, type LifeEntryPlan } from './attention.ts';
-import { LIFE_PILLARS, LIFE_PILLAR_MIX, LIFE_RISK_FACTORS, detectLifeRiskMarkers } from './editorial.ts';
+import { PRACTICE_ROUTES, PRACTICE_CATEGORIES, practiceProblems, type Practice } from './practice.ts';
+import { LIFE_PILLARS, LIFE_RISK_FACTORS, detectLifeRiskMarkers } from './editorial.ts';
 
-export const LIFE_TOPIC_BOARD_VERSION = '5.3.0';
+export const LIFE_TOPIC_BOARD_VERSION = '6.0.0';
 export const PILLARS = LIFE_PILLARS;
 export type Pillar = typeof PILLARS[number];
-const SHARE = Object.fromEntries(PILLARS.map(pillar => [pillar, LIFE_PILLAR_MIX[pillar] / 100])) as Record<Pillar, number>;
 export const OUTCOMES = {
+  everyday: ['document-work', 'photo-media', 'study-work', 'daily-organization', 'digital-access'],
   wealth: ['net-income', 'income-stability', 'household-cashflow'],
   health: ['physical-function', 'recovery-and-rest', 'care-access'],
   children: ['learning-autonomy', 'learning-opportunity', 'child-routine'],
@@ -18,12 +19,12 @@ const PROOF_KINDS = ['documented-rule', 'recorded-contrast', 'observed-associati
 const SCOPES = ['human-outcome', 'product-efficiency', 'single-purchase', 'generic-advice'] as const;
 const PRESSURE = ['time-conflict', 'cash-risk', 'access-barrier', 'responsibility-shift', 'capacity-limit', 'incentive-mismatch'] as const;
 
-const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'owned', 'community', 'v2ex', 'douban', 'zhihu', 'baidu', 'kuaishou', 'wechat-channels', 'reporting'] as const;
+const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'owned', 'community', 'v2ex', 'douban', 'zhihu', 'baidu', 'kuaishou', 'wechat-channels', 'reporting', 'github'] as const;
 const KINDS = ['board', 'search', 'comments', 'post', 'analytics', 'interview'] as const;
 const PURPOSES = ['audience_case', 'reported_case', 'audience_intent', 'discovery'] as const;
-const EDITORIAL_LANES = ['life-decision', 'basic-troubleshooting', 'generic-checklist', 'product-intro'] as const;
+const EDITORIAL_LANES = ['ai-practice', 'life-decision', 'basic-troubleshooting', 'generic-checklist', 'product-intro'] as const;
 const AXES = ['money', 'time', 'effort', 'relationship', 'control', 'health', 'opportunity'] as const;
-const FORMATS = ['calculation', 'scenario', 'diagram', 'checklist'] as const;
+const FORMATS = ['calculation', 'scenario', 'diagram', 'checklist', 'demo'] as const;
 const TRACKS = ['event', 'seasonal', 'evergreen'] as const;
 const TTL = { event: 48, seasonal: 168, evergreen: 2160 };
 const HOUR_MS = 3_600_000;
@@ -116,7 +117,7 @@ const isReferencePage = (value: string): boolean => {
     || (/(?:^|\.)dell\.com$/u.test(host) && /\/support\/kbdoc(?:\/|$)/u.test(path))
     || (/(?:^|\.)usb\.org$/u.test(host) && /\/(?:document-library|sites\/default\/files)(?:\/|$)/u.test(path));
 };
-const caseSignal = (v: Signal): boolean => !isReferencePage(v.url) && v.intent !== 'curiosity' && Boolean(v.consequence)
+const caseSignal = (v: Signal): boolean => !isReferencePage(v.url) && !/^(?:trend|trending|hot|hotboard|rank)(?:\/|$)/iu.test(new URL(v.url).pathname.slice(1)) && v.intent !== 'curiosity' && Boolean(v.consequence)
   && ((v.role === 'audience_case' && v.platform !== 'reporting' && v.provenance === 'first_party'
     && (v.kind === 'post' || v.kind === 'comments'))
     || (v.role === 'reported_case' && v.platform === 'reporting' && v.provenance === 'original_reporting'
@@ -155,7 +156,7 @@ function independentSignals(signals: Signal[], requiredCase: string): Signal[] {
 export function selectLifeTopics(input: unknown, asOf: string) {
   const ref = instant(asOf, 'as_of');
   const board = record(input, '选题板');
-  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 5.3.0 重新采集需求板或补齐可执行解法；保留原发日期并复核证据');
+  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 6.0.0 重新采集需求板，补真实经历或趋势原作、实测回执和大众任务；不伪造旧记录');
   if (board.fixture !== undefined && typeof board.fixture !== 'boolean') fail('fixture');
   const history = list(board.history ?? [], 0, 64, 'history').map((raw) => {
     const row = record(raw, 'history item');
@@ -165,14 +166,6 @@ export function selectLifeTopics(input: unknown, asOf: string) {
   }).filter(row => row.date <= ref).sort((a, b) => b.date - a.date);
   const seenHistory = new Set(history.map(row => row.id));
   const seenPremises = new Set(history.filter(row => row.premise !== undefined).map(row => row.premise));
-  const countedIds = new Set<string>();
-  const countedPremises = new Set<string>();
-  const recent = history.filter(row => {
-    const alreadyCounted = countedIds.has(row.id) || (row.premise !== undefined && countedPremises.has(row.premise));
-    countedIds.add(row.id);
-    if (row.premise !== undefined) countedPremises.add(row.premise);
-    return !alreadyCounted && row.date >= ref - 30 * 86_400_000;
-  }).slice(0, 20);
   const seen = new Set<string>();
   const fixture = board.fixture === true;
   const rows = list(board.topics, 0, 60, 'topics').map(raw => {
@@ -236,8 +229,52 @@ export function selectLifeTopics(input: unknown, asOf: string) {
         official_url: evidenceUrl(resourceRow.official_url, 'solution.resource.official_url'),
         checked_at: new Date(instant(resourceRow.checked_at, 'solution.resource.checked_at')).toISOString(),
         access: substantive(resourceRow.access, 240, 'solution.resource.access'),
+        ...(resourceRow.cost === undefined ? {} : {cost: substantive(resourceRow.cost, 140, 'solution.resource.cost')}),
+        ...(resourceRow.account === undefined ? {} : {account: substantive(resourceRow.account, 140, 'solution.resource.account')}),
+        ...(resourceRow.privacy === undefined ? {} : {privacy: substantive(resourceRow.privacy, 180, 'solution.resource.privacy')}),
         ...(resourceRow.license === undefined ? {} : { license: str(resourceRow.license, 100, 'solution.resource.license') }),
       } } : {}),
+    };
+    const rawPractice = record(row.practice, 'topic.practice');
+    const rawReach = record(rawPractice.reach, 'practice.reach');
+    const rawTest = record(rawPractice.test, 'practice.test');
+    const rawPeer = rawPractice.peer === undefined ? undefined : record(rawPractice.peer, 'practice.peer');
+    const receipt = str(rawTest.receipt, 240, 'practice.test.receipt');
+    const sha256 = str(rawTest.sha256, 64, 'practice.test.sha256');
+    if (!/^input\/life\/practice\/[a-z0-9-]+\.json$/.test(receipt) || !/^[a-f0-9]{64}$/.test(sha256)) fail('实测回执路径或 SHA-256 无效');
+    const practice: Practice = {
+      route: pick(rawPractice.route, PRACTICE_ROUTES, 'practice.route'),
+      category: pick(rawPractice.category, PRACTICE_CATEGORIES, 'practice.category'),
+      subject: str(rawPractice.subject, 100, 'practice.subject'),
+      task: substantive(rawPractice.task, 180, 'practice.task'),
+      origin_note: substantive(rawPractice.origin_note, 200, 'practice.origin_note'),
+      reach: {
+        contexts: list(rawReach.contexts, 2, 4, 'practice.reach.contexts').map(x => substantive(x, 100, 'practice.reach.contexts')),
+        search: str(rawReach.search, 24, 'practice.reach.search'),
+        barrier: substantive(rawReach.barrier, 180, 'practice.reach.barrier'),
+      },
+      test: {
+        tested_at: new Date(instant(rawTest.tested_at, 'practice.test.tested_at')).toISOString(),
+        by: pick(rawTest.by, ['creator', 'agent'] as const, 'practice.test.by'),
+        environment: substantive(rawTest.environment, 180, 'practice.test.environment'),
+        input: substantive(rawTest.input, 240, 'practice.test.input'),
+        before: substantive(rawTest.before, 240, 'practice.test.before'),
+        after: substantive(rawTest.after, 240, 'practice.test.after'),
+        boundary: substantive(rawTest.boundary, 240, 'practice.test.boundary'),
+        visible_result: substantive(rawTest.visible_result, 28, 'practice.test.visible_result'),
+        receipt, sha256,
+      },
+      ...(rawPeer ? {peer: {
+        url: evidenceUrl(rawPeer.url, 'practice.peer.url'),
+        source_title: substantive(rawPeer.source_title, 160, 'practice.peer.source_title'),
+        hook: substantive(rawPeer.hook, 200, 'practice.peer.hook'),
+        rhythm: substantive(rawPeer.rhythm, 200, 'practice.peer.rhythm'),
+        observed_metric: substantive(rawPeer.observed_metric, 180, 'practice.peer.observed_metric'),
+        original_delta: substantive(rawPeer.original_delta, 240, 'practice.peer.original_delta'),
+        trend_url: evidenceUrl(rawPeer.trend_url, 'practice.peer.trend_url'),
+        trend_term: substantive(rawPeer.trend_term, 120, 'practice.peer.trend_term'),
+        observed_at: new Date(instant(rawPeer.observed_at, 'practice.peer.observed_at')).toISOString(),
+      }} : {}),
     };
     const review_flags = [...new Set(list(row.review_flags, 0, LIFE_RISK_FACTORS.length, 'review_flags')
       .map(flag => pick(flag, LIFE_RISK_FACTORS, 'review_flags')))];
@@ -276,12 +313,12 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     const observations = list(row.observations, 0, 16, 'topic.observations').map(signal);
     if (new Set(observations.map(e => e.id)).size !== observations.length) fail(`重复的需求证据 ID：${id}`);
     const isFixtureUrl = (value: string) => /(?:^|\.)(?:example\.(?:com|net|org))\.?$/i.test(new URL(value).hostname);
-    if (!fixture && [...observations, ...gap.references, ...decision.fact_basis, {url: explanation.fact_url}, ...(solution.resource ? [{url: solution.resource.official_url}] : [])].some(({ url }) => isFixtureUrl(url))) fail(`正式板不能使用示例域名：${id}`);
+    if (!fixture && [...observations, ...gap.references, ...decision.fact_basis, {url: explanation.fact_url}, ...(solution.resource ? [{url: solution.resource.official_url}] : []), ...(practice.peer ? [practice.peer, {url: practice.peer.trend_url}] : [])].some(({ url }) => isFixtureUrl(url))) fail(`正式板不能使用示例域名：${id}`);
     const usable = observations.filter(e => {
       const age = ref - Date.parse(e.signal_at);
       return Date.parse(e.observed_at) <= ref && age >= 0 && age <= TTL[track] * HOUR_MS;
     });
-    const direct = independentSignals(usable.filter(signal => signal.market === 'zh' && directDemand(signal)), decision.case_id);
+    const direct = independentSignals(usable.filter(signal => signal.market === 'zh' && signal.origin !== 'creator-self' && directDemand(signal)), decision.case_id);
     const caseEvidence = usable.find(s => s.id === decision.case_id && caseSignal(s));
     const directPages = new Set(observations.map(x => lifeEvidenceKey(x.url)));
     const depthInputs = [depth.without_product, depth.bearer, depth.repeated_loss, depth.boundary].map(normalize);
@@ -293,19 +330,21 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     const checkTitle = /(?:先查|排查|故障|怎么(?:修|连接)|\b(?:fix|troubleshoot)\b)/iu.test(topic)
       && /(?:[一二三四五六七八九十0-9]+处|[一二三四五六七八九十0-9]+步|故障|无信号|没画面|黑屏|没声音|无法连接|check|steps?|not working)/iu.test(topic);
     const comparable = new Set(gap.references.map(x => lifeEvidenceKey(x.url))).size;
-    const mix = recent.length ? SHARE[pillar] - recent.filter(item => item.pillar === pillar).length / recent.length : 0;
+    if (practice.peer && !gap.references.some(x => lifeEvidenceKey(x.url) === lifeEvidenceKey(practice.peer!.url))) {
+      fail('备用路线的同行原作须在 gap.references 留下拆解记录');
+    }
     const score_parts = {
       demand: direct.reduce((sum, s) => sum + demandWeight(s), 0),
-      opportunity: 2 * Math.min(comparable, 2),
+      breadth: 2 * Math.min(practice.reach.contexts.length, 3),
       clarity,
       visual,
     };
     const score = Object.values(score_parts).reduce((sum, v) => sum + v, 0);
-    const reasons = [...entryPlanProblems(entry), ...solutionPlanProblems(solution, ref)];
+    const reasons = [...entryPlanProblems(entry), ...solutionPlanProblems(solution, ref), ...practiceProblems(practice, solution, ref)];
     if (normalize(entry.xhs.search_term).length < 3) reasons.push('小红书检索词需包含具体任务或处境');
     if (seenHistory.has(id) || seenPremises.has(premise_key)) reasons.push('已有发布记录或相同决策主题');
     if (clarity < 2 || visual < 2) reasons.push('范围不够具体或无法展示');
-    if (lane !== 'life-decision' || checkTitle) reasons.push('基础排查、设备常识、通用清单和产品介绍不进入生活研究所主线');
+    if (lane !== 'ai-practice' || (/USB.?C/iu.test(topic) && checkTitle)) reasons.push('纯设备基础排查、泛观点和产品功能介绍不进入 AI 实操主线');
     if (depth.scope !== 'human-outcome' || productMetric) reasons.push('只优化设备效率、单次省钱或泛建议，不是可独立于产品成立的人本选题');
     if (new Set(depthInputs).size !== depthInputs.length) reasons.push('立意要分别交代去掉产品后的冲突、代价承担者、持续后果与边界');
     const argumentFields = [explanation.why, explanation.discriminator, explanation.lever, explanation.limit];
@@ -317,24 +356,26 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     if (!decision.fact_basis.some(f => lifeEvidenceKey(f.url) === lifeEvidenceKey(explanation.fact_url))) {
       reasons.push('机制论证必须绑定 decision.fact_basis 中的一手机制出处');
     }
-    if (direct.length < 2) reasons.push('缺少两条跨渠道、独立且新鲜的中文受众需求证据；榜单、转载、手册和搜索结果数量不计');
+    if (direct.length < (practice.route === 'peer-trend' ? 2 : 1)) reasons.push(
+      '缺少独立且新鲜的中文受众需求证据；亲历路线需至少一个外部原问，备用路线需两条跨渠道信号；榜单、转载、手册和搜索结果数量不计');
     if (!caseEvidence || !direct.some(s => s.id === decision.case_id)) reasons.push('必须绑定具体现实代价的原发或原创采访个案，且该证据与其他直接需求独立');
     if (!hasFactBasis) reasons.push('一方经历不能同时充当机制与限制的事实依据');
     if (repeats || normalize(decision.hinge) === normalize(decision.model)) reasons.push('两种条件必须改变选择和结果，仅换措辞或罗列步骤不算信息增量');
     if (new Set(Object.values(angle).map(normalize)).size !== ANGLE_FIELDS.length) reasons.push('故事切口字段重复，缺少冲突、机制、条件、行动或可展示的回报');
-    if (comparable < 2 || normalize(gap.common_answer) === normalize(gap.new_angle)) reasons.push('没有核对至少两条同题内容并给出不同的解法');
+    if (comparable < (practice.route === 'peer-trend' ? 2 : 1) || normalize(gap.common_answer) === normalize(gap.new_angle)) reasons.push('没找到同题原作并给出不同解法；备用路线须拆至少两条');
     for (const flag of detectLifeRiskMarkers([topic, audience, payoff, depth.without_product, depth.bearer, depth.repeated_loss, depth.boundary, ...argumentFields, decision.hidden_cost, decision.hinge, decision.model,
-      ...decision.options.flatMap(o => [o.when, o.action, o.outcome]), ...Object.values(angle), gap.new_angle, ...Object.values(entry.douyin), ...Object.values(entry.xhs), solution.name, solution.first_step, solution.fit, solution.limit, solution.fallback, solution.resource?.access ?? ''].join('\n'))) {
+      ...decision.options.flatMap(o => [o.when, o.action, o.outcome]), ...Object.values(angle), practice.task, practice.test.visible_result, gap.new_angle, ...Object.values(entry.douyin), ...Object.values(entry.xhs), solution.name, solution.first_step, solution.fit, solution.limit, solution.fallback, solution.resource?.access ?? ''].join('\n'))) {
       if (!review_flags.includes(flag)) review_flags.push(flag);
     }
     const disposition = reasons.length ? 'rejected' : review_flags.length ? 'review' : 'ready';
     if (disposition === 'review') reasons.push('达到立意与证据门槛，但须人工复核，不进入自动出片');
-    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, depth, entry, solution, review_flags, disposition, decision, angle, gap, score, score_parts,
-      mix: Number(mix.toFixed(4)), independent: direct.length, corroborated_by: direct.map(s => s.id), direct_demand: direct.map(s => s.id),
+    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, depth, entry, solution, practice, review_flags, disposition, decision, angle, gap, score, score_parts,
+      independent: direct.length, corroborated_by: direct.map(s => s.id), direct_demand: direct.map(s => s.id),
       markets: [...new Set(direct.map(s => s.market))], observations, usable, reasons, eligible: !reasons.length };
   });
-  rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || Number(a.pillar === 'society') - Number(b.pillar === 'society')
-    || b.score - a.score || b.mix - a.mix || (a.id < b.id ? -1 : 1));
+  rows.sort((a, b) => Number(b.eligible) - Number(a.eligible)
+    || Number(a.practice.route === 'peer-trend') - Number(b.practice.route === 'peer-trend')
+    || b.score - a.score || Date.parse(b.practice.test.tested_at) - Date.parse(a.practice.test.tested_at) || (a.id < b.id ? -1 : 1));
   const topics = new Set<string>();
   const premises = new Set<string>();
   for (const row of rows) {
@@ -343,7 +384,9 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     if (topics.has(key) || premises.has(row.premise_key)) { row.eligible = false; row.disposition = 'rejected'; row.reasons.push('本轮相同题目已占位'); }
     else { topics.add(key); premises.add(row.premise_key); }
   }
-  return { schema_version: LIFE_TOPIC_BOARD_VERSION, as_of: new Date(ref).toISOString(), fixture, target_mix: SHARE,
-    shortlist: rows.filter(x => x.eligible).slice(0, 3),
+  const candidates = rows.filter(x => x.eligible);
+  const firsthand = candidates.filter(x => x.practice.route !== 'peer-trend');
+  return { schema_version: LIFE_TOPIC_BOARD_VERSION, as_of: new Date(ref).toISOString(), fixture,
+    shortlist: (firsthand.length ? firsthand : candidates).slice(0, 3),
     review_queue: rows.filter(x => x.disposition === 'review'), rows };
 }

@@ -1,0 +1,204 @@
+{
+  "schema_version": "2.0.0",
+  "id": "screenshot-ocr-demo",
+  "pillar": "everyday",
+  "topic": "截图里的字怎么复制？先换清晰原图再识字",
+  "risk": "low",
+  "risk_factors": [],
+  "sources": [
+    {
+      "id": "ocr-image-quality",
+      "kind": "primary",
+      "url": "https://tesseract-ocr.github.io/tessdoc/ImproveQuality.html",
+      "title": "Tesseract ImproveQuality guide",
+      "accessed_at": "2026-12-03",
+      "excerpt": "Rescaling and noise removal may affect OCR results."
+    }
+  ],
+  "claims": [
+    {
+      "id": "image-quality",
+      "source_ids": [
+        "ocr-image-quality"
+      ],
+      "zh": "分辨率和噪声等输入条件会影响光学字符识别。"
+    }
+  ],
+  "copy": {
+    "douyin": {
+      "title": "同一行字，为什么一张截图识别不出来？",
+      "body": "一张是缩略图，另一张是清楚的原图。拿同一句话先做个对照，通知里的门牌号还得对原图。",
+      "topics": [
+        "截图识字",
+        "开源工具"
+      ]
+    },
+    "xhs": {
+      "title": "截图文字怎么复制？先找回原图",
+      "body": "1. 回到聊天或相册，找到清晰原图。\n2. 用手机相册识字；如果已有本地 Tesseract，也可以识别。\n3. 识字后对照原图核一遍日期和号码。\n这里只展示一个英文样本，不代表所有截图。",
+      "topics": [
+        "截图文字",
+        "图片转文字"
+      ]
+    }
+  },
+  "scenes": [
+    {
+      "narration": "这两张图写的是同一句话。左边识别不到，换右边，同一行字能复制了。",
+      "headline": "同一行字能复制了",
+      "detail": "一张缩略图，一张清晰原图",
+      "claim_ids": [],
+      "beat": "hook",
+      "visual": {
+        "layout": "compare",
+        "prop": "phone",
+        "labels": [
+          "缩略图",
+          "清晰图"
+        ]
+      }
+    },
+    {
+      "narration": "最怕的不是复制不了，是它像模像样地认错了。通知里的门牌号少一位，人就可能走错地方。",
+      "headline": "最怕的是认错还没发现",
+      "detail": "日期与号码要对一遍",
+      "claim_ids": [],
+      "beat": "stakes",
+      "visual": {
+        "layout": "moment",
+        "prop": "phone",
+        "labels": [
+          "核对原文"
+        ]
+      },
+      "bridge": "保留两个图片框，把焦点推到地址里的数字。"
+    },
+    {
+      "narration": "手机收到的缩略图，笔画容易缩成一团。识字看的是图里留下的笔画，丢掉的字不一定能猜回来。",
+      "headline": "笔画少了，工具只能猜",
+      "detail": "看字边有没有糊成一团",
+      "claim_ids": [
+        "image-quality"
+      ],
+      "beat": "mechanism",
+      "visual": {
+        "layout": "explain",
+        "prop": "phone",
+        "labels": [
+          "图像质量"
+        ]
+      },
+      "bridge": "同一行字放大，展示两张图边缘的清晰区别。"
+    },
+    {
+      "narration": "拿同一句英文提醒举例，缩小以后工具没读出来。换回清楚原图，识别结果才和原文对上。",
+      "headline": "对上原文再复制",
+      "detail": "这次只比较同一个英文样本",
+      "claim_ids": [
+        "image-quality"
+      ],
+      "beat": "example",
+      "visual": {
+        "layout": "compare",
+        "prop": "phone",
+        "labels": [
+          "未读出",
+          "读对了"
+        ]
+      },
+      "bridge": "从放大的笔画退回输入和识别结果并排。"
+    },
+    {
+      "narration": "先找到清晰原图，再去相册识字，装了 Tesseract 也可以用。缩略图太糊就别硬识别，关键数字要核一遍。",
+      "headline": "先换图，再核对",
+      "detail": "没有原图就问发送的人",
+      "claim_ids": [],
+      "beat": "takeaway",
+      "visual": {
+        "layout": "resolve",
+        "prop": "phone",
+        "labels": [
+          "回去找原图"
+        ]
+      },
+      "bridge": "清晰图留下，提示去聊天或相册找同一张。"
+    }
+  ],
+  "xhs_cards": [
+    {
+      "role": "cover",
+      "headline": "截图文字怎么复制？",
+      "detail": "识别结果不对，先换一张更清楚的图。",
+      "items": [],
+      "claim_ids": []
+    },
+    {
+      "role": "compare",
+      "headline": "先分清手里是哪一张图",
+      "detail": "缩略图和原图先分开看。",
+      "items": [
+        {
+          "label": "聊天里的小图",
+          "text": "文字发虚，先回到原消息找清晰图。"
+        },
+        {
+          "label": "相册里的原图",
+          "text": "还能辨清字形，就直接试相册识字。"
+        }
+      ],
+      "claim_ids": []
+    },
+    {
+      "role": "explain",
+      "headline": "工具读的是剩下的笔画",
+      "detail": "缩图之后有些笔画挤成一团，工具容易认错。",
+      "items": [
+        {
+          "label": "输入决定上限",
+          "text": "把图片放大看看，字的笔画还连不连得上。"
+        },
+        {
+          "label": "再核结果",
+          "text": "日期和号码不要让工具替你猜。"
+        }
+      ],
+      "claim_ids": [
+        "image-quality"
+      ]
+    },
+    {
+      "role": "example",
+      "headline": "同一行字能复制了",
+      "detail": "两张图来自同一个英文样本。",
+      "items": [
+        {
+          "label": "缩略图",
+          "text": "输出空白，没有可复制的字。"
+        },
+        {
+          "label": "清晰原图",
+          "text": "返回 RETURN BY FRIDAY。"
+        }
+      ],
+      "claim_ids": [
+        "image-quality"
+      ]
+    },
+    {
+      "role": "action",
+      "headline": "下一次先做这两件事",
+      "detail": "装了 Tesseract 可用它，不想安装就试相册识字。",
+      "items": [
+        {
+          "label": "先找原图",
+          "text": "先找到清晰原图。缩略图太糊就别硬识别。"
+        },
+        {
+          "label": "最后确认",
+          "text": "号码和日期对一遍，没有原图就问发送者。"
+        }
+      ],
+      "claim_ids": []
+    }
+  ]
+}

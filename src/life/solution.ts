@@ -1,7 +1,7 @@
 import { attentionKey } from './attention.ts';
 import type { LifeEditorial } from './editorial.ts';
 
-export const SOLUTION_KINDS = ['method', 'open-source', 'website', 'book'] as const;
+export const SOLUTION_KINDS = ['method', 'ai-tool', 'skill', 'open-source', 'website', 'book'] as const;
 export interface LifeSolution {
   kind: typeof SOLUTION_KINDS[number];
   name: string;
@@ -9,7 +9,7 @@ export interface LifeSolution {
   fit: string;
   limit: string;
   fallback: string;
-  resource?: { official_url: string; checked_at: string; access: string; license?: string };
+  resource?: { official_url: string; checked_at: string; access: string; license?: string; cost?: string; account?: string; privacy?: string };
 }
 
 export function solutionPlanProblems(solution: LifeSolution, asOf: number): string[] {
@@ -22,8 +22,11 @@ export function solutionPlanProblems(solution: LifeSolution, asOf: number): stri
   if (new Set([first_step, fit, limit, fallback].map(attentionKey)).size !== 4) {
     problems.push('解决方法需分别写清第一步、适用条件、何时不管用和替代办法');
   }
-  if (kind !== 'method' && !resource) problems.push('软件、网站或书籍需提供官方原页、核对时间及访问条件');
+  if (kind !== 'method' && !resource) problems.push('工具、Skill、软件、网站或书籍需提供官方原页、核对时间及访问条件');
   if (kind === 'open-source' && !resource?.license) problems.push('开源推荐必须核实仓库或项目的开源许可证');
+  if (['ai-tool', 'skill', 'open-source'].includes(kind) && (!resource?.cost || !resource?.account || !resource?.privacy)) {
+    problems.push('AI 工具、Skill 和开源项目须注明费用、账号或设备门槛及隐私去向');
+  }
   if (resource) {
     const age = asOf - Date.parse(resource.checked_at);
     if (age < 0 || age > 30 * 86_400_000) problems.push('推荐资源须按官网、原仓库或出版社页面在近 30 天内复核，不能填未来时间');
