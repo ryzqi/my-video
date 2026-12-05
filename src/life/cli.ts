@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-import { copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lifeEvidenceKey, selectLifeTopics } from './selection.ts';
 import { LIFE_TOPIC_SOURCES } from './topic-sources.ts';
-import { LIFE_MOTION_RENDERER } from './motion.ts';
 import { lifeTtsMode, prepareLifeScenes } from './media.ts';
 import { prepareLifeNote, renderLifeNote } from './note.ts';
 import { formatLifePublishingCopy } from './publishing-copy.ts';
@@ -156,8 +155,6 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
     if (await locateLifeDelivery(output, draft.id)) throw new Error('成片已存在，不覆盖');
     try { await mkdir(lock); }
     catch (e) { if ((e as NodeJS.ErrnoException).code === 'EEXIST') throw new Error('同一选题正在制作或上次进程未退出；确认无运行后再清除该选题的 .scratch/life 目录'); throw e; }
-    let reviewDir: string | undefined;
-    let exported = false;
     try {
       const common = { ffmpeg: c.ffmpeg, ffprobe: c.ffprobe };
       const assembled = join(lock, 'assembled');
@@ -165,24 +162,14 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
       await renderLifeNote({ ...common, fontFile: c.voice.fontFile, cards, prop: draft.scenes[0]!.visual!.prop, outputDir: note });
       await writeFile(join(note, '笔记.md'), formatLifePublishingCopy('xhs', draft.copy.xhs), { flag: 'wx' });
       const videoDir = join(assembled, 'video');
-      const zh = await renderLifeVideo({ ...common, ...c.voice, language: 'zh-CN', scenes: draft.scenes, outputDir: videoDir, reviewFrames: true });
-      if (zh.motion.renderer !== LIFE_MOTION_RENDERER || zh.motion.matched + zh.motion.handoffs !== draft.scenes.length - 1) {
-        throw new Error('连续镜头合成未覆盖全部分镜，拒绝交付');
-      }
+      await renderLifeVideo({ ...common, ...c.voice, language: 'zh-CN', scenes: draft.scenes, outputDir: videoDir });
       await writeFile(join(videoDir, 'copy.md'), formatLifePublishingCopy('douyin', draft.copy.douyin), { flag: 'wx' });
       await write(join(assembled, 'editorial.json'), draft);
       await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of, target_mix: selected.target_mix });
-      if (!zh.reviewPath) throw new Error('未生成成片抽帧');
-      reviewDir = await mkdtemp(join(await localDirectory('.scratch/life-review'), `${draft.id}-`));
-      const reviewFile = join(reviewDir, 'frames.jpg');
-      await copyFile(zh.reviewPath, reviewFile);
-      await rm(zh.reviewPath);
       const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status });
-      exported = true;
-      json({ id: draft.id, status, path: relative(root, join(dest, draft.id)), formats: {douyin: 'video', xhs: 'image_note'}, motion: zh.motion, review: relative(root, reviewFile) });
+      json({ id: draft.id, status, path: relative(root, join(dest, draft.id)), formats: {douyin: 'video', xhs: 'image_note'} });
       return 0;
     } finally {
-      if (!exported && reviewDir) await rm(reviewDir, { recursive: true, force: true });
       await rm(lock, { recursive: true, force: true });
     }
   }

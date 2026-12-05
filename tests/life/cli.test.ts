@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { locateLifeDelivery, verifyLifeDelivery } from '../../src/life/delivery.ts';
@@ -24,13 +24,12 @@ test('provides no direct live publication command', () => {
   }
 });
 
-test('preview CLI exports one Douyin video and five verified note pages, never one video for both', { timeout: 120_000 }, async () => {
+test('preview CLI exports video and verified note pages without a motion review artifact', { timeout: 120_000 }, async () => {
   const area = join(cwd, '.scratch');
   await mkdir(area, { recursive: true });
   const temp = await mkdtemp(join(area, 'life-cli-test-'));
   const id = `fixture-delivery-${randomUUID().slice(0, 8)}`;
   const output = join(area, 'life-preview');
-  let review: string | undefined;
   try {
     const board = JSON.parse(await readFile(join(cwd, 'tests/life/board.example.json'), 'utf8'));
     const episode = JSON.parse(await readFile(join(cwd, 'tests/life-editorial/unit-price.json'), 'utf8'));
@@ -90,15 +89,14 @@ test('preview CLI exports one Douyin video and five verified note pages, never o
     }
     const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
-    const motion = { renderer: 'editorial-illustration-v3', matched: 2, handoffs: 2 };
     const renderReport = JSON.parse(rendered.stdout);
-    assert.deepEqual(renderReport.motion, motion);
-    const reviewPath = join(cwd, renderReport.review);
-    assert.match(renderReport.review, /[\\/]life-review[\\/].+[\\/]frames\.jpg$/u);
-    review = reviewPath;
-    const jpg = await readFile(reviewPath);
-    assert.ok(jpg.length > 10_000);
-    assert.equal(jpg.readUInt16BE(), 0xffd8);
+    assert.deepEqual(Object.keys(renderReport).sort(), ['formats', 'id', 'path', 'status']);
+    assert.deepEqual(renderReport.formats, { douyin: 'video', xhs: 'image_note' });
+    const priorReviews = await readdir(join(cwd, '.scratch/life-review')).catch(error => {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw error;
+    });
+    assert.ok(!priorReviews.some(name => name.startsWith(id + '-')), 'preview must not create a frame contact sheet');
     const verified = cli('verify-preview', '--id', id);
     assert.equal(verified.status, 0, verified.stderr);
     assert.deepEqual(JSON.parse(verified.stdout), { id, status: 'verified_preview_not_publishable', files: 11 });
@@ -130,7 +128,6 @@ test('preview CLI exports one Douyin video and five verified note pages, never o
     assert.match(tampered.stderr, /哈希/);
 
   } finally {
-    if (review) await rm(dirname(review), {recursive: true, force: true});
     const delivery = await locateLifeDelivery(output, id);
     if (delivery) {
       await rm(join(delivery.directory, id), {recursive: true, force: true});

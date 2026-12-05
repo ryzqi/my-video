@@ -20,9 +20,8 @@ export interface LifeMediaInput {
   /** Exact-token placeholders: {language}/{textFile}/{output}, or one {jobFile} for batch synthesis. */
   ttsArgs?: string[];
   fontFile?: string;
-  reviewFrames?: boolean;
 }
-export interface LifeMediaResult { videoPath: string; subtitlePath: string; durationSeconds: number; reviewPath?: string; motion: { renderer: typeof LIFE_MOTION_RENDERER; matched: number; handoffs: number } }
+export interface LifeMediaResult { videoPath: string; subtitlePath: string; durationSeconds: number; motion: { renderer: typeof LIFE_MOTION_RENDERER; matched: number; handoffs: number } }
 
 const { width, height, safe, caption } = LIFE_MOBILE;
 const FPS = 30;
@@ -219,9 +218,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
   const work = await mkdtemp(join(output, '.life-media-'));
   const videoPath = join(output, 'video.mp4');
   const subtitlePath = join(output, 'captions.srt');
-  const reviewPath = input.reviewFrames ? join(output, 'review.jpg') : undefined;
   const committed: string[] = [];
-  const reviewAt = [0];
   try {
     await copyFile(font, join(work, 'font.bin'));
     await writeFile(join(work, 'brand.txt'), '普通人生活研究所');
@@ -280,8 +277,6 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       const beats = diagramBeats(audioCues.map(cue => cue.cueFrames),
         Math.max(1, labelFiles.length, ...plan.layers.map(layer => (layer.beat ?? 0) + 1)), FPS);
       const duration = (decodedFrames - frames) / FPS;
-      // Sample at the settled end of each shot as well as the true first and last frames.
-      reviewAt.push(Math.min(decodedFrames - 1, frames + Math.round(Math.max(duration * .75, beats.at(-1)! + .35) * FPS)));
       let sceneFrames = 0;
       for (const [cueIndex, {prefix, audio, cueFrames}] of audioCues.entries()) {
         const clip = `${prefix}.mp4`;
@@ -363,20 +358,11 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       || Math.abs(rendered.duration - duration) > 0.12 || audio?.codec_name !== 'aac' || audio.sample_rate !== String(HZ)) throw new Error('成片未通过视频规格、音轨或时长检查');
     await assertFaststart(join(work, 'video.mp4'));
     await command(ffmpeg, ['-v', 'error', '-xerror', '-i', 'video.mp4', '-f', 'null', '-'], work);
-    if (reviewPath) {
-      const indices = [...new Set([...reviewAt, frames - 1])].sort((a, b) => a - b);
-      const cols = Math.min(5, indices.length), rows = Math.ceil(indices.length / cols);
-      const selection = indices.map(index => `eq(n,${index})`).join('+');
-      await command(ffmpeg, ['-v', 'error', '-i', 'video.mp4', '-an', '-frames:v', '1', '-threads', '1',
-        '-vf', `select='${selection}',scale=216:384,tile=${cols}x${rows}:padding=8:margin=8:color=0x212721`,
-        '-q:v', '3', 'review.jpg'], work);
-    }
-    for (const [name, path] of [['video.mp4', videoPath], ['captions.srt', subtitlePath], ['review.jpg', reviewPath]]) {
-      if (!name || !path) continue;
+    for (const [name, path] of [['video.mp4', videoPath], ['captions.srt', subtitlePath]] as const) {
       await copyFile(join(work, name), path, constants.COPYFILE_EXCL);
       committed.push(path);
     }
-    return { videoPath, subtitlePath, durationSeconds: rendered.duration, motion, ...(reviewPath ? {reviewPath} : {}) };
+    return { videoPath, subtitlePath, durationSeconds: rendered.duration, motion };
   } catch (error) {
     await Promise.all(committed.map(path => rm(path, { force: true })));
     throw error;

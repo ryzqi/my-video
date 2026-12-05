@@ -9,11 +9,7 @@
 | 分镜 | 子弹时间不等于节奏；每次动画交付一条新信息 | `motion-design-skill/skills/motion-design` 的层级和缓动；`vidmoat/skills/vidmoat/pacing` 和 `production-motion` 的停顿、克制位移。结果：主道具连续轨、解释镜的注意落点、对比第二项或步骤接哪句旁白 |
 | 出图解 | 取最少图形表达关系，不装饰事实 | `baoyu-skills/skills/baoyu-diagram` 的层级、间距与流程图；对比给同一参照，步骤用同线顺序，机制只圈要看的部位。没有「先后」就不用箭头，没有单一赢家就不用✅/❌ |
 | 小红书图文 | 先脱离旁白审读，再排成可翻阅的笔记 | 使用 Baoyu Diagram 的图解与字阶，不启动外部生成；依据[图文规范](image-note.md)输出独立五页 |
-| 排版与成片审片 | 手机缩略状态下看得清、知道读哪一项 | `vidmoat/skills/core/caption-styling` 的对比与阅读节奏，`vidmoat/skills/vidmoat/titles` 和 `reframing` 的主次、安全区。事实与数字用已核验文字，字幕不与平台界面抢空间 |
+| 合成前排版 | 手机缩略状态下看得清、知道读哪一项 | `vidmoat/skills/core/caption-styling` 的对比与阅读节奏，`vidmoat/skills/vidmoat/titles` 和 `reframing` 的主次、安全区。事实与数字用已核验文字，字幕不与平台界面抢空间 |
 | 只在问题存在时 | 录屏、外部渲染或特殊素材 | 查看[工具实测路由](../../tool-video-pipeline/references/routing.md)。Remotion/OpenMotion 只作时间线参考；录屏与浏览器、音乐床、自动音效、配图/封面不进入默认生活正片，避免重复生产和授权不明 |
 
 每个名称补上前缀 `.pi/reference-library/`；如路径是技能目录则打开 `SKILL.md`，只读表中用得到的章节。同一原理已在编排表和[镜头规范](motion-design.md)落为项目规则时，按规范执行即可，不必为「加载成功」通读上游。镜头设计的产出是稿件里的具体道具、关系标签和动作，不是引用一串技能名。
-
-## 出片后的实际检查
-
-`run` 和 `preview` 返回 `review`，是用最终视频第一帧、每镜揭示后及结尾抽出来的联络表。能看图就实际打开：静音看第一帧懂不懂冲突；第二项有没有在正确位置；最后一个步骤有没有出现；机制是否指对物件实处；检查遮挡和长字幕。关键转折还要看短段实际运动，联络表不能证明节奏。报告看到了什么，不用哈希或「图片已生成」冒充审美验收。当前会话不能查看图像时，自动生成并做机器校验，不能声称人工看过。无需默认先渲染一遍预览再渲染正式成片。
