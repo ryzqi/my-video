@@ -86,7 +86,7 @@ test('bad IDs, example domains in production, private URLs and legacy score-only
     { ...example, observations: [{ ...decision, url }] }
   ])]) assert.throws(() => select(topics));
   assert.throws(() => selectLifeTopics({ ...fixture, fixture: false }, now), /示例域名/);
-  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
+  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0','5.1.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
 });
 
 test('rejects the reported USB-C checklist even with two valid signals and a filled decision form', () => {
@@ -205,4 +205,20 @@ test('does not shortlist a grounded topic if packaging uses empty suspense or re
     assert.equal(r.shortlist.length, 0);
   }
   assert.deepEqual(select().shortlist[0]?.entry, entry);
+});
+
+test('rejects a polished topic that simply restates the symptom or cites no mechanism anchor', () => {
+  const explanation = example.depth.explanation;
+  const results = [
+    { patch: { why: example.gap.common_answer }, reason: /不能重述常见解释/ },
+    { patch: { lever: explanation.discriminator + '。' }, reason: /改变条件的人/ },
+    { patch: { fact_url: 'https://example.org/extra-not-in-fact-basis' }, reason: /一手机制出处/ },
+  ];
+  for (const { patch, reason } of results) {
+    const r = select([{ ...example, depth: { ...example.depth, explanation: { ...explanation, ...patch } } }]);
+    assert.equal(r.rows[0]?.independent, 2);
+    assert.equal(r.shortlist.length, 0);
+    assert.match(r.rows[0]!.reasons.join(), reason);
+  }
+  assert.deepEqual(select().shortlist[0]?.depth.explanation, explanation);
 });

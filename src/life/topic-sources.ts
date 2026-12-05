@@ -3,6 +3,7 @@ import { LIFE_TOPIC_BOARD_VERSION, OUTCOMES } from './selection.ts';
 
 export const LIFE_TOPIC_SOURCES = {
   board_version: LIFE_TOPIC_BOARD_VERSION,
+  explanation: '为常见解释找一个可检验的反例或边界，同时核对哪个人能改变条件、证据支持哪一步；不能把关联或规定直接写成因果或实际执行。',
   order: ['audience_case', 'reported_case', 'audience_intent', 'fact_only', 'discovery'],
   research: '默认每个核心栏目至少找一个真实处境；先从人遇到的冲突出发，再补独立个案、机制与同题对照。找不到就记录原因，不用配额造题。',
   desks: [

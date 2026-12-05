@@ -137,16 +137,18 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
     const entryProblems = entryDraftProblems(chosen.entry, draft);
     if (entryProblems.length) throw new Error(`双端入口未兑现：
 ${entryProblems.join('\n')}`);
-    const factAnchors = new Set(chosen.decision.fact_basis.map(row => lifeEvidenceKey(row.url)));
+    const explanationAnchor = lifeEvidenceKey(chosen.depth.explanation.fact_url);
     const matchedSources = new Set(draft.sources.filter(source =>
-      source.kind === 'primary' && factAnchors.has(lifeEvidenceKey(source.url))).map(source => source.id));
+      source.kind === 'primary' && lifeEvidenceKey(source.url) === explanationAnchor).map(source => source.id));
     const mechanismClaims = new Set(draft.claims.filter(claim =>
       claim.source_ids.some(id => matchedSources.has(id))).map(claim => claim.id));
-    if (!draft.scenes.some(scene => scene.beat === 'mechanism' && scene.claim_ids.some(id => mechanismClaims.has(id)))) {
-      throw new Error('机制分镜须引用选题板 decision.fact_basis 中实际使用的一手出处');
+    const videoMechanism = new Set(draft.scenes.filter(scene => scene.beat === 'mechanism').flatMap(scene => scene.claim_ids)
+      .filter(id => mechanismClaims.has(id)));
+    if (!videoMechanism.size) {
+      throw new Error('机制分镜须引用选题板 depth.explanation.fact_url 对应的一手机制出处');
     }
-    if (!cards.find(card => card.role === 'explain')!.claim_ids.some(id => mechanismClaims.has(id))) {
-      throw new Error('小红书机制页须引用选题板实际使用的一手出处');
+    if (!cards.find(card => card.role === 'explain')!.claim_ids.some(id => videoMechanism.has(id))) {
+      throw new Error('小红书机制页须与抖音机制分镜共享同一条有据的机制事实');
     }
     prepareLifeScenes(draft.scenes, 'zh-CN');
     const c = config(await input(opt('--config')));

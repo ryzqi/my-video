@@ -3,7 +3,7 @@ import { isIP } from 'node:net';
 import { entryPlanProblems, type LifeEntryPlan } from './attention.ts';
 import { LIFE_PILLARS, LIFE_PILLAR_MIX, LIFE_RISK_FACTORS, detectLifeRiskMarkers } from './editorial.ts';
 
-export const LIFE_TOPIC_BOARD_VERSION = '5.1.0';
+export const LIFE_TOPIC_BOARD_VERSION = '5.2.0';
 export const PILLARS = LIFE_PILLARS;
 export type Pillar = typeof PILLARS[number];
 const SHARE = Object.fromEntries(PILLARS.map(pillar => [pillar, LIFE_PILLAR_MIX[pillar] / 100])) as Record<Pillar, number>;
@@ -13,6 +13,7 @@ export const OUTCOMES = {
   children: ['learning-autonomy', 'learning-opportunity', 'child-routine'],
   society: ['care-distribution', 'access-and-fairness'],
 } as const;
+const PROOF_KINDS = ['documented-rule', 'recorded-contrast', 'observed-association'] as const;
 const SCOPES = ['human-outcome', 'product-efficiency', 'single-purchase', 'generic-advice'] as const;
 const PRESSURE = ['time-conflict', 'cash-risk', 'access-barrier', 'responsibility-shift', 'capacity-limit', 'incentive-mismatch'] as const;
 
@@ -153,7 +154,7 @@ function independentSignals(signals: Signal[], requiredCase: string): Signal[] {
 export function selectLifeTopics(input: unknown, asOf: string) {
   const ref = instant(asOf, 'as_of');
   const board = record(input, '选题板');
-  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 5.1.0 重新采集需求板或补齐双端入口；保留原发日期并复核证据');
+  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 5.2.0 重新采集需求板或补齐机制论证；保留原发日期并复核证据');
   if (board.fixture !== undefined && typeof board.fixture !== 'boolean') fail('fixture');
   const history = list(board.history ?? [], 0, 64, 'history').map((raw) => {
     const row = record(raw, 'history item');
@@ -187,6 +188,15 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     const track = pick(row.track, TRACKS, 'topic.track');
     const lane = pick(row.lane, EDITORIAL_LANES, 'topic.lane');
     const brief = record(row.depth, 'topic.depth');
+    const argument = record(brief.explanation, 'depth.explanation');
+    const explanation = {
+      why: substantive(argument.why, 240, 'depth.explanation.why'),
+      discriminator: substantive(argument.discriminator, 240, 'depth.explanation.discriminator'),
+      lever: substantive(argument.lever, 240, 'depth.explanation.lever'),
+      limit: substantive(argument.limit, 240, 'depth.explanation.limit'),
+      proof_kind: pick(argument.proof_kind, PROOF_KINDS, 'depth.explanation.proof_kind'),
+      fact_url: evidenceUrl(argument.fact_url, 'depth.explanation.fact_url'),
+    };
     const depth = {
       scope: pick(brief.scope, SCOPES, 'depth.scope'),
       outcome: pick(brief.outcome, OUTCOMES[pillar], 'depth.outcome（须与栏目对应）'),
@@ -195,6 +205,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       bearer: substantive(brief.bearer, 200, 'depth.bearer'),
       repeated_loss: substantive(brief.repeated_loss, 240, 'depth.repeated_loss'),
       boundary: substantive(brief.boundary, 240, 'depth.boundary'),
+      explanation,
     };
     const packaging = record(row.entry, 'topic.entry');
     const douyin = record(packaging.douyin, 'entry.douyin');
@@ -248,7 +259,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     const observations = list(row.observations, 0, 16, 'topic.observations').map(signal);
     if (new Set(observations.map(e => e.id)).size !== observations.length) fail(`重复的需求证据 ID：${id}`);
     const isFixtureUrl = (value: string) => /(?:^|\.)(?:example\.(?:com|net|org))\.?$/i.test(new URL(value).hostname);
-    if (!fixture && [...observations, ...gap.references, ...decision.fact_basis].some(({ url }) => isFixtureUrl(url))) fail(`正式板不能使用示例域名：${id}`);
+    if (!fixture && [...observations, ...gap.references, ...decision.fact_basis, {url: explanation.fact_url}].some(({ url }) => isFixtureUrl(url))) fail(`正式板不能使用示例域名：${id}`);
     const usable = observations.filter(e => {
       const age = ref - Date.parse(e.signal_at);
       return Date.parse(e.observed_at) <= ref && age >= 0 && age <= TTL[track] * HOUR_MS;
@@ -268,7 +279,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     const mix = recent.length ? SHARE[pillar] - recent.filter(item => item.pillar === pillar).length / recent.length : 0;
     const score_parts = {
       demand: direct.reduce((sum, s) => sum + demandWeight(s), 0),
-      opportunity: 2 * Math.min(comparable, 3),
+      opportunity: 2 * Math.min(comparable, 2),
       clarity,
       visual,
     };
@@ -280,13 +291,22 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     if (lane !== 'life-decision' || checkTitle) reasons.push('基础排查、设备常识、通用清单和产品介绍不进入生活研究所主线');
     if (depth.scope !== 'human-outcome' || productMetric) reasons.push('只优化设备效率、单次省钱或泛建议，不是可独立于产品成立的人本选题');
     if (new Set(depthInputs).size !== depthInputs.length) reasons.push('立意要分别交代去掉产品后的冲突、代价承担者、持续后果与边界');
+    const argumentFields = [explanation.why, explanation.discriminator, explanation.lever, explanation.limit];
+    const argumentKeys = argumentFields.map(normalize);
+    if (new Set(argumentKeys).size !== argumentKeys.length || argumentKeys.some(key => depthInputs.includes(key))
+      || [gap.common_answer, decision.hidden_cost].map(normalize).includes(argumentKeys[0]!)) {
+      reasons.push('机制论证不能重述常见解释或已知代价；分别交代重复成因、区分条件、改变条件的人与证据边界');
+    }
+    if (!decision.fact_basis.some(f => lifeEvidenceKey(f.url) === lifeEvidenceKey(explanation.fact_url))) {
+      reasons.push('机制论证必须绑定 decision.fact_basis 中的一手机制出处');
+    }
     if (direct.length < 2) reasons.push('缺少两条跨渠道、独立且新鲜的中文受众需求证据；榜单、转载、手册和搜索结果数量不计');
     if (!caseEvidence || !direct.some(s => s.id === decision.case_id)) reasons.push('必须绑定具体现实代价的原发或原创采访个案，且该证据与其他直接需求独立');
     if (!hasFactBasis) reasons.push('一方经历不能同时充当机制与限制的事实依据');
     if (repeats || normalize(decision.hinge) === normalize(decision.model)) reasons.push('两种条件必须改变选择和结果，仅换措辞或罗列步骤不算信息增量');
     if (new Set(Object.values(angle).map(normalize)).size !== ANGLE_FIELDS.length) reasons.push('故事切口字段重复，缺少冲突、机制、条件、行动或可展示的回报');
     if (comparable < 2 || normalize(gap.common_answer) === normalize(gap.new_angle)) reasons.push('没有核对至少两条同题内容并给出不同的解法');
-    for (const flag of detectLifeRiskMarkers([topic, audience, payoff, ...Object.values(depth), decision.hidden_cost, decision.hinge, decision.model,
+    for (const flag of detectLifeRiskMarkers([topic, audience, payoff, depth.without_product, depth.bearer, depth.repeated_loss, depth.boundary, ...argumentFields, decision.hidden_cost, decision.hinge, decision.model,
       ...decision.options.flatMap(o => [o.when, o.action, o.outcome]), ...Object.values(angle), gap.new_angle, ...Object.values(entry.douyin), ...Object.values(entry.xhs)].join('\n'))) {
       if (!review_flags.includes(flag)) review_flags.push(flag);
     }

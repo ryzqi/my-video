@@ -46,11 +46,21 @@ test('preview CLI exports video and verified note pages without a motion review 
       await writeFile(join(temp, `${name}.json`), JSON.stringify(data));
     }
     const bogus = structuredClone(board);
-    bogus.topics[0].decision.fact_basis[0].url = 'https://example.org/unrelated-facts';
+    bogus.topics[0].depth.explanation.fact_url = 'https://example.org/unrelated-facts';
+    bogus.topics[0].decision.fact_basis.push({url: bogus.topics[0].depth.explanation.fact_url, finding: '另一条模拟机制出处，仅用于检验不能用其它引用代替机制锚点'});
     await writeFile(join(temp, 'unbound.json'), JSON.stringify(bogus));
     const unbound = cli('preview', '--board', join(temp, 'unbound.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'missing-config.json'));
     assert.equal(unbound.status, 1);
     assert.match(unbound.stderr, /机制分镜须引用/);
+    const splitClaim = structuredClone(episode);
+    splitClaim.claims.push({ ...splitClaim.claims[0], id: 'another-fact', zh: '此处只比较同款同数量单位。' });
+    splitClaim.scenes.find((scene: {beat: string}) => scene.beat === 'example').claim_ids.push('another-fact');
+    splitClaim.xhs_cards.find((card: {role: string}) => card.role === 'explain').claim_ids = ['another-fact'];
+    await writeFile(join(temp, 'split-claim.json'), JSON.stringify(splitClaim));
+    const sameSourceOnly = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'split-claim.json'),
+      '--config', join(temp, 'missing-config.json'));
+    assert.equal(sameSourceOnly.status, 1);
+    assert.match(sameSourceOnly.stderr, /共享同一条有据的机制事实/);
     const held = structuredClone(board);
     held.topics[0].review_flags = ['unverified_sensitive_claim'];
     await writeFile(join(temp, 'held.json'), JSON.stringify(held));
@@ -161,7 +171,7 @@ test('exposes Chinese demand, discovery and fact collection routes', () => {
   const result = cli('sources');
   assert.equal(result.status, 0, result.stderr);
   const {board_version, desks, routes} = JSON.parse(result.stdout);
-  assert.equal(board_version, '5.1.0');
+  assert.equal(board_version, '5.2.0');
   assert.deepEqual(desks.map((d: {pillar: string}) => d.pillar), ['children','wealth','health','society']);
   assert.ok(routes.some((x: {role: string}) => x.role === 'reported_case'));
   assert.deepEqual([...new Set(routes.map((x: { market: string }) => x.market))].sort(), ['global','zh']);

@@ -1,5 +1,5 @@
 {
-  "schema_version": "5.1.0",
+  "schema_version": "5.2.0",
   "fixture": true,
   "topics": [
     {
@@ -105,7 +105,15 @@
         "without_product": "模拟：发薪前的两人家庭既要把伙食钱用够一周，也得留钱补齐主食",
         "bearer": "模拟：平时负责采购、手里只剩本周家用预算的那位家人",
         "repeated_loss": "模拟：每周因促销多买一袋吃不完的东西，月底常常从下周伙食钱里补本周预算",
-        "boundary": "模拟：两个人有稳定消耗量且不挤掉本周其他预算时，囤货才值得比较"
+        "boundary": "模拟：两个人有稳定消耗量且不挤掉本周其他预算时，囤货才值得比较",
+        "explanation": {
+          "why": "模拟：货架提供的是标价，真正会消耗多少只有采买的人回家后才知道；两种信息的口径错开，让同样的选择反复发生。",
+          "discriminator": "模拟：两组家庭看同一张价签，只有一组能在开封后用完整袋，用实际份量区分是不是单价诱导的错选。",
+          "lever": "模拟：负责采购的家人可以先和共同用餐者确认本周份数，再决定这次有没有必要囤货。",
+          "limit": "指南只支持同量可比的价格口径；两人家庭的实际用量与浪费都是示意，不能宣称是调查数据。",
+          "proof_kind": "documented-rule",
+          "fact_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/1181e2025/NIST.SP.1181e2025.html"
+        }
       },
       "review_flags": [],
       "entry": {
