@@ -36,29 +36,37 @@
 
 ## 合成前展开真实断行
 
-低风险稿件的 `life check` 会调用正式的 `prepareLifeScenes` 检查行数等硬限制。得到 `structure_checked` 后，在项目根用 Node 执行下面的 ES module 代码，将路径换成实际稿件，查看正式排版逻辑给出的行。此步骤只读稿件，无需合成音频或渲染预览。
+低风险稿件的 `life check` 会调用正式排版函数检查行数等硬限制。得到 `structure_checked` 后，在项目根用 Node 执行下面的 ES module 代码，将轮次换成实际目录，同时展开视频和五页图文。结果保存到本轮 `line-layout.json`，按字段分段阅读，不从可能被工具截断的控制台反向解析 JSON。此步骤无需合成音频或渲染预览。
 
 ```js
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { assertLifeNarrativeReady } from "./src/life/editorial.ts";
 import { prepareLifeScenes } from "./src/life/media.ts";
+import { prepareLifeNote } from "./src/life/note.ts";
 
+const round = "input/life/<轮次>";
 const draft = assertLifeNarrativeReady(JSON.parse(
-  await readFile("input/life/<轮次>/episode.json", "utf8")
+  await readFile(`${round}/episode.json`, "utf8")
 ));
 const scenes = prepareLifeScenes(draft.scenes, "zh-CN");
-console.log(JSON.stringify({
+const layout = {
   cues: scenes.reduce((count, scene) => count + scene.cues.length, 0),
   scenes: scenes.map((scene, index) => ({
     scene: index + 1,
     headline: scene.headline,
     detail: scene.detail,
     captions: scene.captionLines
-  }))
-}, null, 2));
+  })),
+  note: prepareLifeNote(draft.xhs_cards)
+};
+await writeFile(`${round}/line-layout.json`, JSON.stringify(layout, null, 2) + "\n", "utf8");
+console.log({ scenes: scenes.length, cues: layout.cues, cards: layout.note.length,
+  file: `${round}/line-layout.json` });
 ```
 
-逐行看标题、正文和字幕，重点检查末行孤字、纯标点以及数字与单位拆开后是否难读。先自然缩短或拆句，保留事实和适用条件。改稿后重跑 `check` 和断行展开，配音与画面按新分句计时。最终阅读效果仍以成片检查为准。
+逐行看视频标题、正文、每句字幕，以及五页图文的标题、说明、对照标签与正文，重点检查末行孤字、纯标点以及数字与单位拆开后是否难读。把本轮问题集中改完，先自然缩短或拆句，保留事实和适用条件，不缩字号硬塞。改稿后重跑 `check` 并更新同一份断行文件，配音与画面按最终分句计时。
+
+开头、封面或第二页承诺变化时同步修改板中 `entry`；本轮修改完成后重新 `select`，不要保留过期的初选副本作为最终依据。结构检查不代表逐行阅读已完成；断行展开也不证明实际渲染没有裁切。
 
 ## 先兑现第一口回报
 
