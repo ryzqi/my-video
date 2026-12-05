@@ -45,7 +45,7 @@
   "scenes": [
     {
       "narration": "这两张图写的是同一句话。左边看不清，先找清晰原图，再识字。",
-      "headline": "图片识字，先找清晰原图",
+      "headline": "先找清晰原图，再识字",
       "detail": "一张缩略图，一张清晰原图",
       "claim_ids": [],
       "beat": "hook",

@@ -4,7 +4,7 @@
 
 | 节拍 | 画面在教什么 | 用哪个布局 |
 | --- | --- | --- |
-| `hook` | 首屏露出正在处理的文件、照片或选项；不以 logo 代替内容 | `moment` / `compare` |
+| `hook` | 首屏露出正在处理的文件、照片或选项，标题直接给第一步；不以 logo 代替内容 | `moment` / `compare` |
 | `stakes` | 切到容易选错的输入或条件；给观众第一条可用判断 | `moment` |
 | `mechanism` | 圈住要看的设置、列或文字；确有顺序才画步骤 | `explain` / `compare` / `steps` |
 | `example` | 让人看清一次完整操作或同一输入的两个去向 | `compare` / `steps` |

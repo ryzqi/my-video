@@ -73,8 +73,8 @@
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/SKILL.md",
-      "bytes": 3387,
-      "sha256": "6e4d9734b28c1425e6e3cf800f1320dddb84eff7dcbd3264026d4458f355019b"
+      "bytes": 3521,
+      "sha256": "3e32671268ac6d49ea254785d433b9f4498929b19453861568c110a48cbf66ad"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/distribution.md",
@@ -83,8 +83,8 @@
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/editorial.md",
-      "bytes": 3385,
-      "sha256": "ad16e455d25cb27135713b4420781df612636e27ebcefecb2604a365509edca5"
+      "bytes": 4186,
+      "sha256": "69ed5b8378507161df03f6383f61de1d87d5a05b428b6c82393028126f45648f"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/image-note.md",
@@ -93,8 +93,8 @@
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/motion-design.md",
-      "bytes": 2402,
-      "sha256": "4079218b918b0d6ae112484c74ad33c6e20448628cca9f4258077e1fea36c086"
+      "bytes": 2429,
+      "sha256": "87ddb9389b92221eb0243929eb9a96e3199128decdbeb0d2722c74daca47b586"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/skill-routing.md",
@@ -103,8 +103,8 @@
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/topic-research.md",
-      "bytes": 6266,
-      "sha256": "17cf3f5e64e9792d873033d85bd2feb1d3dfc6f40e66241267e2a042d7689d17"
+      "bytes": 6875,
+      "sha256": "09eba07b95696cb0392bd04da751261e82554cc7c4d09a259b99aa2a525f4b60"
     },
     {
       "local_path": ".pi/skills/tool-video-pipeline/SKILL.md",

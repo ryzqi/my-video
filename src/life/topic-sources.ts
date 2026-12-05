@@ -12,6 +12,7 @@ export const LIFE_TOPIC_SOURCES = {
   community: {
     platforms: COMMUNITY_PLATFORMS,
     window_days: 14,
+    ideas: ['新工具或更新解决了原本费事的任务', '现有工具有一招好用的具体技巧', '已有软件存在意外踩坑，需要判断、修正或替代'],
     research: '默认搜公开原帖；按具体场景找原作者的实操条件、预期与实际，再用安全样本复现。搜索索引只作入口，须打开原文。英文原帖不代替国内需求；搜索不到或不能复现就记缺口。',
     feeds: [
       { platform:'x', entry:'https://help.x.com/en/using-x/x-advanced-search', query:'site:x.com 任务名 + "I tried" / "not working" / "workaround"，再按实际日期和原帖核对' },
@@ -32,6 +33,6 @@ export const LIFE_TOPIC_SOURCES = {
     { role: 'fact_only', market: 'global', sources: ['项目 Releases/说明、LICENSE、官方 Skill 兼容入口、费用与隐私原页', 'https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests'],
       use: '核对版本、系统、授权、费用、登录、数据去向；用公开样例或合成输入自己做对照。Issue 是具体问题，不自动代表大众。' },
     { role: 'discovery', market: 'global', sources: ['https://www.douyin.com/hot', 'https://creator.xiaohongshu.com/', 'https://github.com/trending'],
-      use: '仅无合格社区复现题时用于找种子，结合可核验同业原作；GitHub Trending 不等同中文大众需求；不可访问记缺口，不虚构热度、不代登录。' },
+      use: '仅无合格社区复现题时，先找公开 AI 博主原视频，再查 AI 垂类热点看板。保留同周期、同任务词与原页时间；看板不等同大众需求，不可访问记缺口，不虚构热度、不代登录。' },
   ],
 } as const;

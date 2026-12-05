@@ -139,6 +139,12 @@ test('preview CLI exports video and verified note pages without a motion review 
       assert.match(brokenEntry.stderr, /early_payoff/);
       assert.match(brokenEntry.stderr, /page2_payoff/);
     }
+    const voiceOnly = structuredClone(episode);
+    voiceOnly.scenes[0].headline = '截图识字时容易遇到的问题';
+    await writeFile(join(temp, 'voice-only.json'), JSON.stringify(voiceOnly));
+    const invisiblePayoff = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'voice-only.json'), '--config', 'missing-config.json');
+    assert.equal(invisiblePayoff.status, 1);
+    assert.match(invisiblePayoff.stderr, /首屏标题须直接展示/);
     const noSolution = structuredClone(board);
     noSolution.topics[0].solution.first_step = '先记录过去七天每一单的额外花费';
     await writeFile(join(temp, 'unmet-solution.json'), JSON.stringify(noSolution));

@@ -24,6 +24,7 @@ export function entryPlanProblems(entry: LifeEntryPlan): string[] {
   return [
     ...(Array.from(open).length > 26 || attentionKey(audienceFirstLine(d.opening)) !== open ? ['抖音开头只写一句短口播（正文最多 26 个字，不计标点）'] : []),
     ...([d.opening, d.early_payoff, x.cover, x.page2_payoff].some(emptyAttentionLead) ? ['两端开头不得用口号、空悬念或拖到末尾兑现'] : []),
+    ...(Array.from(early).length > 18 ? ['抖音第一个方法或判断条件最多 18 字，要能放在首屏'] : []),
     ...(open === cover || early === page2 ? ['视频口播、首个回报与图文封面、第二页要分别写'] : []),
     ...(open === early || cover === page2 ? ['前两镜或第二页必须交付新信息，不能重复开头'] : []),
   ];
@@ -39,8 +40,10 @@ export function entryDraftProblems(entry: LifeEntryPlan, draft: LifeEditorial): 
   return [
     ...(attentionKey(audienceFirstLine(draft.scenes[0]?.narration ?? '')) !== attentionKey(d.opening)
       ? ['抖音第一句与选题板 entry.douyin.opening 不一致'] : []),
+    ...(!includes(draft.scenes[0]?.headline ?? '', d.early_payoff)
+      ? ['抖音首屏标题须直接展示 entry.douyin.early_payoff；不能只把方法留在后面的旁白或说明'] : []),
     ...(!earlyScenes.some(scene => includes(scene.narration, d.early_payoff))
-      ? ['抖音须在开头或代价镜说出 entry.douyin.early_payoff，不能拖到例子或结尾'] : []),
+      ? ['抖音须在前两镜说出 entry.douyin.early_payoff，不能拖到例子或结尾'] : []),
     ...(attentionKey(cover?.headline ?? '') !== attentionKey(x.cover)
       ? ['小红书首图标题与 entry.xhs.cover 不一致'] : []),
     ...(!includes(draft.copy.xhs.title, x.search_term)
