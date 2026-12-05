@@ -153,7 +153,31 @@ test('preview CLI exports video and verified note pages without a motion review 
     const forged = cli('preview', '--board', join(temp, 'changed-proof.json'), '--episode', join(temp, 'episode.json'), '--config', 'missing.json');
     assert.match(forged.stderr, /环境.*与选题不一致/);
     await writeFile(join(cwd, receipt), proof);
-    const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
+    const forumBoard = structuredClone(board);
+    const forum = forumBoard.topics[0].practice;
+    const forumProof = JSON.stringify({schema_version:'1.0.0', subject:forum.subject, ...values, by:'agent'});
+    await writeFile(join(cwd, receipt), forumProof);
+    forum.test.by = 'agent';
+    forum.test.sha256 = createHash('sha256').update(forumProof).digest('hex');
+    forum.route = 'community-original';
+    forum.community = {
+      platform:'reddit', kind:'pitfall', url:'https://www.reddit.com/r/fixture/comments/abc123/fake/',
+      author:'fixture', origin:'fixture-forum', source_title:'模拟论坛遇到的具体截图识字问题',
+      published_at:now, observed_at:now,
+      condition:'样本模拟在聊天截图里查找重要的门牌号码',
+      observation:'截图发虚，模拟识别输出不是原本的号码',
+    };
+    await writeFile(join(temp, 'forum-board.json'), JSON.stringify(forumBoard));
+    const result = cli('select', '--board', join(temp, 'forum-board.json'));
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).shortlist[0].practice.route, 'community-original');
+    const noAttribution = cli('preview', '--board', join(temp, 'forum-board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'missing-config.json'));
+    assert.match(noAttribution.stderr, /两端发布文案都需标明线索来源/);
+    const credited = structuredClone(episode);
+    credited.copy.douyin.body += ' 线索来自 Reddit 原帖，用自己的截图另做了对照。';
+    credited.copy.xhs.body += '\n线索来自 Reddit 原帖。这里用自建样本验证。';
+    await writeFile(join(temp, 'forum-episode.json'), JSON.stringify(credited));
+    const rendered = cli('preview', '--board', join(temp, 'forum-board.json'), '--episode', join(temp, 'forum-episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
     const renderReport = JSON.parse(rendered.stdout);
     assert.deepEqual(Object.keys(renderReport).sort(), ['formats', 'id', 'path', 'status']);
@@ -180,6 +204,7 @@ test('preview CLI exports video and verified note pages without a motion review 
     }
     const markdown = await readFile(join(note, '笔记.md'), 'utf8');
     assert.ok(markdown.includes(episode.copy.xhs.title));
+    assert.ok(markdown.includes('Reddit 原帖'));
     assert.ok(markdown.includes('2. 用手机相册识字'));
     assert.ok(!markdown.includes(episode.copy.douyin.title));
     assert.deepEqual((await readdir(join(delivery.directory, '.life', id))).sort(),
@@ -187,6 +212,7 @@ test('preview CLI exports video and verified note pages without a motion review 
     assert.ok((await readFile(join(delivery.directory, '.life', id, 'zh-subtitles.srt'), 'utf8')).includes(' --> '));
     const publishingCopy = await readFile(join(delivery.directory, id, '抖音', '发布素材.md'), 'utf8');
     assert.ok(publishingCopy.includes(episode.copy.douyin.title));
+    assert.ok(publishingCopy.includes('Reddit 原帖'));
     assert.ok(!publishingCopy.includes(episode.copy.xhs.title));
     await writeFile(join(note,'03-机制.jpg'), 'tampered');
     const tampered = cli('verify-preview','--id', id);
@@ -208,8 +234,8 @@ test('exposes Chinese demand, discovery and fact collection routes', () => {
   const result = cli('sources');
   assert.equal(result.status, 0, result.stderr);
   const {board_version, order, routes} = JSON.parse(result.stdout);
-  assert.equal(board_version, '6.0.0');
-  assert.deepEqual(order, ['recent-learning','recent-pitfall','peer-trend']);
+  assert.equal(board_version, '6.1.0');
+  assert.deepEqual(order, ['recent-learning','recent-pitfall','community-original','peer-trend']);
   assert.ok(routes.some((x: {role: string}) => x.role === 'reported_case'));
   assert.deepEqual([...new Set(routes.map((x: { market: string }) => x.market))].sort(), ['global','zh']);
   assert.ok(routes.some((x: {role: string; market: string}) => x.role === 'audience_case' && x.market === 'zh'));

@@ -73,8 +73,8 @@
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/SKILL.md",
-      "bytes": 6257,
-      "sha256": "e74dfb05e5d2a126a1f116ce95bd4a92573601655a00e4e74e7cacb4d98b5d2c"
+      "bytes": 6820,
+      "sha256": "8708e5b5b6bb71110294be7e2a5f7bd0f4a69ab120a0dede006fd8b5b568efa9"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/distribution.md",
@@ -103,8 +103,8 @@
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/topic-research.md",
-      "bytes": 5924,
-      "sha256": "ac4656d6cbb96dc28dc5d354a0756104e2a7ba09ae4aff2859044f4381d2c4b0"
+      "bytes": 6247,
+      "sha256": "55bcd4cadfd8522bc00023a7227a235d4745a0bb654f759c10b41cde36e3cad7"
     },
     {
       "local_path": ".pi/skills/tool-video-pipeline/SKILL.md",

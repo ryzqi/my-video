@@ -1,9 +1,10 @@
 /** Required editorial evidence for the AI practice desk. Names and scores do not prove real reach. */
+import { COMMUNITY_LABELS, communityPostIdentity, type CommunityExperience } from './community.ts';
 import { attentionKey } from './attention.ts';
 import type { LifeEditorial } from './editorial.ts';
 import type { LifeSolution } from './solution.ts';
 
-export const PRACTICE_ROUTES = ['recent-learning', 'recent-pitfall', 'peer-trend'] as const;
+export const PRACTICE_ROUTES = ['recent-learning', 'recent-pitfall', 'community-original', 'peer-trend'] as const;
 export const PRACTICE_CATEGORIES = ['ai-tool', 'skill', 'open-source', 'ai-workflow'] as const;
 export type Practice = {
   route: typeof PRACTICE_ROUTES[number];
@@ -17,6 +18,7 @@ export type Practice = {
     before: string; after: string; boundary: string; visible_result: string;
     receipt: string; sha256: string;
   };
+  community?: CommunityExperience;
   peer?: { url: string; source_title: string; hook: string; rhythm: string; observed_metric: string; original_delta: string;
     trend_url: string; trend_term: string; observed_at: string };
 };
@@ -29,7 +31,22 @@ export function practiceProblems(practice: Practice, solution: LifeSolution, now
   const problems: string[] = [];
   const age = now - Date.parse(test.tested_at);
   if (age < 0 || age > 14 * 86_400_000) problems.push('实测必须为最近 14 日的真实记录；何时做的不能用整理日期替代');
-  if (route !== 'peer-trend' && test.by !== 'creator') problems.push('最近所学/踩坑必须有创作者本人提供的经历，不能把代理复现冒充亲历');
+  if ((route === 'recent-learning' || route === 'recent-pitfall') && test.by !== 'creator') problems.push('最近所学/踩坑必须有创作者本人提供的经历，不能把代理复现冒充亲历');
+  if (route === 'community-original') {
+    const post = practice.community;
+    if (!post || communityPostIdentity(post.url)?.platform !== post.platform) {
+      problems.push('社区路线必须记录匹配的平台原帖，搜索页、转发或短链不能过闸');
+    } else {
+      const published = Date.parse(post.published_at), observed = Date.parse(post.observed_at);
+      if (published > observed || observed > now || now - published > 14 * 86_400_000) {
+        problems.push('社区原帖原发不得超过 14 日；重新看到旧帖不算新发现');
+      }
+      if (Date.parse(test.tested_at) < observed) problems.push('先核对社区原帖，再用自己的样本复现');
+      if (attentionKey(post.condition) === attentionKey(post.observation)) problems.push('分开记录原作者的触发条件与观察结果');
+    }
+  } else if (practice.community) {
+    problems.push('社区经历使用 community-original 路线，不能标为创作者亲历或热点复写');
+  }
   if (route === 'peer-trend') {
     if (!peer) problems.push('备用路线须查同业原作和独立热点来源，并写出自己的切入点与验证');
     else {
@@ -81,14 +98,17 @@ export function practiceDraftProblems(practice: Practice, draft: LifeEditorial):
   const voiced = draft.scenes.map(s => s.narration);
   const publicText = [...voiced, ...draft.scenes.flatMap(s => [s.headline, s.detail, ...s.visual?.labels ?? []]),
     ...Object.values(draft.copy).flatMap(c => [c.title, c.body, ...c.topics]), ...draft.xhs_cards?.flatMap(detail) ?? []];
-  const originalTitle = practice.peer && attentionKey(practice.peer.source_title);
+  const originalTitle = (practice.community ?? practice.peer)?.source_title;
   const copied = originalTitle && [draft.topic, ...early.map(s => s.narration), ...Object.values(draft.copy).map(c => c.title),
-      draft.xhs_cards?.[0]?.headline].some(text => attentionKey(text ?? '').includes(originalTitle));
+      draft.xhs_cards?.[0]?.headline].some(text => attentionKey(text ?? '').includes(attentionKey(originalTitle)));
+  const label = practice.community && COMMUNITY_LABELS[practice.community.platform];
   return [
-    ...(copied ? ['不得把同行原标题直接用作自己的标题或旁白'] : []),
+    ...(label && Object.values(draft.copy).some(c => !target(c.body, label))
+      ? [`两端发布文案都需标明线索来源：${label}；链接随交付另附`] : []),
+    ...(copied ? ['不得把原帖或同行原标题直接用作自己的标题或旁白'] : []),
     ...(!early.some(s => target(s.narration, result) && [s.headline, s.detail, ...s.visual?.labels ?? []].some(line => target(line, result)))
       ? ['抖音前两镜须说出并展示自己的实际结果'] : []),
     ...(!example || !detail(example).some(line => target(line, result)) ? ['小红书示例页须展示同一个实际结果'] : []),
-    ...(practice.test.by !== 'creator' && publicText.some(line => firstPerson.test(line ?? '')) ? ['代理复现不能使用创作者本人亲历的措辞'] : []),
+    ...((practice.test.by !== 'creator' || practice.route === 'community-original') && publicText.some(line => firstPerson.test(line ?? '')) ? ['社区经历或代理复现不能使用创作者本人亲历的措辞'] : []),
   ];
 }

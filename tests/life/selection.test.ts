@@ -96,7 +96,7 @@ test('bad IDs, example domains in production, private URLs and legacy score-only
     { ...example, observations: [{ ...decision, url }] }
   ])]) assert.throws(() => select(topics));
   assert.throws(() => selectLifeTopics({ ...fixture, fixture: false }, now), /示例域名/);
-  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0','5.1.0','5.2.0','5.3.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
+  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0','5.1.0','5.2.0','5.3.0','6.0.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
 });
 
 test('rejects the reported USB-C checklist even with two valid signals and a filled decision form', () => {
@@ -267,4 +267,42 @@ test('rejects peer-only discovery, synthetic firsthand, stale replay and a fake 
   assert.match(select([{ ...firsthandExample, practice: { ...p, reach: { ...p.reach, contexts:[p.reach.contexts[0], p.reach.contexts[0] + '。'] } } }]).rows[0]!.reasons.join(), /两个普通人/);
   assert.match(select([{ ...firsthandExample, practice: { ...p, test: { ...p.test, after: p.test.before } } }]).rows[0]!.reasons.join(), /实际结果/);
   assert.equal(select([{ ...firsthandExample, observations: [{...decision, origin:'creator-self'}, query] }]).shortlist.length, 0);
+});
+
+const communityPost = {
+  platform:'reddit', kind:'pitfall', url:'https://www.reddit.com/r/LocalLLaMA/comments/example/synthetic/',
+  author:'test-only', origin:'synthetic-reddit-original', source_title:'测试夹具中的社区原帖标题',
+  published_at:'2026-12-03T10:00:00Z', observed_at:'2026-12-03T11:30:00Z',
+  condition:'模拟发帖者收到聊天通知的小图，需要抄一行日期',
+  observation:'模拟发帖者说在缩略图识别时没有得到文字',
+};
+const communityExample = {
+  ...firsthandExample, id:'community-example', premise_key:'community-example',
+  practice:{ ...firsthandExample.practice, route:'community-original', community:communityPost,
+    test:{...firsthandExample.practice.test, by:'agent'} },
+};
+test('accepts independently reproduced public experience above trends without creator notes', () => {
+  const trend = {...example, id:'trend-fallback', premise_key:'trend-fallback', topic:'热点的另一种测试角度'};
+  const row = {...communityExample, observations:[decision]};
+  assert.deepEqual(select([trend, row]).shortlist.map(t => t.id), ['community-example']);
+  assert.equal(select([{...row, observations:[query]}]).shortlist.length, 0);
+  assert.equal(select([{...row, observations:[{...decision, url:'https://old.reddit.com/comments/example/?ref=mirror'}]}]).shortlist.length, 0);
+  assert.equal(select([{ ...row, observations:[{...decision, origin:communityPost.origin}] }]).shortlist.length, 0);
+  const sameAlsoFact = {...row, decision:{...row.decision, fact_basis:[...row.decision.fact_basis,{url:communityPost.url,
+    finding:'模拟：发帖者自述结果并不当作一手机制来源'}]}};
+  assert.match(select([sameAlsoFact]).rows[0]!.reasons.join(), /事实依据/);
+});
+test('requires a timely original and a test after reading it', () => {
+  const p = communityExample.practice;
+  for (const [patch, expected] of [
+    [{url:'https://www.reddit.com/search/?q=ocr'}, /平台原帖/],
+    [{url:'https://twitter.com/account/status/12345678'}, /平台原帖/],
+    [{published_at:'2026-11-14T11:00:00Z'}, /原发不得超过/],
+    [{observed_at:'2026-12-03T12:15:00Z'}, /再用自己的样本复现/],
+    [{published_at:'2026-12-03T12:00:00Z'}, /社区原帖原发/],
+  ] as const) {
+    const r = select([{...communityExample, practice:{...p, community:{...communityPost, ...patch}}}]);
+    assert.equal(r.shortlist.length, 0);
+    assert.match(r.rows[0]!.reasons.join(), expected);
+  }
 });

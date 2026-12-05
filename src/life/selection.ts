@@ -1,11 +1,12 @@
 /** Versioned demand evidence and deterministic editorial shortlist. No network or side effects. */
+import { COMMUNITY_PLATFORMS, communityPostIdentity } from './community.ts';
 import { isIP } from 'node:net';
 import { SOLUTION_KINDS, solutionPlanProblems, type LifeSolution } from './solution.ts';
 import { entryPlanProblems, type LifeEntryPlan } from './attention.ts';
 import { PRACTICE_ROUTES, PRACTICE_CATEGORIES, practiceProblems, type Practice } from './practice.ts';
 import { LIFE_PILLARS, LIFE_RISK_FACTORS, detectLifeRiskMarkers } from './editorial.ts';
 
-export const LIFE_TOPIC_BOARD_VERSION = '6.0.0';
+export const LIFE_TOPIC_BOARD_VERSION = '6.1.0';
 export const PILLARS = LIFE_PILLARS;
 export type Pillar = typeof PILLARS[number];
 export const OUTCOMES = {
@@ -19,7 +20,7 @@ const PROOF_KINDS = ['documented-rule', 'recorded-contrast', 'observed-associati
 const SCOPES = ['human-outcome', 'product-efficiency', 'single-purchase', 'generic-advice'] as const;
 const PRESSURE = ['time-conflict', 'cash-risk', 'access-barrier', 'responsibility-shift', 'capacity-limit', 'incentive-mismatch'] as const;
 
-const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'owned', 'community', 'v2ex', 'douban', 'zhihu', 'baidu', 'kuaishou', 'wechat-channels', 'reporting', 'github'] as const;
+const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'owned', 'community', 'v2ex', 'douban', 'zhihu', 'baidu', 'kuaishou', 'wechat-channels', 'reporting', 'github', 'x', 'reddit', 'hacker-news', 'linux-do'] as const;
 const KINDS = ['board', 'search', 'comments', 'post', 'analytics', 'interview'] as const;
 const PURPOSES = ['audience_case', 'reported_case', 'audience_intent', 'discovery'] as const;
 const EDITORIAL_LANES = ['ai-practice', 'life-decision', 'basic-troubleshooting', 'generic-checklist', 'product-intro'] as const;
@@ -64,10 +65,8 @@ const evidenceUrl = (value: unknown, name: string): string => {
 export const lifeEvidenceKey = (value: string): string => {
   const url = new URL(value);
   const host = url.hostname.toLowerCase().replace(/^(?:www\.|m\.|old\.)/, '').replace(/\.$/, '');
-  if (host === 'v2ex.com' || host.endsWith('.v2ex.com') || host === 'v2ex.co' || host.endsWith('.v2ex.co')) {
-    const id = /^\/t\/(\d+)/.exec(url.pathname)?.[1];
-    if (id) return `v2ex.com/thread/${id}`;
-  }
+  const community = communityPostIdentity(value);
+  if (community) return community.key;
   if (host === 'xiaohongshu.com') {
     const id = /^\/(?:explore|discovery\/item)\/([^/]+)/.exec(url.pathname)?.[1];
     if (id) return `xiaohongshu.com/note/${id}`;
@@ -156,7 +155,7 @@ function independentSignals(signals: Signal[], requiredCase: string): Signal[] {
 export function selectLifeTopics(input: unknown, asOf: string) {
   const ref = instant(asOf, 'as_of');
   const board = record(input, '选题板');
-  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 6.0.0 重新采集需求板，补真实经历或趋势原作、实测回执和大众任务；不伪造旧记录');
+  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 6.1.0 重新采集需求板，补真实经历或趋势原作、实测回执和大众任务；不伪造旧记录');
   if (board.fixture !== undefined && typeof board.fixture !== 'boolean') fail('fixture');
   const history = list(board.history ?? [], 0, 64, 'history').map((raw) => {
     const row = record(raw, 'history item');
@@ -238,6 +237,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     const rawPractice = record(row.practice, 'topic.practice');
     const rawReach = record(rawPractice.reach, 'practice.reach');
     const rawTest = record(rawPractice.test, 'practice.test');
+    const rawCommunity = rawPractice.community === undefined ? undefined : record(rawPractice.community, 'practice.community');
     const rawPeer = rawPractice.peer === undefined ? undefined : record(rawPractice.peer, 'practice.peer');
     const receipt = str(rawTest.receipt, 240, 'practice.test.receipt');
     const sha256 = str(rawTest.sha256, 64, 'practice.test.sha256');
@@ -264,6 +264,18 @@ export function selectLifeTopics(input: unknown, asOf: string) {
         visible_result: substantive(rawTest.visible_result, 28, 'practice.test.visible_result'),
         receipt, sha256,
       },
+      ...(rawCommunity ? {community: {
+        platform: pick(rawCommunity.platform, COMMUNITY_PLATFORMS, 'practice.community.platform'),
+        kind: pick(rawCommunity.kind, ['discovery', 'pitfall'] as const, 'practice.community.kind'),
+        url: evidenceUrl(rawCommunity.url, 'practice.community.url'),
+        author: str(rawCommunity.author, 100, 'practice.community.author'),
+        origin: slug(rawCommunity.origin, 'practice.community.origin'),
+        source_title: substantive(rawCommunity.source_title, 160, 'practice.community.source_title'),
+        published_at: new Date(instant(rawCommunity.published_at, 'practice.community.published_at')).toISOString(),
+        observed_at: new Date(instant(rawCommunity.observed_at, 'practice.community.observed_at')).toISOString(),
+        condition: substantive(rawCommunity.condition, 240, 'practice.community.condition'),
+        observation: substantive(rawCommunity.observation, 240, 'practice.community.observation'),
+      }} : {}),
       ...(rawPeer ? {peer: {
         url: evidenceUrl(rawPeer.url, 'practice.peer.url'),
         source_title: substantive(rawPeer.source_title, 160, 'practice.peer.source_title'),
@@ -313,23 +325,25 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     const observations = list(row.observations, 0, 16, 'topic.observations').map(signal);
     if (new Set(observations.map(e => e.id)).size !== observations.length) fail(`重复的需求证据 ID：${id}`);
     const isFixtureUrl = (value: string) => /(?:^|\.)(?:example\.(?:com|net|org))\.?$/i.test(new URL(value).hostname);
-    if (!fixture && [...observations, ...gap.references, ...decision.fact_basis, {url: explanation.fact_url}, ...(solution.resource ? [{url: solution.resource.official_url}] : []), ...(practice.peer ? [practice.peer, {url: practice.peer.trend_url}] : [])].some(({ url }) => isFixtureUrl(url))) fail(`正式板不能使用示例域名：${id}`);
+    if (!fixture && [...observations, ...gap.references, ...decision.fact_basis, {url: explanation.fact_url}, ...(solution.resource ? [{url: solution.resource.official_url}] : []), ...(practice.community ? [practice.community] : []), ...(practice.peer ? [practice.peer, {url: practice.peer.trend_url}] : [])].some(({ url }) => isFixtureUrl(url))) fail(`正式板不能使用示例域名：${id}`);
     const usable = observations.filter(e => {
       const age = ref - Date.parse(e.signal_at);
       return Date.parse(e.observed_at) <= ref && age >= 0 && age <= TTL[track] * HOUR_MS;
     });
-    const direct = independentSignals(usable.filter(signal => signal.market === 'zh' && signal.origin !== 'creator-self' && directDemand(signal)), decision.case_id);
+    const inputPost = practice.community && lifeEvidenceKey(practice.community.url);
+    const direct = independentSignals(usable.filter(s => s.market === 'zh' && s.origin !== 'creator-self' && (!inputPost || (lifeEvidenceKey(s.url) !== inputPost && s.origin !== practice.community!.origin))
+      && directDemand(s)), decision.case_id);
     const caseEvidence = usable.find(s => s.id === decision.case_id && caseSignal(s));
     const directPages = new Set(observations.map(x => lifeEvidenceKey(x.url)));
     const depthInputs = [depth.without_product, depth.bearer, depth.repeated_loss, depth.boundary].map(normalize);
     // Known product-first family. Do not blacklist the device when it is only an example in a human-stakes premise.
     const productMetric = /^(?:(?:家用)?扫地机器人|洗地机|洗碗机).{0,42}(?:省不省事|省多少时间|省不省时间|人还要忙多久)/u.test(normalize(topic));
-    const hasFactBasis = decision.fact_basis.every(x => !directPages.has(lifeEvidenceKey(x.url)));
+    const hasFactBasis = decision.fact_basis.every(x => !directPages.has(lifeEvidenceKey(x.url)) && (!inputPost || lifeEvidenceKey(x.url) !== inputPost));
     const [a, b] = decision.options;
     const repeats = (['when', 'action', 'outcome'] as const).some(key => normalize(a![key]) === normalize(b![key]));
     const checkTitle = /(?:先查|排查|故障|怎么(?:修|连接)|\b(?:fix|troubleshoot)\b)/iu.test(topic)
       && /(?:[一二三四五六七八九十0-9]+处|[一二三四五六七八九十0-9]+步|故障|无信号|没画面|黑屏|没声音|无法连接|check|steps?|not working)/iu.test(topic);
-    const comparable = new Set(gap.references.map(x => lifeEvidenceKey(x.url))).size;
+    const comparable = new Set(gap.references.map(x => lifeEvidenceKey(x.url)).filter(key => key !== inputPost)).size;
     if (practice.peer && !gap.references.some(x => lifeEvidenceKey(x.url) === lifeEvidenceKey(practice.peer!.url))) {
       fail('备用路线的同行原作须在 gap.references 留下拆解记录');
     }
@@ -357,14 +371,14 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       reasons.push('机制论证必须绑定 decision.fact_basis 中的一手机制出处');
     }
     if (direct.length < (practice.route === 'peer-trend' ? 2 : 1)) reasons.push(
-      '缺少独立且新鲜的中文受众需求证据；亲历路线需至少一个外部原问，备用路线需两条跨渠道信号；榜单、转载、手册和搜索结果数量不计');
+      '缺少独立且新鲜的中文受众需求证据；亲历或社区路线需至少一个独立中文原问，备用路线需两条跨渠道信号；榜单、转载、手册和搜索结果数量不计');
     if (!caseEvidence || !direct.some(s => s.id === decision.case_id)) reasons.push('必须绑定具体现实代价的原发或原创采访个案，且该证据与其他直接需求独立');
     if (!hasFactBasis) reasons.push('一方经历不能同时充当机制与限制的事实依据');
     if (repeats || normalize(decision.hinge) === normalize(decision.model)) reasons.push('两种条件必须改变选择和结果，仅换措辞或罗列步骤不算信息增量');
     if (new Set(Object.values(angle).map(normalize)).size !== ANGLE_FIELDS.length) reasons.push('故事切口字段重复，缺少冲突、机制、条件、行动或可展示的回报');
     if (comparable < (practice.route === 'peer-trend' ? 2 : 1) || normalize(gap.common_answer) === normalize(gap.new_angle)) reasons.push('没找到同题原作并给出不同解法；备用路线须拆至少两条');
     for (const flag of detectLifeRiskMarkers([topic, audience, payoff, depth.without_product, depth.bearer, depth.repeated_loss, depth.boundary, ...argumentFields, decision.hidden_cost, decision.hinge, decision.model,
-      ...decision.options.flatMap(o => [o.when, o.action, o.outcome]), ...Object.values(angle), practice.task, practice.test.visible_result, gap.new_angle, ...Object.values(entry.douyin), ...Object.values(entry.xhs), solution.name, solution.first_step, solution.fit, solution.limit, solution.fallback, solution.resource?.access ?? ''].join('\n'))) {
+      ...decision.options.flatMap(o => [o.when, o.action, o.outcome]), ...Object.values(angle), practice.task, practice.test.visible_result, practice.community?.observation ?? '', gap.new_angle, ...Object.values(entry.douyin), ...Object.values(entry.xhs), solution.name, solution.first_step, solution.fit, solution.limit, solution.fallback, solution.resource?.access ?? ''].join('\n'))) {
       if (!review_flags.includes(flag)) review_flags.push(flag);
     }
     const disposition = reasons.length ? 'rejected' : review_flags.length ? 'review' : 'ready';
@@ -385,8 +399,8 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     else { topics.add(key); premises.add(row.premise_key); }
   }
   const candidates = rows.filter(x => x.eligible);
-  const firsthand = candidates.filter(x => x.practice.route !== 'peer-trend');
+  const experience = candidates.filter(x => x.practice.route !== 'peer-trend');
   return { schema_version: LIFE_TOPIC_BOARD_VERSION, as_of: new Date(ref).toISOString(), fixture,
-    shortlist: (firsthand.length ? firsthand : candidates).slice(0, 3),
+    shortlist: (experience.length ? experience : candidates).slice(0, 3),
     review_queue: rows.filter(x => x.disposition === 'review'), rows };
 }
