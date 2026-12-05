@@ -16,7 +16,7 @@ test('retains the story, gap, observed demand and deterministic pillar target', 
   assert.deepEqual(r.shortlist[0]?.corroborated_by, ['fixture-query', 'fixture-question']);
   assert.deepEqual(r.shortlist[0]?.angle, example.angle);
   assert.deepEqual(r.shortlist[0]?.markets, ['zh']);
-  assert.deepEqual(r.target_mix, { wealth: .3, health: .25, children: .25, society: .2 });
+  assert.deepEqual(r.target_mix, { wealth: .35, health: .30, children: .30, society: .05 });
   assert.deepEqual(selectLifeTopics(fixture, now), r);
 });
 test('rank and observations cannot imply reach; popular awareness does not beat a concrete decision', () => {
@@ -67,7 +67,7 @@ test('published premise survives aliases and duplicate history does not fill mix
     { id: example.id, premise_key: example.premise_key, pillar: example.pillar, published_at: '2026-12-02T14:00:00Z' },
     { id: example.id, premise_key: example.premise_key, pillar: example.pillar, published_at: '2026-12-01T14:00:00Z' },
   ];
-  const rest = ['wealth','children'].map((pillar, i) => ({ ...example, id: 'new-' + i, premise_key: 'other-' + i, pillar, topic: '新题' + i }));
+  const rest = ['wealth','children'].map((pillar, i) => ({ ...example, id: 'new-' + i, premise_key: 'other-' + i, pillar, depth: { ...example.depth, outcome: pillar === 'children' ? 'learning-autonomy' : 'net-income' }, topic: '新题' + i }));
   const renamed = { ...example, id: 'renamed', topic: '换个标题问同一件事' };
   const result = select([example, renamed, ...rest], history);
   assert.deepEqual(result.shortlist.map(x => x.id), ['new-1', 'new-0']);
@@ -86,7 +86,7 @@ test('bad IDs, example domains in production, private URLs and legacy score-only
     { ...example, observations: [{ ...decision, url }] }
   ])]) assert.throws(() => select(topics));
   assert.throws(() => selectLifeTopics({ ...fixture, fixture: false }, now), /示例域名/);
-  for (const schema_version of ['1.0.0','2.0.0','3.0.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
+  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
 });
 
 test('rejects the reported USB-C checklist even with two valid signals and a filled decision form', () => {
@@ -133,4 +133,61 @@ test('trend dashboards and help articles cannot masquerade as a first-person dem
   const a = {...decision, url:'https://global.v2ex.co/t/1261160'};
   const b = {...query, url:'https://www.v2ex.com/t/1261160?utm_source=copied'};
   assert.equal(select([{...example, observations:[a,b]}]).rows[0]?.independent, 1);
+});
+
+test('rejects product efficiency even with two valid signals and a completed-looking brief', () => {
+  const robot = { ...example, topic: '扫地机器人省不省事，先算人还要忙多久',
+    depth: { ...example.depth, scope: 'product-efficiency' } };
+  for (const row of [robot, { ...robot, depth: example.depth },
+    { ...robot, topic: '自动清洁还有多少人工任务' }]) {
+    const result = select([row]);
+    assert.equal(result.rows[0]?.independent, 2);
+    assert.equal(result.shortlist.length, 0);
+    assert.match(result.rows[0]!.reasons.join(), /设备效率/);
+  }
+  const unchanged = { ...example, depth: { ...example.depth, repeated_loss: example.depth.bearer + '。' } };
+  assert.match(select([unchanged]).rows[0]!.reasons.join(), /代价承担者/);
+  assert.throws(() => select([{ ...example, depth: { ...example.depth, outcome: 'physical-function' } }]), /须与栏目对应/);
+});
+
+test('accepts evidence-backed human stakes in each core desk and ranks society as fallback', () => {
+  const rows = [
+    { ...example, id:'school', pillar:'children', premise_key:'school-autonomy', topic:'先让孩子记，还是家长直接转述？',
+      depth: { ...example.depth, outcome:'learning-autonomy' } },
+    { ...example, id:'night', pillar:'health', premise_key:'night-shift-recovery', topic:'下夜班后，家里的安静时间留给谁？',
+      depth: { ...example.depth, outcome:'recovery-and-rest' } },
+    { ...example, id:'care', pillar:'society', premise_key:'care-coordination', topic:'买了扫地机器人以后，家里谁还得负责提醒？',
+      depth: { ...example.depth, outcome:'care-distribution' }, visual:3, clarity:3 },
+    { ...example, id:'income', premise_key:'net-hour-pay', topic:'流水涨了，为什么家里能留下的钱反而少了？', visual:2,
+      depth: { ...example.depth, outcome:'net-income' } },
+  ];
+  const r = select(rows);
+  assert.deepEqual(r.shortlist.map(x=>x.id), ['night','school','income']);
+  assert.equal(r.rows.find(x=>x.id==='care')?.eligible, true);
+  assert.equal(select([rows[2]]).shortlist[0]?.id, 'care');
+});
+test('risk is separated from ready stories, including reused risk marker detection', () => {
+  const manual = { ...example, review_flags:['unverified_sensitive_claim'] };
+  const inferred = { ...example, topic:'怎么看个人体检报告' };
+  for (const [row, flag] of [[manual, 'unverified_sensitive_claim'], [inferred, 'medical_advice']] as const) {
+    const r = select([row]);
+    assert.equal(r.shortlist.length, 0);
+    assert.deepEqual(r.review_queue[0]?.review_flags, [flag]);
+    assert.equal(r.rows[0]?.disposition, 'review');
+  }
+});
+
+test('original interviews require a locator, real case and independent outlet, not two mirrors', () => {
+  const reported = (source: typeof decision, url: string) => ({ ...source, url,
+    platform: 'reporting', kind: 'interview', provenance: 'original_reporting', role: 'reported_case',
+    locator: '模拟署名记者，第二段首次记录到当事人的具体收支',
+    consequence: '模拟受访者被固定租金锁住，在没单的时段也在付钱',
+  });
+  const a = reported(decision, 'https://example.com/report-a');
+  const b = reported(query, 'https://example.net/report-b');
+  assert.equal(select([{ ...example, observations: [a, b] }]).shortlist[0]?.independent, 2);
+  for (const other of [{ ...b, url:'https://m.example.com/other-report' }, { ...b, locator:undefined },
+    { ...b, provenance:'archive' }, { ...b, origin:a.origin }, { ...b, role:'audience_case', kind:'post' }]) {
+    assert.equal(select([{ ...example, observations:[a, other] }]).shortlist.length, 0);
+  }
 });

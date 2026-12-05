@@ -1,10 +1,10 @@
-/** Input contract for the bilingual 普通人生活研究所 workflow.
+/** Input contract for the Chinese 普通人生活研究所 workflow.
  * Validation checks structure and editorial invariants, not source authenticity or claim entailment.
  */
 export const LIFE_PILLARS = ['wealth', 'health', 'children', 'society'] as const;
 export type LifePillar = typeof LIFE_PILLARS[number];
 export const LIFE_PILLAR_MIX: Record<LifePillar, number> = {
-  wealth: 30, health: 25, children: 25, society: 20,
+  wealth: 35, health: 30, children: 30, society: 5,
 };
 export const LIFE_RISK_FACTORS = [
   'medical_advice', 'financial_advice', 'child_psychology', 'legal_advice', 'minor_privacy', 'unverified_sensitive_claim',
@@ -148,6 +148,8 @@ const riskMarkers: Array<[LifeRiskFactor, RegExp]> = [
   ['legal_advice', /(?:代写|提供)(?:起诉状|法律意见)|(?:一定|稳赢)(?:胜诉|打赢官司)|\bguaranteed to win (?:your case|in court)\b/iu],
   ['minor_privacy', /(?:公布|晒出|公开)(?:孩子|儿童|学生)(?:姓名|住址|学号)|\b(?:publish|share) (?:the |your )?child(?:'s|’s) (?:full name|address|school record)\b/iu],
 ];
+export const detectLifeRiskMarkers = (value: string): LifeRiskFactor[] =>
+  riskMarkers.filter(([, marker]) => marker.test(value)).map(([factor]) => factor);
 const prohibited = /(?:冒充|假扮)(?:医生|专家|老师)|(?:合成画面|AI画面)(?:冒充|假装)(?:真实|实拍)|\b(?:pretend to be|impersonate) (?:a |an )?(?:doctor|teacher|expert)\b|\bpass synthetic footage off as real\b/iu;
 
 // Percentages are especially easy to invent. This structural guard still requires human or verified research checks for meaning and generalizability.
@@ -305,7 +307,7 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
   ].join('\n');
   if (noUnqualifiedPromises.test(publicText)) fail('episode', '不得承诺收益、提分、治愈或其他确定结果');
   if (prohibited.test(publicText)) fail('episode', '不得冒充专家或将合成画面说成真实拍摄');
-  for (const [factor, marker] of riskMarkers) if (marker.test(publicText) && !risk_factors.includes(factor)) {
+  for (const factor of detectLifeRiskMarkers(publicText)) if (!risk_factors.includes(factor)) {
     fail('risk_factors', `内容命中风险标记 ${factor}，不能按未标记内容入队`);
   }
   return { schema_version, id: id(row.id, 'id'), pillar, topic, risk, risk_factors, sources, claims, scenes, copy, ...(xhs_cards ? {xhs_cards} : {}) };

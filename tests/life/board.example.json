@@ -1,5 +1,5 @@
 {
-  "schema_version": "4.0.0",
+  "schema_version": "5.0.0",
   "fixture": true,
   "topics": [
     {
@@ -97,7 +97,17 @@
             "finding": "比较相似商品的单位价格，应使用相同计量单位；估算实际用量是本样片的示意模型，并非该指南的实测结论。"
           }
         ]
-      }
+      },
+      "depth": {
+        "scope": "human-outcome",
+        "outcome": "household-cashflow",
+        "pressure": "cash-risk",
+        "without_product": "模拟：发薪前的两人家庭既要把伙食钱用够一周，也得留钱补齐主食",
+        "bearer": "模拟：平时负责采购、手里只剩本周家用预算的那位家人",
+        "repeated_loss": "模拟：每周因促销多买一袋吃不完的东西，月底常常从下周伙食钱里补本周预算",
+        "boundary": "模拟：两个人有稳定消耗量且不挤掉本周其他预算时，囤货才值得比较"
+      },
+      "review_flags": []
     }
   ],
   "history": []

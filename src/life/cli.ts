@@ -131,6 +131,7 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
     const selected = selectLifeTopics(await input(opt('--board')), new Date().toISOString());
     const preview = command === 'preview';
     if (!preview && selected.fixture) throw new Error('测试需求板不能用于正式交付，请用 life preview');
+    if (selected.review_queue.some(x => x.id === draft.id)) throw new Error('选题需要人工复核，不得出片');
     const chosen = selected.shortlist.find(x => x.id === draft.id);
     if (!chosen || chosen.pillar !== draft.pillar || chosen.topic !== draft.topic) throw new Error('稿件未对应当前入围选题，或选题信息不一致');
     const factAnchors = new Set(chosen.decision.fact_basis.map(row => lifeEvidenceKey(row.url)));

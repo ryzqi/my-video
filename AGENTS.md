@@ -2,6 +2,8 @@
 
 默认账号内容只调用一次 `life-video-pipeline`，由主技能自行读取参考、写稿、制作并核验，不需要操作者调用子技能。生活内容放在 `output/YYYY-MM-DD/<id>/`（本机日期）：抖音交付中文 MP4 和发布文案，小红书交付五张独立 3:4 JPG 和笔记，不再共用视频。内部字幕、证据与回执留档。执行细节见 [生活研究所工作流](docs/life-workflow.md)。内部走 `select → check → run → verify`，两端共享事实账本但各写稿件。健康、金融、儿童心理等敏感内容进入人工复核；不默认登录、上传或发帖，不绕过验证码，不把合成示意当真实经历，不覆盖旧交付。
 
+V5 选题优先孩子教育、普通人赚钱与就业、身体健康。必须讲得出谁承担持续代价和哪一个条件会改变选择；设备效率、单次购买、通用清单不进默认主线。执行 `npm run life -- sources` 获取分栏目渠道，按 [V5 规则](docs/life-topic-depth.md) 查两份独立需求、一手机制及同题内容；只自动制作 `shortlist`，`review_queue` 不出片。
+
 2026-12-04 操作者已确认当前生活视频配音方案。正式制作固定使用 `config/life.cosyvoice.example.json`：本地 CosyVoice3 `FunAudioLLM/Fun-CosyVoice3-0.5B-2512`、仓库 `zero_shot_prompt.wav` 参考音、`speed=1.05`、自然轻快的聊天指令，每期只运行一个中文批量合成任务，字幕和画面按实际语音重新计时。完整参数与提示词见 [已确认的配音基线](docs/life-workflow.md#已确认的配音基线)。未经操作者后续明确要求，不更换引擎、模型、参考音、语速、风格或推理设置，不因其他本机配置或合成失败自动切回 Windows System.Speech，不对成片整体加速。语速和时长以实际生成的音频测量为准，不硬凑所有视频的时长。
 
 本机 CosyVoice3 加速基线同于 2026-12-04 确认并固化：FP16 参数与低内存加载、参考音缓存、cuDNN、TensorRT 按实际句长分配、CUDA Graph（KV 容量 1024）、非流式跨句缓存及独立声学 CUDA 流。`config/pipeline.json` 与生活入口保持这套组合；`OMP_NUM_THREADS=1`、`MKL_NUM_THREADS=1`、`CUDA_MODULE_LOADING=LAZY`。CUDA 加载前 Windows 可提交内存至少 8192 MiB，并保留显存检查；资源不足直接报明原因，不自动降低阈值、关闭检查、改系统分页文件或结束其他应用。TensorRT 不可用时可恢复同一模型的 PyTorch 声学路径，须在回执记录实际后端、回退原因与计数，不冒充加速成功。机制、测量范围和复测入口见 [CosyVoice3 本机优化记录](docs/cosyvoice-performance.md)。

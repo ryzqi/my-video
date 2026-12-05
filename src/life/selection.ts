@@ -1,14 +1,25 @@
 /** Versioned demand evidence and deterministic editorial shortlist. No network or side effects. */
 import { isIP } from 'node:net';
+import { LIFE_PILLARS, LIFE_PILLAR_MIX, LIFE_RISK_FACTORS, detectLifeRiskMarkers } from './editorial.ts';
 
-export const PILLARS = ['wealth', 'health', 'children', 'society'] as const;
+export const LIFE_TOPIC_BOARD_VERSION = '5.0.0';
+export const PILLARS = LIFE_PILLARS;
 export type Pillar = typeof PILLARS[number];
-const SHARE: Record<Pillar, number> = { wealth: .30, health: .25, children: .25, society: .20 };
-const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'owned', 'community', 'v2ex', 'douban', 'zhihu', 'baidu'] as const;
-const KINDS = ['board', 'search', 'comments', 'post', 'analytics'] as const;
-const PURPOSES = ['audience_case', 'audience_intent', 'discovery'] as const;
+const SHARE = Object.fromEntries(PILLARS.map(pillar => [pillar, LIFE_PILLAR_MIX[pillar] / 100])) as Record<Pillar, number>;
+export const OUTCOMES = {
+  wealth: ['net-income', 'income-stability', 'household-cashflow'],
+  health: ['physical-function', 'recovery-and-rest', 'care-access'],
+  children: ['learning-autonomy', 'learning-opportunity', 'child-routine'],
+  society: ['care-distribution', 'access-and-fairness'],
+} as const;
+const SCOPES = ['human-outcome', 'product-efficiency', 'single-purchase', 'generic-advice'] as const;
+const PRESSURE = ['time-conflict', 'cash-risk', 'access-barrier', 'responsibility-shift', 'capacity-limit', 'incentive-mismatch'] as const;
+
+const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'owned', 'community', 'v2ex', 'douban', 'zhihu', 'baidu', 'reporting'] as const;
+const KINDS = ['board', 'search', 'comments', 'post', 'analytics', 'interview'] as const;
+const PURPOSES = ['audience_case', 'reported_case', 'audience_intent', 'discovery'] as const;
 const EDITORIAL_LANES = ['life-decision', 'basic-troubleshooting', 'generic-checklist', 'product-intro'] as const;
-const AXES = ['money', 'time', 'effort', 'relationship', 'control'] as const;
+const AXES = ['money', 'time', 'effort', 'relationship', 'control', 'health', 'opportunity'] as const;
 const FORMATS = ['calculation', 'scenario', 'diagram', 'checklist'] as const;
 const TRACKS = ['event', 'seasonal', 'evergreen'] as const;
 const TTL = { event: 48, seasonal: 168, evergreen: 2160 };
@@ -83,8 +94,9 @@ function signal(raw: unknown) {
     platform: pick(e.platform, CHANNELS, 'observation.platform'),
     kind: pick(e.kind, KINDS, 'observation.kind'),
     role: pick(e.role, PURPOSES, 'observation.role'),
+    locator: e.locator === undefined ? undefined : substantive(e.locator, 240, 'observation.locator'),
     consequence: e.consequence === undefined ? undefined : substantive(e.consequence, 200, 'observation.consequence'),
-    provenance: pick(e.provenance, ['official', 'first_party', 'archive'] as const, 'observation.provenance'),
+    provenance: pick(e.provenance, ['official', 'first_party', 'archive', 'original_reporting'] as const, 'observation.provenance'),
     intent: pick(e.intent, ['problem', 'decision', 'curiosity'] as const, 'observation.intent'),
     url: evidenceUrl(e.url, 'observation.url'),
     observed_at: new Date(observed).toISOString(),
@@ -101,12 +113,18 @@ const isReferencePage = (value: string): boolean => {
     || (/(?:^|\.)dell\.com$/u.test(host) && /\/support\/kbdoc(?:\/|$)/u.test(path))
     || (/(?:^|\.)usb\.org$/u.test(host) && /\/(?:document-library|sites\/default\/files)(?:\/|$)/u.test(path));
 };
-const originalCase = (v: Signal): boolean => !isReferencePage(v.url) && v.role === 'audience_case'
-  && v.provenance === 'first_party' && (v.kind === 'post' || v.kind === 'comments')
-  && v.intent !== 'curiosity' && Boolean(v.consequence);
-const directDemand = (v: Signal): boolean => originalCase(v) || (!isReferencePage(v.url) && v.role === 'audience_intent'
-  && v.provenance !== 'archive' && v.intent !== 'curiosity' && (v.kind === 'search' || v.kind === 'analytics'));
-const demandWeight = (s: Signal): number => originalCase(s) ? 7 : directDemand(s) ? (s.intent === 'decision' ? 4 : 3) : 0;
+const caseSignal = (v: Signal): boolean => !isReferencePage(v.url) && v.intent !== 'curiosity' && Boolean(v.consequence)
+  && ((v.role === 'audience_case' && v.platform !== 'reporting' && v.provenance === 'first_party'
+    && (v.kind === 'post' || v.kind === 'comments'))
+    || (v.role === 'reported_case' && v.platform === 'reporting' && v.provenance === 'original_reporting'
+      && v.kind === 'interview' && Boolean(v.locator)));
+const directDemand = (v: Signal): boolean => caseSignal(v) || (!isReferencePage(v.url) && v.role === 'audience_intent'
+  && v.platform !== 'reporting' && (v.provenance === 'official' || v.provenance === 'first_party')
+  && v.intent !== 'curiosity' && (v.kind === 'search' || v.kind === 'analytics'));
+const demandWeight = (s: Signal): number => caseSignal(s) ? 7 : directDemand(s) ? (s.intent === 'decision' ? 4 : 3) : 0;
+// Different editorial organizations can corroborate; mirrors must retain the original origin in the research ledger.
+const channelKey = (s: Signal): string => s.platform !== 'reporting' ? s.platform
+  : 'reporting:' + new URL(s.url).hostname.toLowerCase().replace(/^(?:www\.|m\.|mobile\.)/, '').replace(/\.$/, '');
 
 // With at most sixteen inputs, try all one-to-three-signal combinations instead of trusting a greedy count.
 function independentSignals(signals: Signal[], requiredCase: string): Signal[] {
@@ -115,14 +133,14 @@ function independentSignals(signals: Signal[], requiredCase: string): Signal[] {
   let best: Signal[] = [];
   let bestRank = -1;
   function tryGroup(index: number, selected: typeof ordered, weight: number): void {
-    const rank = 200 * Number(selected.some(({ s }) => s.id === requiredCase && originalCase(s)))
+    const rank = 200 * Number(selected.some(({ s }) => s.id === requiredCase && caseSignal(s)))
 
       + 20 * selected.length + weight;
     if (rank > bestRank) { bestRank = rank; best = selected.map(({ s }) => s); }
     if (selected.length === 3) return;
     for (let i = index; i < ordered.length; i++) {
       const candidate = ordered[i]!;
-      if (selected.some(v => v.s.platform === candidate.s.platform || v.s.origin === candidate.s.origin
+      if (selected.some(v => channelKey(v.s) === channelKey(candidate.s) || v.s.origin === candidate.s.origin
         || v.page === candidate.page || v.excerpt === candidate.excerpt)) continue;
       tryGroup(i + 1, [...selected, candidate], weight + demandWeight(candidate.s));
     }
@@ -134,7 +152,7 @@ function independentSignals(signals: Signal[], requiredCase: string): Signal[] {
 export function selectLifeTopics(input: unknown, asOf: string) {
   const ref = instant(asOf, 'as_of');
   const board = record(input, '选题板');
-  if (board.schema_version !== '4.0.0') fail('请用 4.0.0 重新采集需求板；需要原发生活个案、代价证据和反转选择');
+  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 5.0.0 重新采集需求板；需要人本立意、具现代价证据和反转选择');
   if (board.fixture !== undefined && typeof board.fixture !== 'boolean') fail('fixture');
   const history = list(board.history ?? [], 0, 64, 'history').map((raw) => {
     const row = record(raw, 'history item');
@@ -167,6 +185,18 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     const format = pick(row.format, FORMATS, 'topic.format');
     const track = pick(row.track, TRACKS, 'topic.track');
     const lane = pick(row.lane, EDITORIAL_LANES, 'topic.lane');
+    const brief = record(row.depth, 'topic.depth');
+    const depth = {
+      scope: pick(brief.scope, SCOPES, 'depth.scope'),
+      outcome: pick(brief.outcome, OUTCOMES[pillar], 'depth.outcome（须与栏目对应）'),
+      pressure: pick(brief.pressure, PRESSURE, 'depth.pressure'),
+      without_product: substantive(brief.without_product, 240, 'depth.without_product'),
+      bearer: substantive(brief.bearer, 200, 'depth.bearer'),
+      repeated_loss: substantive(brief.repeated_loss, 240, 'depth.repeated_loss'),
+      boundary: substantive(brief.boundary, 240, 'depth.boundary'),
+    };
+    const review_flags = [...new Set(list(row.review_flags, 0, LIFE_RISK_FACTORS.length, 'review_flags')
+      .map(flag => pick(flag, LIFE_RISK_FACTORS, 'review_flags')))];
     const proof = record(row.decision, 'topic.decision');
     const decision = {
       cost_axis: pick(proof.cost_axis, AXES, 'decision.cost_axis'),
@@ -208,8 +238,11 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       return Date.parse(e.observed_at) <= ref && age >= 0 && age <= TTL[track] * HOUR_MS;
     });
     const direct = independentSignals(usable.filter(signal => signal.market === 'zh' && directDemand(signal)), decision.case_id);
-    const caseEvidence = usable.find(s => s.id === decision.case_id && originalCase(s));
+    const caseEvidence = usable.find(s => s.id === decision.case_id && caseSignal(s));
     const directPages = new Set(observations.map(x => lifeEvidenceKey(x.url)));
+    const depthInputs = [depth.without_product, depth.bearer, depth.repeated_loss, depth.boundary].map(normalize);
+    // Known product-first family. Do not blacklist the device when it is only an example in a human-stakes premise.
+    const productMetric = /^(?:(?:家用)?扫地机器人|洗地机|洗碗机).{0,42}(?:省不省事|省多少时间|省不省时间|人还要忙多久)/u.test(normalize(topic));
     const hasFactBasis = decision.fact_basis.every(x => !directPages.has(lifeEvidenceKey(x.url)));
     const [a, b] = decision.options;
     const repeats = (['when', 'action', 'outcome'] as const).some(key => normalize(a![key]) === normalize(b![key]));
@@ -228,25 +261,35 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     if (seenHistory.has(id) || seenPremises.has(premise_key)) reasons.push('已有发布记录或相同决策主题');
     if (clarity < 2 || visual < 2) reasons.push('范围不够具体或无法展示');
     if (lane !== 'life-decision' || checkTitle) reasons.push('基础排查、设备常识、通用清单和产品介绍不进入生活研究所主线');
+    if (depth.scope !== 'human-outcome' || productMetric) reasons.push('只优化设备效率、单次省钱或泛建议，不是可独立于产品成立的人本选题');
+    if (new Set(depthInputs).size !== depthInputs.length) reasons.push('立意要分别交代去掉产品后的冲突、代价承担者、持续后果与边界');
     if (direct.length < 2) reasons.push('缺少两条跨渠道、独立且新鲜的中文受众需求证据；榜单、转载、手册和搜索结果数量不计');
-    if (!caseEvidence || !direct.some(s => s.id === decision.case_id)) reasons.push('必须绑定有具体现实代价的一方原帖或评论，且该证据与其他直接需求独立');
+    if (!caseEvidence || !direct.some(s => s.id === decision.case_id)) reasons.push('必须绑定具体现实代价的原发或原创采访个案，且该证据与其他直接需求独立');
     if (!hasFactBasis) reasons.push('一方经历不能同时充当机制与限制的事实依据');
     if (repeats || normalize(decision.hinge) === normalize(decision.model)) reasons.push('两种条件必须改变选择和结果，仅换措辞或罗列步骤不算信息增量');
     if (new Set(Object.values(angle).map(normalize)).size !== ANGLE_FIELDS.length) reasons.push('故事切口字段重复，缺少冲突、机制、条件、行动或可展示的回报');
     if (comparable < 2 || normalize(gap.common_answer) === normalize(gap.new_angle)) reasons.push('没有核对至少两条同题内容并给出不同的解法');
-    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, decision, angle, gap, score, score_parts,
+    for (const flag of detectLifeRiskMarkers([topic, audience, payoff, ...Object.values(depth), decision.hidden_cost, decision.hinge, decision.model,
+      ...decision.options.flatMap(o => [o.when, o.action, o.outcome]), ...Object.values(angle), gap.new_angle].join('\n'))) {
+      if (!review_flags.includes(flag)) review_flags.push(flag);
+    }
+    const disposition = reasons.length ? 'rejected' : review_flags.length ? 'review' : 'ready';
+    if (disposition === 'review') reasons.push('达到立意与证据门槛，但须人工复核，不进入自动出片');
+    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, depth, review_flags, disposition, decision, angle, gap, score, score_parts,
       mix: Number(mix.toFixed(4)), independent: direct.length, corroborated_by: direct.map(s => s.id), direct_demand: direct.map(s => s.id),
       markets: [...new Set(direct.map(s => s.market))], observations, usable, reasons, eligible: !reasons.length };
   });
-  rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score || b.mix - a.mix || (a.id < b.id ? -1 : 1));
+  rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || Number(a.pillar === 'society') - Number(b.pillar === 'society')
+    || b.score - a.score || b.mix - a.mix || (a.id < b.id ? -1 : 1));
   const topics = new Set<string>();
   const premises = new Set<string>();
   for (const row of rows) {
     if (!row.eligible) continue;
     const key = normalize(row.topic);
-    if (topics.has(key) || premises.has(row.premise_key)) { row.eligible = false; row.reasons.push('本轮相同题目已占位'); }
+    if (topics.has(key) || premises.has(row.premise_key)) { row.eligible = false; row.disposition = 'rejected'; row.reasons.push('本轮相同题目已占位'); }
     else { topics.add(key); premises.add(row.premise_key); }
   }
-  return { schema_version: '4.0.0', as_of: new Date(ref).toISOString(), fixture, target_mix: SHARE,
-    shortlist: rows.filter(x => x.eligible).slice(0, 3), rows };
+  return { schema_version: LIFE_TOPIC_BOARD_VERSION, as_of: new Date(ref).toISOString(), fixture, target_mix: SHARE,
+    shortlist: rows.filter(x => x.eligible).slice(0, 3),
+    review_queue: rows.filter(x => x.disposition === 'review'), rows };
 }

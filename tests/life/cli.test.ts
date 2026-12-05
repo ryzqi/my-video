@@ -52,6 +52,15 @@ test('preview CLI exports one Douyin video and five verified note pages, never o
     const unbound = cli('preview', '--board', join(temp, 'unbound.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'missing-config.json'));
     assert.equal(unbound.status, 1);
     assert.match(unbound.stderr, /机制分镜须引用/);
+    const held = structuredClone(board);
+    held.topics[0].review_flags = ['unverified_sensitive_claim'];
+    await writeFile(join(temp, 'held.json'), JSON.stringify(held));
+    const reviewOnly = cli('select', '--board', join(temp, 'held.json'));
+    assert.equal(reviewOnly.status, 2);
+    assert.equal(JSON.parse(reviewOnly.stdout).review_queue[0].id, id);
+    const cannotRender = cli('preview', '--board', join(temp, 'held.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'missing-config.json'));
+    assert.equal(cannotRender.status, 1);
+    assert.match(cannotRender.stderr, /选题需要人工复核/);
     const oldConfig = join(temp, 'old-config.json');
     await writeFile(oldConfig, JSON.stringify({ schema_version: '1.0.0', zh: voice, en: voice }));
     const retired = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', oldConfig);
@@ -134,7 +143,10 @@ test('preview CLI exports one Douyin video and five verified note pages, never o
 test('exposes Chinese demand, discovery and fact collection routes', () => {
   const result = cli('sources');
   assert.equal(result.status, 0, result.stderr);
-  const {routes} = JSON.parse(result.stdout);
+  const {board_version, desks, routes} = JSON.parse(result.stdout);
+  assert.equal(board_version, '5.0.0');
+  assert.deepEqual(desks.map((d: {pillar: string}) => d.pillar), ['children','wealth','health','society']);
+  assert.ok(routes.some((x: {role: string}) => x.role === 'reported_case'));
   assert.deepEqual([...new Set(routes.map((x: { market: string }) => x.market))].sort(), ['global','zh']);
   assert.ok(routes.some((x: {role: string; market: string}) => x.role === 'audience_case' && x.market === 'zh'));
   assert.ok(routes.some((x: {role: string}) => x.role === 'discovery'));

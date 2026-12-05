@@ -12,7 +12,7 @@ const edited = (edit: (draft: LifeEditorial) => void): LifeEditorial => {
 };
 
 test('keeps four account pillars and treats the mix as a declared editorial target', () => {
-  assert.deepEqual(LIFE_PILLAR_MIX, { wealth: 30, health: 25, children: 25, society: 20 });
+  assert.deepEqual(LIFE_PILLAR_MIX, { wealth: 35, health: 30, children: 30, society: 5 });
   for (const pillar of Object.keys(LIFE_PILLAR_MIX) as LifeEditorial['pillar'][]) {
     assert.equal(validateLifeEditorial(edited(draft => { draft.pillar = pillar; })).pillar, pillar);
   }
