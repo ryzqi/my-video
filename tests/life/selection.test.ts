@@ -86,7 +86,7 @@ test('bad IDs, example domains in production, private URLs and legacy score-only
     { ...example, observations: [{ ...decision, url }] }
   ])]) assert.throws(() => select(topics));
   assert.throws(() => selectLifeTopics({ ...fixture, fixture: false }, now), /示例域名/);
-  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0','5.1.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
+  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0','5.1.0','5.2.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
 });
 
 test('rejects the reported USB-C checklist even with two valid signals and a filled decision form', () => {
@@ -221,4 +221,21 @@ test('rejects a polished topic that simply restates the symptom or cites no mech
     assert.match(r.rows[0]!.reasons.join(), reason);
   }
   assert.deepEqual(select().shortlist[0]?.depth.explanation, explanation);
+});
+
+test('requires practical actions and verified external recommendations, but not a tool for its own sake', () => {
+  const base = example.solution;
+  const missing = select([{ ...example, solution: { ...base, kind: 'website' } }]);
+  assert.match(missing.rows[0]!.reasons.join(), /官方原页/);
+  assert.equal(missing.shortlist.length, 0);
+  assert.match(select([{ ...example, solution: { ...base, first_step: '保持耐心多沟通' } }]).rows[0]!.reasons.join(), /不能只写口号/);
+  assert.equal(select([{ ...example, solution: { ...base, first_step: base.fallback } }]).shortlist.length, 0);
+  const resource = { official_url: 'https://example.org/fixture-resource', checked_at: '2026-12-03T09:00:00Z',
+    access: '模拟官方公开下载入口，不是线上实测情况' };
+  const r = { ...example, solution: { ...base, kind: 'open-source', name: 'Fixture Calc', resource } };
+  assert.match(select([r]).rows[0]!.reasons.join(), /开源许可证/);
+  assert.equal(select([{ ...r, solution: { ...r.solution, resource: { ...resource, license: 'MPL-2.0' } } }]).shortlist.length, 1);
+  assert.match(select([{ ...r, solution: { ...r.solution, resource: { ...resource,
+    checked_at: '2026-08-01T09:00:00Z', license: 'MPL-2.0' } } }]).rows[0]!.reasons.join(), /近 30 天/);
+  assert.equal(select().shortlist[0]?.solution.kind, 'method');
 });

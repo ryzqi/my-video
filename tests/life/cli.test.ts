@@ -117,6 +117,15 @@ test('preview CLI exports video and verified note pages without a motion review 
       assert.match(brokenEntry.stderr, /early_payoff/);
       assert.match(brokenEntry.stderr, /page2_payoff/);
     }
+    const noSolution = structuredClone(board);
+    noSolution.topics[0].solution.first_step = '先记录过去七天每一单的额外花费';
+    await writeFile(join(temp, 'unmet-solution.json'), JSON.stringify(noSolution));
+    const missingAction = cli('preview', '--board', join(temp, 'unmet-solution.json'), '--episode', join(temp, 'episode.json'),
+      '--config', join(temp, 'missing-config.json'));
+    assert.equal(missingAction.status, 1);
+    assert.match(missingAction.stderr, /解决方法未落地/);
+    assert.match(missingAction.stderr, /抖音结尾/);
+    assert.match(missingAction.stderr, /小红书行动页/);
     const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
     const renderReport = JSON.parse(rendered.stdout);
@@ -171,7 +180,7 @@ test('exposes Chinese demand, discovery and fact collection routes', () => {
   const result = cli('sources');
   assert.equal(result.status, 0, result.stderr);
   const {board_version, desks, routes} = JSON.parse(result.stdout);
-  assert.equal(board_version, '5.2.0');
+  assert.equal(board_version, '5.3.0');
   assert.deepEqual(desks.map((d: {pillar: string}) => d.pillar), ['children','wealth','health','society']);
   assert.ok(routes.some((x: {role: string}) => x.role === 'reported_case'));
   assert.deepEqual([...new Set(routes.map((x: { market: string }) => x.market))].sort(), ['global','zh']);

@@ -24,6 +24,12 @@ export const LIFE_TOPIC_SOURCES = {
       cases: ['地方民生原创采访、独立公开复盘'],
       references: ['https://www.stats.gov.cn/', 'https://www.court.gov.cn/'] },
   ],
+  solutions: [
+    { kind: 'method', use: '不用新工具就能改条件时优先，给一件能做成的动作和失效后的替代。' },
+    { kind: 'open-source', use: '查官方项目、功能文档、开源许可与安装成本；免费不等于开源。' },
+    { kind: 'website', use: '查官方入口、可达性、账号/地区/费用与具体功能；不要把内容站当服务办理入口。' },
+    { kind: 'book', use: '查作者或出版社、书名版次与章节能解决的具体问题；不把阅读当作立刻可用的流程。' },
+  ],
   platform_observation: [
     { platform: 'douyin', entry: '推荐流', use: '读同题公开原视频和评论：第一件可见动作、观众原话、何时第一次给出事实或对照。' },
     { platform: 'xhs', entry: '搜索和图文', use: '读原问和同题原笔记：自然搜索词、封面承诺、第二页能否给读者直接用的对照。' },

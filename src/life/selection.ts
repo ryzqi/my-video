@@ -1,9 +1,10 @@
 /** Versioned demand evidence and deterministic editorial shortlist. No network or side effects. */
 import { isIP } from 'node:net';
+import { SOLUTION_KINDS, solutionPlanProblems, type LifeSolution } from './solution.ts';
 import { entryPlanProblems, type LifeEntryPlan } from './attention.ts';
 import { LIFE_PILLARS, LIFE_PILLAR_MIX, LIFE_RISK_FACTORS, detectLifeRiskMarkers } from './editorial.ts';
 
-export const LIFE_TOPIC_BOARD_VERSION = '5.2.0';
+export const LIFE_TOPIC_BOARD_VERSION = '5.3.0';
 export const PILLARS = LIFE_PILLARS;
 export type Pillar = typeof PILLARS[number];
 const SHARE = Object.fromEntries(PILLARS.map(pillar => [pillar, LIFE_PILLAR_MIX[pillar] / 100])) as Record<Pillar, number>;
@@ -154,7 +155,7 @@ function independentSignals(signals: Signal[], requiredCase: string): Signal[] {
 export function selectLifeTopics(input: unknown, asOf: string) {
   const ref = instant(asOf, 'as_of');
   const board = record(input, '选题板');
-  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 5.2.0 重新采集需求板或补齐机制论证；保留原发日期并复核证据');
+  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 5.3.0 重新采集需求板或补齐可执行解法；保留原发日期并复核证据');
   if (board.fixture !== undefined && typeof board.fixture !== 'boolean') fail('fixture');
   const history = list(board.history ?? [], 0, 64, 'history').map((raw) => {
     const row = record(raw, 'history item');
@@ -222,6 +223,22 @@ export function selectLifeTopics(input: unknown, asOf: string) {
         page2_payoff: substantive(xhs.page2_payoff, 90, 'entry.xhs.page2_payoff'),
       },
     };
+    const remedy = record(row.solution, 'topic.solution');
+    const resourceRow = remedy.resource === undefined ? undefined : record(remedy.resource, 'solution.resource');
+    const solution: LifeSolution = {
+      kind: pick(remedy.kind, SOLUTION_KINDS, 'solution.kind'),
+      name: str(remedy.name, 100, 'solution.name'),
+      first_step: str(remedy.first_step, 56, 'solution.first_step'),
+      fit: substantive(remedy.fit, 240, 'solution.fit'),
+      limit: str(remedy.limit, 56, 'solution.limit'),
+      fallback: substantive(remedy.fallback, 240, 'solution.fallback'),
+      ...(resourceRow ? { resource: {
+        official_url: evidenceUrl(resourceRow.official_url, 'solution.resource.official_url'),
+        checked_at: new Date(instant(resourceRow.checked_at, 'solution.resource.checked_at')).toISOString(),
+        access: substantive(resourceRow.access, 240, 'solution.resource.access'),
+        ...(resourceRow.license === undefined ? {} : { license: str(resourceRow.license, 100, 'solution.resource.license') }),
+      } } : {}),
+    };
     const review_flags = [...new Set(list(row.review_flags, 0, LIFE_RISK_FACTORS.length, 'review_flags')
       .map(flag => pick(flag, LIFE_RISK_FACTORS, 'review_flags')))];
     const proof = record(row.decision, 'topic.decision');
@@ -259,7 +276,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     const observations = list(row.observations, 0, 16, 'topic.observations').map(signal);
     if (new Set(observations.map(e => e.id)).size !== observations.length) fail(`重复的需求证据 ID：${id}`);
     const isFixtureUrl = (value: string) => /(?:^|\.)(?:example\.(?:com|net|org))\.?$/i.test(new URL(value).hostname);
-    if (!fixture && [...observations, ...gap.references, ...decision.fact_basis, {url: explanation.fact_url}].some(({ url }) => isFixtureUrl(url))) fail(`正式板不能使用示例域名：${id}`);
+    if (!fixture && [...observations, ...gap.references, ...decision.fact_basis, {url: explanation.fact_url}, ...(solution.resource ? [{url: solution.resource.official_url}] : [])].some(({ url }) => isFixtureUrl(url))) fail(`正式板不能使用示例域名：${id}`);
     const usable = observations.filter(e => {
       const age = ref - Date.parse(e.signal_at);
       return Date.parse(e.observed_at) <= ref && age >= 0 && age <= TTL[track] * HOUR_MS;
@@ -284,7 +301,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       visual,
     };
     const score = Object.values(score_parts).reduce((sum, v) => sum + v, 0);
-    const reasons = entryPlanProblems(entry);
+    const reasons = [...entryPlanProblems(entry), ...solutionPlanProblems(solution, ref)];
     if (normalize(entry.xhs.search_term).length < 3) reasons.push('小红书检索词需包含具体任务或处境');
     if (seenHistory.has(id) || seenPremises.has(premise_key)) reasons.push('已有发布记录或相同决策主题');
     if (clarity < 2 || visual < 2) reasons.push('范围不够具体或无法展示');
@@ -307,12 +324,12 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     if (new Set(Object.values(angle).map(normalize)).size !== ANGLE_FIELDS.length) reasons.push('故事切口字段重复，缺少冲突、机制、条件、行动或可展示的回报');
     if (comparable < 2 || normalize(gap.common_answer) === normalize(gap.new_angle)) reasons.push('没有核对至少两条同题内容并给出不同的解法');
     for (const flag of detectLifeRiskMarkers([topic, audience, payoff, depth.without_product, depth.bearer, depth.repeated_loss, depth.boundary, ...argumentFields, decision.hidden_cost, decision.hinge, decision.model,
-      ...decision.options.flatMap(o => [o.when, o.action, o.outcome]), ...Object.values(angle), gap.new_angle, ...Object.values(entry.douyin), ...Object.values(entry.xhs)].join('\n'))) {
+      ...decision.options.flatMap(o => [o.when, o.action, o.outcome]), ...Object.values(angle), gap.new_angle, ...Object.values(entry.douyin), ...Object.values(entry.xhs), solution.name, solution.first_step, solution.fit, solution.limit, solution.fallback, solution.resource?.access ?? ''].join('\n'))) {
       if (!review_flags.includes(flag)) review_flags.push(flag);
     }
     const disposition = reasons.length ? 'rejected' : review_flags.length ? 'review' : 'ready';
     if (disposition === 'review') reasons.push('达到立意与证据门槛，但须人工复核，不进入自动出片');
-    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, depth, entry, review_flags, disposition, decision, angle, gap, score, score_parts,
+    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, depth, entry, solution, review_flags, disposition, decision, angle, gap, score, score_parts,
       mix: Number(mix.toFixed(4)), independent: direct.length, corroborated_by: direct.map(s => s.id), direct_demand: direct.map(s => s.id),
       markets: [...new Set(direct.map(s => s.market))], observations, usable, reasons, eligible: !reasons.length };
   });

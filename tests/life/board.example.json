@@ -1,5 +1,5 @@
 {
-  "schema_version": "5.2.0",
+  "schema_version": "5.3.0",
   "fixture": true,
   "topics": [
     {
@@ -127,6 +127,14 @@
           "cover": "超市燕麦怎么比价？",
           "page2_payoff": "袋子大小，不等于净含量"
         }
+      },
+      "solution": {
+        "kind": "method",
+        "name": "先比较单位价，再核对用量",
+        "first_step": "先看货架有没有写每百克多少钱",
+        "fit": "同款燕麦的单位价可在相同计量口径下比较",
+        "limit": "不必只为低单价多买",
+        "fallback": "如果价签没有单位价，用标价和背面净含量按相同单位自己换算"
       }
     }
   ],

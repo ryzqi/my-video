@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { lifeEvidenceKey, selectLifeTopics } from './selection.ts';
 import { LIFE_TOPIC_SOURCES } from './topic-sources.ts';
 import { entryDraftProblems } from './attention.ts';
+import { solutionDraftProblems } from './solution.ts';
 import { lifeTtsMode, prepareLifeScenes } from './media.ts';
 import { prepareLifeNote, renderLifeNote } from './note.ts';
 import { formatLifePublishingCopy } from './publishing-copy.ts';
@@ -150,6 +151,9 @@ ${entryProblems.join('\n')}`);
     if (!cards.find(card => card.role === 'explain')!.claim_ids.some(id => videoMechanism.has(id))) {
       throw new Error('小红书机制页须与抖音机制分镜共享同一条有据的机制事实');
     }
+    const solutionProblems = solutionDraftProblems(chosen.solution, draft);
+    if (solutionProblems.length) throw new Error(`解决方法未落地：
+${solutionProblems.join('\n')}`);
     prepareLifeScenes(draft.scenes, 'zh-CN');
     const c = config(await input(opt('--config')));
     const { renderLifeVideo } = await import('./media.ts');
