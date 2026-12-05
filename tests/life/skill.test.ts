@@ -22,10 +22,10 @@ test('Pi discovers only canonical entrypoints; workflow references resolve', asy
   }
   const text = await checkLinks(new URL('SKILL.md', main));
   await checkLinks(new URL('SKILL.md', tool));
-  for (const f of ['topic-research', 'editorial', 'motion-design', 'skill-routing', 'distribution']) await checkLinks(new URL(`references/${f}.md`, main));
+  for (const f of ['topic-research', 'editorial', 'motion-design', 'image-note', 'skill-routing', 'distribution']) await checkLinks(new URL(`references/${f}.md`, main));
   await checkLinks(new URL('references/routing.md', tool));
   let last = 0;
-  for (const step of ['select --board', 'check --episode', 'run --board', 'verify --id']) {
+  for (const step of ['select --board', 'check --episode', 'layout --episode', 'run --board', 'verify --id']) {
     const next = text.indexOf(`npm run life -- ${step}`, last);
     assert.ok(next >= last, `missing or out-of-order step: ${step}`);
     last = next + step.length;
@@ -33,4 +33,15 @@ test('Pi discovers only canonical entrypoints; workflow references resolve', asy
   assert.match(text, /\/skill:life-video-pipeline/);
   assert.match(text, /verified_export_not_published/);
   assert.match(text, /只提供本地文件，不登录、上传、排期或发帖/);
+});
+
+test('active authoring sources no longer route to retired life material', async () => {
+  const retired = /life-(?:topic-depth|topic-backlog|topic-research-study|explanatory-topics|solving-the-problem|continuous-motion|cross-platform-attention)\.md/u;
+  for (const name of ['AGENTS.md', 'README.md', 'docs/life-workflow.md', 'docs/ai-practice-workflow.md', '.pi/skills/life-video-pipeline/SKILL.md']) {
+    const doc = await readFile(new URL(name, root), 'utf8');
+    assert.doesNotMatch(doc, retired, name);
+  }
+  for (const file of await readdir(new URL('references/', main))) {
+    assert.doesNotMatch(await readFile(new URL(`references/${file}`, main), 'utf8'), retired);
+  }
 });

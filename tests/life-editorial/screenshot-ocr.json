@@ -51,7 +51,7 @@
       "beat": "hook",
       "visual": {
         "layout": "compare",
-        "prop": "phone",
+        "prop": "photo",
         "labels": [
           "缩略图",
           "清晰图"
@@ -66,7 +66,7 @@
       "beat": "stakes",
       "visual": {
         "layout": "moment",
-        "prop": "phone",
+        "prop": "photo",
         "labels": [
           "核对原文"
         ]
@@ -83,7 +83,7 @@
       "beat": "mechanism",
       "visual": {
         "layout": "explain",
-        "prop": "phone",
+        "prop": "photo",
         "labels": [
           "图像质量"
         ]
@@ -100,7 +100,7 @@
       "beat": "example",
       "visual": {
         "layout": "compare",
-        "prop": "phone",
+        "prop": "photo",
         "labels": [
           "找到清晰图",
           "核对门牌号"
@@ -116,7 +116,7 @@
       "beat": "takeaway",
       "visual": {
         "layout": "resolve",
-        "prop": "phone",
+        "prop": "photo",
         "labels": [
           "回去找原图"
         ]

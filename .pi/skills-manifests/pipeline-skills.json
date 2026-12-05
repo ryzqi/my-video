@@ -73,33 +73,33 @@
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/SKILL.md",
-      "bytes": 7028,
-      "sha256": "127a661c2beb8b4b534ae8366d342b7d56a0a1d303023cef658bd210c370ded8"
+      "bytes": 3387,
+      "sha256": "6e4d9734b28c1425e6e3cf800f1320dddb84eff7dcbd3264026d4458f355019b"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/distribution.md",
-      "bytes": 3647,
-      "sha256": "f268936f1bfad67ed7a0270b2c6cb1905f8980b459b7e58b6bcbdc05a7a3fce6"
+      "bytes": 3496,
+      "sha256": "eea096b5a78b965801aee47755d622b77239a8928e32fe48a842fa64a6147e20"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/editorial.md",
-      "bytes": 9299,
-      "sha256": "2cf7fd9a2234055f678b3e96cdd34eacd58cce2fe806b3b26878c1ff5888f727"
+      "bytes": 3385,
+      "sha256": "ad16e455d25cb27135713b4420781df612636e27ebcefecb2604a365509edca5"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/image-note.md",
-      "sha256": "b543f0dad277c50490be9562d14dfba5cba154c37741fbd273310e2bd48eeeee",
-      "bytes": 1787
+      "sha256": "48a1e33fa9187c04717f71b62db52547b522f2c15e84cbaa77a2bb11fb253d07",
+      "bytes": 1808
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/motion-design.md",
-      "bytes": 4673,
-      "sha256": "9c2eef582eed58a10df489a30c294da2186e30b75c61428691afab743f7f2a94"
+      "bytes": 2402,
+      "sha256": "4079218b918b0d6ae112484c74ad33c6e20448628cca9f4258077e1fea36c086"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/skill-routing.md",
-      "bytes": 2797,
-      "sha256": "11a44a5e09ee51124093fd4575a2aac5a002886741710c917b4c713459201fc7"
+      "bytes": 1645,
+      "sha256": "3039e3ed9ab431a84785d852f9380d19d43ccc89355cd0d25f388c7d23370fa1"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/topic-research.md",
@@ -108,8 +108,8 @@
     },
     {
       "local_path": ".pi/skills/tool-video-pipeline/SKILL.md",
-      "bytes": 7783,
-      "sha256": "523a850e4ccabf70928deb11c4c533477726096298d411f7c36f27ee9f991678"
+      "bytes": 7866,
+      "sha256": "2a470f88cd06564abd36baaf9ed910116678ba32c7969521e5a7f3ff579d7f93"
     },
     {
       "local_path": ".pi/skills/tool-video-pipeline/references/recovery.md",

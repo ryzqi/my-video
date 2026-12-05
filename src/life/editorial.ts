@@ -1,6 +1,9 @@
 /** Input contract for the Chinese 普通人的 AI 实操 workflow.
  * Validation checks structure and editorial invariants, not source authenticity or claim entailment.
  */
+import { LIFE_LAYOUTS as LIFE_VISUAL_LAYOUTS, LIFE_PROPS as LIFE_VISUAL_PROPS } from './visual-contract.ts';
+export { LIFE_LAYOUTS as LIFE_VISUAL_LAYOUTS, LIFE_PROPS as LIFE_VISUAL_PROPS } from './visual-contract.ts';
+
 export const LIFE_PILLARS = ['everyday', 'wealth', 'health', 'children', 'society'] as const;
 export type LifePillar = typeof LIFE_PILLARS[number];
 export const LIFE_RISK_FACTORS = [
@@ -25,8 +28,6 @@ export interface LifeClaim {
 
 export const LIFE_SCENE_BEATS = ['hook', 'stakes', 'mechanism', 'example', 'takeaway'] as const;
 export type LifeSceneBeat = typeof LIFE_SCENE_BEATS[number];
-export const LIFE_VISUAL_LAYOUTS = ['moment', 'compare', 'explain', 'steps', 'resolve'] as const;
-export const LIFE_VISUAL_PROPS = ['phone', 'receipt', 'clock', 'calendar', 'chat', 'bag', 'book'] as const;
 export interface LifeVisualBrief {
   layout: typeof LIFE_VISUAL_LAYOUTS[number];
   prop: typeof LIFE_VISUAL_PROPS[number];
@@ -321,12 +322,12 @@ const genericOpening = /^(?:大家好|哈喽大家好|欢迎(?:来到|收看)|�
 const genericEnding = /^(?:记得点赞|点赞关注|喜欢的话|感谢观看|谢谢观看|别忘了(?:点赞|关注)|(?:please )?(?:like and subscribe|thanks for watching|follow for more)\b)/iu;
 const skeletonText = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]/gu, '');
 
-/** Production scene lint. A semantic editorial review must still judge continuity, originality and pacing. */
+/** Production scene lint. The author still checks that each visual illustrates a real step or distinction. */
 export function assertLifeNarrativeReady(raw: unknown): LifeEditorial {
   const draft = validateLifeEditorial(raw);
   const { scenes } = draft;
   const path = 'scenes';
-  if (scenes.length < 5 || scenes.length > 10) fail(path, '正式叙事需要 5–10 镜，完整讲清情境、代价、原因、例子和行动');
+  if (scenes.length < 5 || scenes.length > 10) fail(path, '正式叙事需要 5–10 镜，讲清任务、适用条件、关键做法、用例和下一步');
   const beats = new Set<LifeSceneBeat>();
   const layouts = new Set<LifeVisualBrief['layout']>();
   const bridges = new Set<string>();

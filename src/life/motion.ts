@@ -3,8 +3,8 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LIFE_MOBILE } from './mobile-layout.ts';
 
-export const LIFE_LAYOUTS = ['moment', 'compare', 'explain', 'steps', 'resolve'] as const;
-export const LIFE_PROPS = ['phone', 'receipt', 'clock', 'calendar', 'chat', 'bag', 'book'] as const;
+import { LIFE_LAYOUTS, LIFE_PROPS } from './visual-contract.ts';
+export { LIFE_LAYOUTS, LIFE_PROPS } from './visual-contract.ts';
 type Layout = typeof LIFE_LAYOUTS[number];
 type Prop = typeof LIFE_PROPS[number];
 export interface LifeVisual {
@@ -20,6 +20,10 @@ export const LIFE_PALETTES: readonly Palette[] = [
   { paper: 'F8EDDD', ink: '432B27', soft: '6E544C', field: 'F0D9CA', line: 'DFC4B2', punch: 'E66B58', accent: 'F1BD75', white: 'FFF9EF' },
   { paper: 'F0EBF5', ink: '352A48', soft: '625870', field: 'E4DAF0', line: 'D3C2E8', punch: 'E57664', accent: 'C3AEE4', white: 'FFF9FF' },
 ];
+const byProp: Record<Prop, 0 | 1 | 2 | 3> = {
+  phone: 1, screen: 1, document: 0, photo: 3, chat: 2, receipt: 0, clock: 1, calendar: 2, bag: 0, book: 3,
+};
+export const lifePaletteFor = (prop: Prop): Palette => LIFE_PALETTES[byProp[prop]]!;
 const { width: W, height: H, safe, caption } = LIFE_MOBILE;
 const rgb = (hex: Colour) => [0, 2, 4].map(o => Number.parseInt(hex.slice(o, o + 2), 16));
 type Point = [number, number];
@@ -98,6 +102,31 @@ function propPicture(art: Art, prop: Prop, p: Palette, paper: Colour) {
     box(122, 111, 102, 61, 10, accent); box(134, 128, 72, 7, 4, ink);
     box(134, 146, 51, 7, 4, soft); box(124, 194, 99, 10, 4, line);
     box(124, 218, 70, 10, 4, line); box(148, 252, 49, 7, 4, ink);
+  } else if (prop === 'screen') {
+    // Unbranded app window: the chosen option is large enough to read on an illustrative card.
+    box(67, 102, 240, 163, 21, line); box(49, 83, 240, 163, 21, ink);
+    box(56, 90, 226, 149, 15, white); box(56, 90, 226, 28, 8, accent);
+    for (const x of [70, 86, 102]) art.disc(x, 104, 3, ink);
+    box(71, 132, 56, 91, 7, line); box(141, 133, 103, 8, 4, ink);
+    box(141, 155, 116, 32, 8, punch);
+    box(151, 167, 76, 7, 4, ink); box(143, 205, 92, 7, 4, soft);
+  } else if (prop === 'document') {
+    box(100, 68, 174, 238, 17, line); box(83, 49, 174, 238, 17, ink);
+    box(90, 56, 160, 224, 11, white);
+    box(110, 80, 93, 12, 4, ink); box(110, 108, 108, 8, 4, soft);
+    box(108, 143, 124, 23, 6, accent);
+    for (const y of [172, 200, 227]) art.line([109, y], [231, y], 3, line);
+    art.line([166, 145], [166, 227], 3, ink);
+    box(109, 247, 73, 7, 4, soft);
+  } else if (prop === 'photo') {
+    box(76, 103, 234, 162, 17, line); box(58, 81, 234, 162, 17, ink);
+    box(65, 88, 220, 148, 12, white); box(78, 101, 194, 122, 9, accent);
+    art.disc(119, 133, 15, punch);
+    art.line([93, 190], [140, 151], 6, soft);
+    art.line([140, 151], [165, 173], 6, soft);
+    art.line([165, 173], [200, 137], 6, ink);
+    art.line([200, 137], [252, 185], 6, ink);
+    box(147, 183, 110, 27, 7, white); box(157, 194, 75, 6, 3, ink);
   } else if (prop === 'receipt') {
     box(108, 73, 153, 204, 17, line); box(93, 58, 153, 204, 16, ink);
     box(99, 64, 141, 192, 12, white); box(117, 90, 73, 11, 4, ink);
@@ -229,7 +258,8 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     if (explain) {
       // Highlight an actual detail on each prop (price strip, hands, selected date, etc.).
       const region: Record<Prop, [number, number, number, number]> = {
-        phone: [112, 104, 125, 77], receipt: [106, 201, 125, 45], clock: [141, 92, 93, 121],
+        phone: [112, 104, 125, 77], screen: [135, 150, 129, 43],
+        document: [104, 140, 132, 91], photo: [143, 177, 120, 39], receipt: [106, 201, 125, 45], clock: [141, 92, 93, 121],
         calendar: [172, 171, 55, 47], chat: [94, 108, 110, 49], bag: [93, 163, 138, 61], book: [109, 101, 121, 81],
       };
       const [ax, ay, w, h] = region[visual.prop];

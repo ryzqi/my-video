@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { projectRoot } from '../lib/fsx.ts';
-import { bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
+import { bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, lifePaletteFor, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
 import { LIFE_MOBILE } from './mobile-layout.ts';
 export type { LifeVisual } from './motion.ts';
 
@@ -232,7 +232,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     }
     const clips: string[] = [], wavs: string[] = [], captions: string[] = [];
     let frames = 0;
-    const palette = LIFE_PALETTES[({ receipt: 0, bag: 0, phone: 1, clock: 1, chat: 2, calendar: 2, book: 3 } as const)[parsed[0]!.visual.prop]]!;
+    const palette = lifePaletteFor(parsed[0]!.visual.prop);
     const background = await prepareLifeBackdrop(work, palette);
     let previous: { plan: LifeMotion; pose: [number, number] } | undefined;
     const motion: LifeMediaResult['motion'] = { renderer: LIFE_MOTION_RENDERER, matched: 0, handoffs: 0 };

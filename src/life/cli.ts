@@ -22,6 +22,7 @@ const usage = `普通人的 AI 实操
   npm run life -- practice-proof --receipt <input/life/practice/记录.json>
   npm run life -- select --board <项目内 JSON>
   npm run life -- check --episode <项目内 JSON>
+  npm run life -- layout --episode <项目内 JSON>
   npm run life -- run --board <项目内 JSON> --episode <项目内 JSON> --config <本机可信配置 JSON>
   npm run life -- preview --board <项目内 JSON> --episode <项目内 JSON> --config <本机可信配置 JSON>
   npm run life -- verify --id <选题 ID>
@@ -131,6 +132,23 @@ export async function lifeMain(args: string[]): Promise<number> {
     for (const candidate of result.shortlist) await verifyPractice(candidate);
     json(result);
     return result.shortlist.length ? 0 : 2;
+  }
+  if (command === 'layout') {
+    const opt = flags(tail, ['--episode']);
+    const { assertLifeNarrativeReady, assertLifePublicationAllowed } = await import('./editorial.ts');
+    const draft = assertLifeNarrativeReady(await input(opt('--episode')));
+    assertLifePublicationAllowed(draft);
+    if (!draft.xhs_cards) throw new Error('排版需有五页独立 xhs_cards');
+    const scenes = prepareLifeScenes(draft.scenes, 'zh-CN');
+    json({
+      id: draft.id,
+      scenes: scenes.map((scene, i) => ({
+        scene: i + 1, headline: scene.headline, detail: scene.detail,
+        captions: scene.captionLines, visual: scene.visual,
+      })),
+      note: prepareLifeNote(draft.xhs_cards),
+    });
+    return 0;
   }
   if (command === 'check' || command === 'run' || command === 'preview') {
     const opt = flags(tail, command === 'check' ? ['--episode'] : ['--board','--episode','--config']);

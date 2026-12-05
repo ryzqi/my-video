@@ -3,12 +3,12 @@ import { copyFile, mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { LifeNoteCard } from './editorial.ts';
 import { command, projectOutput, chooseFont, draw, writeTextLines, wrap, layoutUnits } from './media.ts';
-import { LIFE_PALETTES, prepareCoverArt, type LifeVisual } from './motion.ts';
+import { lifePaletteFor, prepareCoverArt, type LifeVisual } from './motion.ts';
 
 export const LIFE_NOTE_FILES = ['01-封面.jpg', '02-对照.jpg', '03-机制.jpg', '04-例子.jpg', '05-行动.jpg'] as const;
 const width = 1080, height = 1440;
 const tool = (name: string | undefined, fallback: string) => name && /[/\\]/u.test(name) ? resolve(name) : name ?? fallback;
-const section = ['本期问题', '两种选法', '为什么', '算一遍', '下次怎么选'];
+const section = ['要解决什么', '先看条件', '为什么', '照着做', '现在动手'];
 
 export function prepareLifeNote(cards: LifeNoteCard[]) {
   if (!Array.isArray(cards) || cards.length !== LIFE_NOTE_FILES.length) throw new Error('需要独立的 5 页小红书图文 xhs_cards，不从视频自动截图');
@@ -48,7 +48,7 @@ export async function renderLifeNote(input: {
     const font = await chooseFont('zh-CN', input.fontFile);
     await copyFile(font, join(work, 'font.bin'));
     const ffmpeg = tool(input.ffmpeg, 'ffmpeg'), ffprobe = tool(input.ffprobe, 'ffprobe');
-    const p = LIFE_PALETTES[({receipt:0, bag:0, phone:1, clock:1, chat:2, calendar:2, book:3} as const)[input.prop]]!;
+    const p = lifePaletteFor(input.prop);
     await prepareCoverArt(join(work, 'prop.pam'), input.prop, p);
     const [brand] = await writeTextLines(work, 'brand', ['普通人的 AI 实操']);
     const box = (x: number, y: number, w: number, h: number, fill: string) =>

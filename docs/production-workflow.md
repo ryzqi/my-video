@@ -47,7 +47,7 @@ README 仅按需全文翻译。默认仍读取固定提交的原文和源码来�
 
 ## 选题与正式证据
 
-登记来源为小众软件最新 feed、Product Hunt 最新 feed、GitHub Trending daily。每渠道最多十条，全部返回后全量汇总去重，不能因首项合格提前结束；来源失败记账并继续，其余规则见 AGENTS.md。昨天榜首去重仅覆盖仓库，已交付主体按 subject_id 去重。运营指定必须在当天候选板内并如实记录覆盖范围。
+登记来源为小众软件最新 feed、Product Hunt 最新 feed、GitHub Trending daily。每渠道最多十条，全部返回后全量汇总去重，不能因首项合格提前结束；来源失败记账并继续，其余规则见[专项生产合同](tool-operation-contract.md)。昨天榜首去重仅覆盖仓库，已交付主体按 subject_id 去重。运营指定必须在当天候选板内并如实记录覆盖范围。
 
 当天未选题扫描可用 `scan --reuse <scan_id>` 只读复核配置哈希、来源快照、候选重建、交付历史和已有证据。跨 UTC 日、缺绑定哈希、已有 selection 或历史变化时拒绝复用；复用不更新页面，不代替完整审阅。
 

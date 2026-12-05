@@ -16,6 +16,17 @@ test('fixture is rejected by production run before TTS or publishing is attempte
   assert.equal(r.status, 1);
   assert.match(r.stderr, /测试需求板不能用于正式交付/);
 });
+test('layout returns actual video and image-note lines without starting TTS', () => {
+  const r = cli('layout', '--episode', 'tests/life-editorial/screenshot-ocr.json');
+  assert.equal(r.status, 0, r.stderr);
+  const layout = JSON.parse(r.stdout);
+  assert.equal(layout.id, 'screenshot-ocr-demo');
+  assert.equal(layout.scenes[0].visual.prop, 'photo');
+  assert.ok(layout.scenes[0].captions.flat().join('').includes('清晰原图'));
+  assert.equal(layout.note[3].role, 'example');
+  assert.equal(layout.note.length, 5);
+  assert.equal(cli('layout', '--episode', '../missing.json').status, 1);
+});
 test('provides no direct live publication command', () => {
   for (const command of ['publish', 'feedback']) {
     const r = cli(command);
