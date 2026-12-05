@@ -1,4 +1,5 @@
 import type { LifeEditorial } from './editorial.ts';
+import { audienceFirstLine, emptyAttentionLead } from './attention.ts';
 
 export interface WritingIssue {
   path: string;
@@ -8,7 +9,6 @@ export interface WritingIssue {
 }
 
 const key = (text: string): string => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-const firstSentence = (text: string): string => text.split(/[。！？!?；;\n]/u, 1)[0] ?? '';
 const segments = (text: string): string[] => text.split(/[。！？!?；;\n]/u).map(line => line.trim()).filter(Boolean);
 
 function trigrams(value: string): Map<string, number> {
@@ -32,7 +32,6 @@ function nearDuplicate(aText: string, bText: string): boolean {
   return 2 * shared / (aLength + bLength - 4) >= .79;
 }
 
-const cannedLead = /^(?:一定要看到最后|看到最后你就懂|不看(?:你就|真的)?亏大了|看完颠覆你的认知|建议反复观看|这条视频一定要收藏|\d{2,3}[%％]的人都不知道|别再交智商税了|后悔没早知道)/u;
 const emptyAsk = /^(?:(?:记得|赶紧|麻烦|别忘了)?(?:点赞(?:并?关注)?|关注我|点个赞|点个关注|一键三连|转发给(?:需要的)?朋友)(?:一下|哦|吧|呀)?|评论区(?:扣|打|回复)[一二三四五六七八九十0-9]+)[。！!\s]*$/u;
 const transition = /^(首先|其次|再次|与此同时|值得注意的是|换句话说|由此可见|总而言之)[，、：:\s]/u;
 
@@ -41,10 +40,11 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
   const issues: WritingIssue[] = [];
   const add = (path: string, code: WritingIssue['code'], level: WritingIssue['level'], fix: string) => issues.push({ path, code, level, fix });
   const inspectLead = (path: string, value: string) => {
-    const lead = value.trim().normalize('NFKC').replace(/^[\p{P}\p{Z}]+/u, '');
-    if (cannedLead.test(lead)) add(path, 'formulaic_hook', 'error', '删掉空悬念或营销口号，直接写观众正在比较的对象和一处可验证的冲突。');
+    if (emptyAttentionLead(value)) add(path, 'formulaic_hook', 'error', '删掉空悬念或营销口号，直接写观众正在比较的对象和一处可验证的冲突。');
   };
   inspectLead('scenes[0].narration', draft.scenes[0]!.narration);
+  inspectLead('scenes[0].headline', draft.scenes[0]!.headline);
+  if (draft.xhs_cards?.[0]) inspectLead('xhs_cards[0].headline', draft.xhs_cards[0].headline);
   const copyBodies = [draft.copy.douyin.body, draft.copy.xhs.body].map(key);
   if (nearDuplicate(draft.copy.douyin.body, draft.copy.xhs.body)) {
     add('copy.xhs.body', 'copy_near_duplicate', 'error', '两端正文近似复用。保留同一个事实结论，抖音说明为什么值得看；小红书另写可在现场照做的步骤或判断条件。');
@@ -57,7 +57,7 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
     const last = segments(body).at(-1) ?? '';
     if (emptyAsk.test(last)) add(`${base}.body`, 'engagement_bait', 'suggestion', '去掉与内容无关的互动口令；有必要时，改问观众真的会遇到的选择。');
     const titleKey = key(title);
-    if (Array.from(titleKey).length >= 8 && key(firstSentence(body)) === titleKey) {
+    if (Array.from(titleKey).length >= 8 && key(audienceFirstLine(body)) === titleKey) {
       add(`${base}.body`, 'repeat_title', 'suggestion', '正文第一句不再念标题，直接补标题没有交代的场景、尺度或例外。');
     }
     const bodyKey = copyBodies[index]!;

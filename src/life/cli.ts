@@ -4,6 +4,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lifeEvidenceKey, selectLifeTopics } from './selection.ts';
 import { LIFE_TOPIC_SOURCES } from './topic-sources.ts';
+import { entryDraftProblems } from './attention.ts';
 import { lifeTtsMode, prepareLifeScenes } from './media.ts';
 import { prepareLifeNote, renderLifeNote } from './note.ts';
 import { formatLifePublishingCopy } from './publishing-copy.ts';
@@ -133,6 +134,9 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
     if (selected.review_queue.some(x => x.id === draft.id)) throw new Error('选题需要人工复核，不得出片');
     const chosen = selected.shortlist.find(x => x.id === draft.id);
     if (!chosen || chosen.pillar !== draft.pillar || chosen.topic !== draft.topic) throw new Error('稿件未对应当前入围选题，或选题信息不一致');
+    const entryProblems = entryDraftProblems(chosen.entry, draft);
+    if (entryProblems.length) throw new Error(`双端入口未兑现：
+${entryProblems.join('\n')}`);
     const factAnchors = new Set(chosen.decision.fact_basis.map(row => lifeEvidenceKey(row.url)));
     const matchedSources = new Set(draft.sources.filter(source =>
       source.kind === 'primary' && factAnchors.has(lifeEvidenceKey(source.url))).map(source => source.id));

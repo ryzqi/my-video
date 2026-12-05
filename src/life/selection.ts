@@ -1,8 +1,9 @@
 /** Versioned demand evidence and deterministic editorial shortlist. No network or side effects. */
 import { isIP } from 'node:net';
+import { entryPlanProblems, type LifeEntryPlan } from './attention.ts';
 import { LIFE_PILLARS, LIFE_PILLAR_MIX, LIFE_RISK_FACTORS, detectLifeRiskMarkers } from './editorial.ts';
 
-export const LIFE_TOPIC_BOARD_VERSION = '5.0.0';
+export const LIFE_TOPIC_BOARD_VERSION = '5.1.0';
 export const PILLARS = LIFE_PILLARS;
 export type Pillar = typeof PILLARS[number];
 const SHARE = Object.fromEntries(PILLARS.map(pillar => [pillar, LIFE_PILLAR_MIX[pillar] / 100])) as Record<Pillar, number>;
@@ -15,7 +16,7 @@ export const OUTCOMES = {
 const SCOPES = ['human-outcome', 'product-efficiency', 'single-purchase', 'generic-advice'] as const;
 const PRESSURE = ['time-conflict', 'cash-risk', 'access-barrier', 'responsibility-shift', 'capacity-limit', 'incentive-mismatch'] as const;
 
-const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'owned', 'community', 'v2ex', 'douban', 'zhihu', 'baidu', 'reporting'] as const;
+const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'owned', 'community', 'v2ex', 'douban', 'zhihu', 'baidu', 'kuaishou', 'wechat-channels', 'reporting'] as const;
 const KINDS = ['board', 'search', 'comments', 'post', 'analytics', 'interview'] as const;
 const PURPOSES = ['audience_case', 'reported_case', 'audience_intent', 'discovery'] as const;
 const EDITORIAL_LANES = ['life-decision', 'basic-troubleshooting', 'generic-checklist', 'product-intro'] as const;
@@ -152,7 +153,7 @@ function independentSignals(signals: Signal[], requiredCase: string): Signal[] {
 export function selectLifeTopics(input: unknown, asOf: string) {
   const ref = instant(asOf, 'as_of');
   const board = record(input, '选题板');
-  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 5.0.0 重新采集需求板；需要人本立意、具现代价证据和反转选择');
+  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 5.1.0 重新采集需求板或补齐双端入口；保留原发日期并复核证据');
   if (board.fixture !== undefined && typeof board.fixture !== 'boolean') fail('fixture');
   const history = list(board.history ?? [], 0, 64, 'history').map((raw) => {
     const row = record(raw, 'history item');
@@ -194,6 +195,21 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       bearer: substantive(brief.bearer, 200, 'depth.bearer'),
       repeated_loss: substantive(brief.repeated_loss, 240, 'depth.repeated_loss'),
       boundary: substantive(brief.boundary, 240, 'depth.boundary'),
+    };
+    const packaging = record(row.entry, 'topic.entry');
+    const douyin = record(packaging.douyin, 'entry.douyin');
+    const xhs = record(packaging.xhs, 'entry.xhs');
+    const entry: LifeEntryPlan = {
+      douyin: {
+        opening: substantive(douyin.opening, 40, 'entry.douyin.opening'),
+        first_image: substantive(douyin.first_image, 180, 'entry.douyin.first_image'),
+        early_payoff: substantive(douyin.early_payoff, 72, 'entry.douyin.early_payoff'),
+      },
+      xhs: {
+        search_term: str(xhs.search_term, 20, 'entry.xhs.search_term'),
+        cover: substantive(xhs.cover, 26, 'entry.xhs.cover'),
+        page2_payoff: substantive(xhs.page2_payoff, 90, 'entry.xhs.page2_payoff'),
+      },
     };
     const review_flags = [...new Set(list(row.review_flags, 0, LIFE_RISK_FACTORS.length, 'review_flags')
       .map(flag => pick(flag, LIFE_RISK_FACTORS, 'review_flags')))];
@@ -257,7 +273,8 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       visual,
     };
     const score = Object.values(score_parts).reduce((sum, v) => sum + v, 0);
-    const reasons: string[] = [];
+    const reasons = entryPlanProblems(entry);
+    if (normalize(entry.xhs.search_term).length < 3) reasons.push('小红书检索词需包含具体任务或处境');
     if (seenHistory.has(id) || seenPremises.has(premise_key)) reasons.push('已有发布记录或相同决策主题');
     if (clarity < 2 || visual < 2) reasons.push('范围不够具体或无法展示');
     if (lane !== 'life-decision' || checkTitle) reasons.push('基础排查、设备常识、通用清单和产品介绍不进入生活研究所主线');
@@ -270,12 +287,12 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     if (new Set(Object.values(angle).map(normalize)).size !== ANGLE_FIELDS.length) reasons.push('故事切口字段重复，缺少冲突、机制、条件、行动或可展示的回报');
     if (comparable < 2 || normalize(gap.common_answer) === normalize(gap.new_angle)) reasons.push('没有核对至少两条同题内容并给出不同的解法');
     for (const flag of detectLifeRiskMarkers([topic, audience, payoff, ...Object.values(depth), decision.hidden_cost, decision.hinge, decision.model,
-      ...decision.options.flatMap(o => [o.when, o.action, o.outcome]), ...Object.values(angle), gap.new_angle].join('\n'))) {
+      ...decision.options.flatMap(o => [o.when, o.action, o.outcome]), ...Object.values(angle), gap.new_angle, ...Object.values(entry.douyin), ...Object.values(entry.xhs)].join('\n'))) {
       if (!review_flags.includes(flag)) review_flags.push(flag);
     }
     const disposition = reasons.length ? 'rejected' : review_flags.length ? 'review' : 'ready';
     if (disposition === 'review') reasons.push('达到立意与证据门槛，但须人工复核，不进入自动出片');
-    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, depth, review_flags, disposition, decision, angle, gap, score, score_parts,
+    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, depth, entry, review_flags, disposition, decision, angle, gap, score, score_parts,
       mix: Number(mix.toFixed(4)), independent: direct.length, corroborated_by: direct.map(s => s.id), direct_demand: direct.map(s => s.id),
       markets: [...new Set(direct.map(s => s.market))], observations, usable, reasons, eligible: !reasons.length };
   });

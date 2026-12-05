@@ -86,7 +86,7 @@ test('bad IDs, example domains in production, private URLs and legacy score-only
     { ...example, observations: [{ ...decision, url }] }
   ])]) assert.throws(() => select(topics));
   assert.throws(() => selectLifeTopics({ ...fixture, fixture: false }, now), /示例域名/);
-  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
+  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
 });
 
 test('rejects the reported USB-C checklist even with two valid signals and a filled decision form', () => {
@@ -190,4 +190,19 @@ test('original interviews require a locator, real case and independent outlet, n
     { ...b, provenance:'archive' }, { ...b, origin:a.origin }, { ...b, role:'audience_case', kind:'post' }]) {
     assert.equal(select([{ ...example, observations:[a, other] }]).shortlist.length, 0);
   }
+});
+
+test('does not shortlist a grounded topic if packaging uses empty suspense or repeats the opener', () => {
+  const entry = example.entry;
+  for (const next of [
+    { ...entry, douyin: { ...entry.douyin, opening: '看到最后你就懂为什么这包更好' } },
+    { ...entry, douyin: { ...entry.douyin, early_payoff: entry.douyin.opening + '。' } },
+    { ...entry, xhs: { ...entry.xhs, cover: entry.douyin.opening + '？' } },
+    { ...entry, xhs: { ...entry.xhs, search_term: '秘诀' } },
+  ]) {
+    const r = select([{ ...example, entry: next }]);
+    assert.equal(r.rows[0]?.independent, 2);
+    assert.equal(r.shortlist.length, 0);
+  }
+  assert.deepEqual(select().shortlist[0]?.entry, entry);
 });

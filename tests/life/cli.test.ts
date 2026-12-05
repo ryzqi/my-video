@@ -87,6 +87,26 @@ test('preview CLI exports video and verified note pages without a motion review 
       assert.equal(blocked.status, 1);
       assert.match(blocked.stderr, /先改稿.*[\s\S]*copy\.douyin\.title/u);
     }
+    const mismatch = structuredClone(board);
+    mismatch.topics[0].entry.douyin.early_payoff = '本条不会出现在前两镜的补充结论';
+    mismatch.topics[0].entry.xhs.page2_payoff = '第二页没有出现的另一项对照';
+    for (const mode of ['preview', 'run']) {
+      const value = structuredClone(mismatch);
+      // Use synthetically shaped public URLs to exercise the run gate, without reaching rendering.
+      if (mode === 'run') {
+        value.fixture = false;
+        value.topics[0].observations[0].url = 'https://www.xiaohongshu.com/explore/test-only-fixture';
+        value.topics[0].observations[1].url = 'https://www.baidu.com/s?wd=test-only-fixture';
+        value.topics[0].gap.references[0].url = 'https://www.gov.cn/test-only-fixture-a';
+        value.topics[0].gap.references[1].url = 'https://www.stats.gov.cn/test-only-fixture-b';
+      }
+      await writeFile(join(temp, 'unmet-entry.json'), JSON.stringify(value));
+      const brokenEntry = cli(mode, '--board', join(temp, 'unmet-entry.json'), '--episode', join(temp, 'episode.json'), '--config', 'no-tts-config.json');
+      assert.equal(brokenEntry.status, 1);
+      assert.match(brokenEntry.stderr, /双端入口未兑现/);
+      assert.match(brokenEntry.stderr, /early_payoff/);
+      assert.match(brokenEntry.stderr, /page2_payoff/);
+    }
     const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
     const renderReport = JSON.parse(rendered.stdout);
@@ -141,7 +161,7 @@ test('exposes Chinese demand, discovery and fact collection routes', () => {
   const result = cli('sources');
   assert.equal(result.status, 0, result.stderr);
   const {board_version, desks, routes} = JSON.parse(result.stdout);
-  assert.equal(board_version, '5.0.0');
+  assert.equal(board_version, '5.1.0');
   assert.deepEqual(desks.map((d: {pillar: string}) => d.pillar), ['children','wealth','health','society']);
   assert.ok(routes.some((x: {role: string}) => x.role === 'reported_case'));
   assert.deepEqual([...new Set(routes.map((x: { market: string }) => x.market))].sort(), ['global','zh']);

@@ -1,5 +1,5 @@
 {
-  "schema_version": "5.0.0",
+  "schema_version": "5.1.0",
   "fixture": true,
   "topics": [
     {
@@ -107,7 +107,19 @@
         "repeated_loss": "模拟：每周因促销多买一袋吃不完的东西，月底常常从下周伙食钱里补本周预算",
         "boundary": "模拟：两个人有稳定消耗量且不挤掉本周其他预算时，囤货才值得比较"
       },
-      "review_flags": []
+      "review_flags": [],
+      "entry": {
+        "douyin": {
+          "opening": "手里这包燕麦十二块",
+          "first_image": "手停在两袋燕麦之间，两枚价签已经同时可见",
+          "early_payoff": "小袋三百克，大袋五百克"
+        },
+        "xhs": {
+          "search_term": "燕麦怎么比价",
+          "cover": "超市燕麦怎么比价？",
+          "page2_payoff": "袋子大小，不等于净含量"
+        }
+      }
     }
   ],
   "history": []
