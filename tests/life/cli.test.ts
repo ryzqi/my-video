@@ -137,12 +137,6 @@ test('preview CLI exports video and verified note pages without a motion review 
     assert.match(missingAction.stderr, /解决方法未落地/);
     assert.match(missingAction.stderr, /抖音结尾/);
     assert.match(missingAction.stderr, /小红书行动页/);
-    const noResult = structuredClone(episode);
-    noResult.xhs_cards.find((c: {role: string}) => c.role === 'example').headline = '只说原因，不展示测试结果';
-    await writeFile(join(temp, 'no-result.json'), JSON.stringify(noResult));
-    const omitted = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'no-result.json'), '--config', 'missing.json');
-    assert.match(omitted.stderr, /小红书示例页须展示/);
-
     await writeFile(join(cwd, receipt), proof + '\n');
     const tamperedReceipt = cli('select', '--board', join(temp, 'board.json'));
     assert.equal(tamperedReceipt.status, 1);
@@ -157,11 +151,14 @@ test('preview CLI exports video and verified note pages without a motion review 
     const result = cli('select', '--board', join(temp, 'board.json'));
     assert.equal(result.status, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).shortlist[0].practice.route, 'community-original');
-    const uncredited = structuredClone(episode);
-    uncredited.copy.xhs.body = uncredited.copy.xhs.body.replace('Reddit 原帖', '一个案例');
-    await writeFile(join(temp, 'uncredited.json'), JSON.stringify(uncredited));
-    const noAttribution = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'uncredited.json'), '--config', join(temp, 'missing-config.json'));
-    assert.match(noAttribution.stderr, /两端发布文案都需标明线索来源/);
+    const reportCopy = structuredClone(episode);
+    reportCopy.copy.xhs.body += '\n原帖作者遇到识别错误。独立复现得到相同结果。';
+    await writeFile(join(temp, 'report-copy.json'), JSON.stringify(reportCopy));
+    const reportCheck = cli('check', '--episode', join(temp, 'report-copy.json'));
+    assert.equal(reportCheck.status, 2, reportCheck.stderr);
+    assert.ok(JSON.parse(reportCheck.stdout).writing.issues.some((entry: {code:string}) => entry.code === 'source_process'));
+    const reportPreview = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'report-copy.json'), '--config', join(temp, 'missing-config.json'));
+    assert.match(reportPreview.stderr, /省略作者经历和核验过程/);
     const autobiographical = structuredClone(episode);
     autobiographical.copy.douyin.body += ' 我刚踩完这个坑。';
     await writeFile(join(temp, 'autobiographical.json'), JSON.stringify(autobiographical));
@@ -176,7 +173,7 @@ test('preview CLI exports video and verified note pages without a motion review 
       }
       await writeFile(join(temp, 'public-board.json'), JSON.stringify(current));
       const blocked = cli(mode, '--board', join(temp, 'public-board.json'), '--episode', join(temp, 'autobiographical.json'), '--config', join(temp, 'missing-config.json'));
-      assert.match(blocked.stderr, /不得写成创作者本人亲历/);
+      assert.match(blocked.stderr, /不要写成创作者亲历/);
     }
     const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
@@ -205,15 +202,19 @@ test('preview CLI exports video and verified note pages without a motion review 
     }
     const markdown = await readFile(join(note, '笔记.md'), 'utf8');
     assert.ok(markdown.includes(episode.copy.xhs.title));
-    assert.ok(markdown.includes('Reddit 原帖'));
+    assert.doesNotMatch(markdown, /Reddit 原帖|独立复现|原帖作者/);
     assert.ok(markdown.includes('2. 用手机相册识字'));
     assert.ok(!markdown.includes(episode.copy.douyin.title));
     assert.deepEqual((await readdir(join(delivery.directory, '.life', id))).sort(),
       ['editorial.json', 'receipt.json', 'selection.json', 'zh-subtitles.srt']);
     assert.ok((await readFile(join(delivery.directory, '.life', id, 'zh-subtitles.srt'), 'utf8')).includes(' --> '));
+    const archived = JSON.parse(await readFile(join(delivery.directory, '.life', id, 'selection.json'), 'utf8'));
+    assert.equal(archived.practice.community.url, practice.community.url);
+    assert.equal(archived.practice.test.visible_result, practice.test.visible_result);
+    assert.equal(archived.practice.test.sha256, practice.test.sha256);
     const publishingCopy = await readFile(join(delivery.directory, id, '抖音', '发布素材.md'), 'utf8');
     assert.ok(publishingCopy.includes(episode.copy.douyin.title));
-    assert.ok(publishingCopy.includes('Reddit 原帖'));
+    assert.doesNotMatch(publishingCopy, /Reddit 原帖|独立复现|原帖作者/);
     assert.ok(!publishingCopy.includes(episode.copy.xhs.title));
     await writeFile(join(note,'03-机制.jpg'), 'tampered');
     const tampered = cli('verify-preview','--id', id);

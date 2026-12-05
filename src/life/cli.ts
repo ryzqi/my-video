@@ -179,7 +179,7 @@ ${entryProblems.join('\n')}`);
     if (solutionProblems.length) throw new Error(`解决方法未落地：
 ${solutionProblems.join('\n')}`);
     const practiceProblems = practiceDraftProblems(chosen.practice, draft);
-    if (practiceProblems.length) throw new Error(`原创实测未落地：
+    if (practiceProblems.length) throw new Error(`标题需重写：
 ${practiceProblems.join('\n')}`);
     await verifyPractice(chosen);
     prepareLifeScenes(draft.scenes, 'zh-CN');

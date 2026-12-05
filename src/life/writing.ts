@@ -3,7 +3,7 @@ import { audienceFirstLine, emptyAttentionLead } from './attention.ts';
 
 export interface WritingIssue {
   path: string;
-  code: 'formulaic_hook' | 'engagement_bait' | 'copy_near_duplicate' | 'pasted_narration' | 'repeat_title' | 'repeated_transition';
+  code: 'formulaic_hook' | 'engagement_bait' | 'copy_near_duplicate' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience';
   level: 'error' | 'suggestion';
   fix: string;
 }
@@ -35,6 +35,10 @@ function nearDuplicate(aText: string, bText: string): boolean {
 const emptyAsk = /^(?:(?:记得|赶紧|麻烦|别忘了)?(?:点赞(?:并?关注)?|关注我|点个赞|点个关注|一键三连|转发给(?:需要的)?朋友)(?:一下|哦|吧|呀)?|评论区(?:扣|打|回复)[一二三四五六七八九十0-9]+)[。！!\s]*$/u;
 const transition = /^(首先|其次|再次|与此同时|值得注意的是|换句话说|由此可见|总而言之)[，、：:\s]/u;
 
+// Reject editorial scaffolding without treating ordinary instructions ("核对识别结果") as a test report.
+const sourceProcess = /(?:原帖(?:作者|中|里|提到|说|报告)|发帖者(?:遇到|说|表示|报告|试了|发现|建议)|作者(?:遇到|踩到|踩了|反馈|自述|试了|发现)|帖子(?:里(?:报告|说|提到)|中(?:报告|提到))|(?:选题)?线索来自|(?:独立|本次|我们|样本|本地|现场)复现|复现(?:步骤|过程|结果|得到|时)|(?:本次|这次)(?:实测|验证|测试)|实测(?:结果|对照|样本)|测试(?:回执|样本)|(?:用|拿)[^。！？\n]{0,18}样本(?:验证|复现|实测))/u;
+const firstPersonExperience = /(?:我(?:们)?(?:刚|最近|亲测|实测|实操|自己试|测试|复现|也遇到|也踩|踩过|之前也|以前|用过|试了|试过|用了|学会|学到|发现)|我(?:们)?(?:把|拿|用|一开始|后来)[^。！？\n]{0,28}(?:踩坑|测了|试了|试过|复现|发现|才知道)|亲测(?:有效|可用)|本人实测)/u;
+
 /** A local lint, not a writing score or a verifier for claims, tone, or originality. */
 export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[] } {
   const issues: WritingIssue[] = [];
@@ -42,6 +46,29 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
   const inspectLead = (path: string, value: string) => {
     if (emptyAttentionLead(value)) add(path, 'formulaic_hook', 'error', '删掉空悬念或营销口号，直接写观众正在比较的对象和一处可验证的冲突。');
   };
+  const inspectPublic = (path: string, value?: string) => {
+    if (!value) return;
+    if (firstPersonExperience.test(value)) {
+      add(path, 'firstperson_experience', 'error', '不要写成创作者亲历，改成观众可以直接使用的方法。');
+    } else if (sourceProcess.test(value)) {
+      add(path, 'source_process', 'error', '省略作者经历和核验过程，直接说怎么做、何时适用；出处与回执单独留档。');
+    }
+  };
+  inspectPublic('topic', draft.topic);
+  for (const [i, scene] of draft.scenes.entries()) {
+    inspectPublic(`scenes[${i}].narration`, scene.narration);
+    inspectPublic(`scenes[${i}].headline`, scene.headline);
+    inspectPublic(`scenes[${i}].detail`, scene.detail);
+    scene.visual?.labels?.forEach((label, j) => inspectPublic(`scenes[${i}].visual.labels[${j}]`, label));
+  }
+  draft.xhs_cards?.forEach((card, i) => {
+    inspectPublic(`xhs_cards[${i}].headline`, card.headline);
+    inspectPublic(`xhs_cards[${i}].detail`, card.detail);
+    card.items.forEach((item, j) => {
+      inspectPublic(`xhs_cards[${i}].items[${j}].label`, item.label);
+      inspectPublic(`xhs_cards[${i}].items[${j}].text`, item.text);
+    });
+  });
   inspectLead('scenes[0].narration', draft.scenes[0]!.narration);
   inspectLead('scenes[0].headline', draft.scenes[0]!.headline);
   if (draft.xhs_cards?.[0]) inspectLead('xhs_cards[0].headline', draft.xhs_cards[0].headline);
@@ -50,8 +77,11 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
     add('copy.xhs.body', 'copy_near_duplicate', 'error', '两端正文近似复用。保留同一个事实结论，抖音说明为什么值得看；小红书另写可在现场照做的步骤或判断条件。');
   }
   for (const [index, platform] of (['douyin', 'xhs'] as const).entries()) {
-    const { title, body } = draft.copy[platform];
+    const { title, body, topics } = draft.copy[platform];
     const base = `copy.${platform}`;
+    inspectPublic(`${base}.title`, title);
+    inspectPublic(`${base}.body`, body);
+    topics.forEach((tag, i) => inspectPublic(`${base}.topics[${i}]`, tag));
     inspectLead(`${base}.title`, title);
     inspectLead(`${base}.body`, body);
     const last = segments(body).at(-1) ?? '';

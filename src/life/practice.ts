@@ -1,5 +1,5 @@
 /** Required editorial evidence for the AI practice desk. Names and scores do not prove real reach. */
-import { COMMUNITY_LABELS, communityPostIdentity, type CommunityExperience } from './community.ts';
+import { communityPostIdentity, type CommunityExperience } from './community.ts';
 import { attentionKey } from './attention.ts';
 import type { LifeEditorial } from './editorial.ts';
 import type { LifeSolution } from './solution.ts';
@@ -23,7 +23,6 @@ export type Practice = {
 };
 
 const target = (a: string | undefined, b: string) => attentionKey(a ?? '').includes(attentionKey(b));
-const firstPerson = /(?:我(?:们)?(?:刚|最近|亲测|实测|实操|自己试|测试|复现|也遇到|也踩|踩过|之前也|以前|用过|试了|试过|用了|学会|学到|发现)|我(?:们)?(?:把|拿|用|一开始|后来)[^。！？\n]{0,28}(?:踩坑|测了|试了|试过|复现|发现|才知道)|亲测(?:有效|可用)|本人实测)/u;
 
 export function practiceProblems(practice: Practice, solution: LifeSolution, now: number): string[] {
   const { test, reach, peer, route, category, subject } = practice;
@@ -86,27 +85,11 @@ export function assertPracticeReceipt(selected: {practice: Practice}, received: 
   }
 }
 
-/** Textual linker, not a visual similarity detector or author identity verifier. */
+/** Catch exact reuse of an original headline in audience-facing copy, not plagiarism in general. */
 export function practiceDraftProblems(practice: Practice, draft: LifeEditorial): string[] {
-  const early = draft.scenes.filter(s => s.beat === 'hook' || s.beat === 'stakes');
-  const example = draft.xhs_cards?.find(s => s.role === 'example');
-  const detail = (card: NonNullable<LifeEditorial['xhs_cards']>[number]) =>
-    [card.headline, card.detail, ...card.items.flatMap(item => [item.label, item.text])];
-  const result = practice.test.visible_result;
-  const voiced = draft.scenes.map(s => s.narration);
-  const publicText = [...voiced, ...draft.scenes.flatMap(s => [s.headline, s.detail, ...s.visual?.labels ?? []]),
-    ...Object.values(draft.copy).flatMap(c => [c.title, c.body, ...c.topics]), ...draft.xhs_cards?.flatMap(detail) ?? []];
   const originalTitle = (practice.community ?? practice.peer)?.source_title;
+  const early = draft.scenes.filter(s => s.beat === 'hook' || s.beat === 'stakes');
   const copied = originalTitle && [draft.topic, ...early.map(s => s.narration), ...Object.values(draft.copy).map(c => c.title),
-      draft.xhs_cards?.[0]?.headline].some(text => attentionKey(text ?? '').includes(attentionKey(originalTitle)));
-  const label = practice.community && COMMUNITY_LABELS[practice.community.platform];
-  return [
-    ...(label && Object.values(draft.copy).some(c => !target(c.body, label))
-      ? [`两端发布文案都需标明线索来源：${label}；链接随交付另附`] : []),
-    ...(copied ? ['不得把原帖或同行原标题直接用作自己的标题或旁白'] : []),
-    ...(!early.some(s => target(s.narration, result) && [s.headline, s.detail, ...s.visual?.labels ?? []].some(line => target(line, result)))
-      ? ['抖音前两镜须说出并展示独立复现的实际结果'] : []),
-    ...(!example || !detail(example).some(line => target(line, result)) ? ['小红书示例页须展示同一个实际结果'] : []),
-    ...(publicText.some(line => firstPerson.test(line ?? '')) ? ['不得写成创作者本人亲历；请区分原帖作者的观察与独立复现结果'] : []),
-  ];
+    draft.xhs_cards?.[0]?.headline].some(text => attentionKey(text ?? '').includes(attentionKey(originalTitle)));
+  return copied ? ['不要照搬原帖或同行原标题，按观众要做的任务重写'] : [];
 }

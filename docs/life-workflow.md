@@ -15,7 +15,7 @@ npm run life -- verify --id <id>
 
 ## 需求输入与事实账本
 
-见 [选题与实测工作流](ai-practice-workflow.md)和[主 Skill 采集规范](../.pi/skills/life-video-pipeline/references/topic-research.md)。`npm run life -- sources` 给出允许的来源类型，登录不可达时回退公开资料。入围后保留同一份原创实验结果、机制出处、替代步骤，分别写成适于两个平台的内容。孩子、健康、财务和涉及敏感数据的主题仍按风险审查，不能以 AI 工具包装绕过。
+见 [选题与实测工作流](ai-practice-workflow.md)和[主 Skill 采集规范](../.pi/skills/life-video-pipeline/references/topic-research.md)。`npm run life -- sources` 给出允许的来源类型，登录不可达时回退公开资料。来源与验证存在内部档案；两端直接分享方法、条件和替代步骤，不叙述原帖经历或复现过程。孩子、健康、财务和涉及敏感数据的主题仍按风险审查，不能以 AI 工具包装绕过。
 
 ## 已确认的配音基线
 

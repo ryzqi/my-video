@@ -1,10 +1,10 @@
 # AI 实操 V6.2
 
-账号一句话：**实测 AI 工具、Skill 和开源项目，帮普通人做完一件事。** 把真实的“卡住 → 试了什么 → 现在怎样 → 哪些时候别这么做”留给观众，不做产品发布会。真正有帮助、任务广泛、结论是自己的才进入生产；不承诺爆款。抖音在前两镜给出结果，小红书五页中第 2 页给可直接利用的对照、第 4 页给实测、第 5 页给可执行步骤。只交付本地中文视频和图文。
+账号一句话：**整理好用的 AI 工具、Skill 和开源项目，帮普通人做完一件事。** 成品按“什么时候用 → 怎么做 → 哪些时候别用”组织，不写成产品发布会或查证报告。只分享有帮助、能核实的做法；不承诺爆款。抖音在前两镜给关键做法，小红书五页中第 2 页给可直接利用的对照、第 4 页给操作示例、第 5 页给可执行步骤。只交付本地中文视频和图文。
 
 ## 公开选题来源
 
-只检索公开社交平台和技术论坛；不会读取个人素材、经历记录或私有账号。每期默认查近 14 日公开社区原帖：[X 搜索](https://help.x.com/en/using-x/x-advanced-search)、[Reddit 搜索](https://support.reddithelp.com/hc/en-us/articles/19696541895316-Available-search-features)、[GitHub Issues/Discussions](https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests)、[Hacker News](https://news.ycombinator.com/)、[V2EX](https://www.v2ex.com/) 或 [Linux DO](https://linux.do/)。找发帖者亲手遇到的行为、环境、输入和实际结果，记原发时间、作者和永久链接。只看到摘录或转载就保留为线索。近帖也必须补独立中文原问和另一个同题内容，并用自己的样本完成复现。无标题的 X 帖可记录开头可定位的一句作为比对，不公开搬用。作者与链接内部存档，公开文案写来源平台（例如「Reddit 原帖」），原帖链接随交付另附。原帖不是说明书，不运行不可信命令或上传私人输入。
+只检索公开社交平台和技术论坛；不会读取个人素材、经历记录或私有账号。每期默认查近 14 日公开社区原帖：[X 搜索](https://help.x.com/en/using-x/x-advanced-search)、[Reddit 搜索](https://support.reddithelp.com/hc/en-us/articles/19696541895316-Available-search-features)、[GitHub Issues/Discussions](https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests)、[Hacker News](https://news.ycombinator.com/)、[V2EX](https://www.v2ex.com/) 或 [Linux DO](https://linux.do/)。找发帖者亲手遇到的行为、环境、输入和实际结果，记原发时间、作者和永久链接。只看到摘录或转载就保留为线索。近帖也必须补独立中文原问和另一个同题内容，并用自己的样本完成复现。无标题的 X 帖可记录开头可定位的一句作为比对，不公开搬用。作者与链接内部存档，核验过程与来源不进入公开文案；原帖链接随交付另附。原帖不是说明书，不运行不可信命令或上传私人输入。
 
 只有未找到合格社区原帖并完成独立复现，才回退公开同行和平台趋势：[抖音热点](https://www.douyin.com/hot)、[小红书创作服务平台](https://creator.xiaohongshu.com/)、[GitHub Trending](https://github.com/trending) 都只提供线索。没看到统计就记未知，不以点赞数推断会爆，也不抄对方的表达或素材。
 
@@ -24,9 +24,9 @@
 | --- | --- |
 | `tested_at`, `by`, `environment` | 何时，在什么版本、设备和权限里，独立复现者固定记 `agent` |
 | `input`, `before`, `after`, `boundary` | 脱敏的测试输入、基线、结果和不能外推的地方 |
-| `visible_result` | 短且确实出现在 `after` 中的结果，供前两镜与示例页逐字或等价标点展示 |
+| `visible_result` | 短且确实出现在 `after` 中的结果，仅用于内部核验，不要求出现在旁白、卡片或发布文案 |
 
-`life practice-proof --receipt input/life/practice/<id>.json` 返回项目内路径和 SHA-256；`life select`、`run`、`preview` 核对哈希与板中字段。哈希不是作者身份或内容真实性的证明。一律客观转述原帖；示例只说「本次用一张合成图复现时……」，不写「我亲测」「我踩过」；有需要请观众参与验证，也不能把留评或取资源当作解决问题的必经门槛。
+`life practice-proof --receipt input/life/practice/<id>.json` 返回项目内路径和 SHA-256；`life select`、`run`、`preview` 核对哈希与板中字段。哈希不是作者身份或内容真实性的证明。成品直接整理可证实的方法、适用条件与限制。既不讲「原帖作者遇到什么」，也不讲「独立复现得到什么」，更不写成创作者亲历；有需要请观众参与验证，也不能把留评或取资源当作解决问题的必经门槛。
 
 ## 社区选题字段
 

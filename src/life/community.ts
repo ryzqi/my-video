@@ -1,9 +1,5 @@
 /** Canonical public thread identities. A search/short link is discovery, not an original experience. */
 export const COMMUNITY_PLATFORMS = ['x', 'reddit', 'github', 'hacker-news', 'v2ex', 'linux-do'] as const;
-export const COMMUNITY_LABELS = {
-  x: 'X 原帖', reddit: 'Reddit 原帖', github: 'GitHub 原帖',
-  'hacker-news': 'Hacker News 原帖', v2ex: 'V2EX 原帖', 'linux-do': 'Linux DO 原帖',
-} as const;
 export type CommunityPlatform = typeof COMMUNITY_PLATFORMS[number];
 export type CommunityExperience = {
   platform: CommunityPlatform;
