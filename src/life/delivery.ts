@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import { constants, createReadStream } from 'node:fs';
-import { copyFile, link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { createReadStream } from 'node:fs';
+import { link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises';
+import { isAbsolute, join, relative, sep } from 'node:path';
 
 import { LIFE_NOTE_FILES } from './note.ts';
 
@@ -10,7 +10,6 @@ export type LifeDelivery = {
   id: string;
   directory: string;
   state: DeliveryState;
-  format: 'split' | 'legacy';
   hashes: Record<string, string>;
   paths: Record<string, string>;
 };
@@ -32,19 +31,16 @@ export function lifeDeliveryDate(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-function deliveryPaths(id: string, format: LifeDelivery['format'] = 'legacy'): Record<string, string> {
+function deliveryPaths(id: string): Record<string, string> {
   if (!safeId.test(id)) throw new Error('选题 ID 无效');
   const meta = `.life/${id}`;
-  const project = `${id}/${id}-zh`;
   return {
     'editorial.json': `${meta}/editorial.json`,
     'selection.json': `${meta}/selection.json`,
-    [`${id}/maitian-handoff.json`]: `${meta}/maitian-handoff.json`,
-    [`${project}/publish.json`]: `${meta}/zh-publish.json`,
-    [`${project}/成片.mp4`]: format === 'split' ? `${id}/抖音/成片.mp4` : `${id}-中文.mp4`,
-    [`${project}/字幕.srt`]: `${meta}/zh-subtitles.srt`,
-    [`${project}/发布素材.md`]: format === 'split' ? `${id}/抖音/发布素材.md` : `${id}-中文-发布素材.md`,
-    ...(format === 'split' ? Object.fromEntries([...LIFE_NOTE_FILES, '笔记.md'].map(file => [`note/${file}`, `${id}/小红书/${file}`])) : {}),
+    'video/video.mp4': `${id}/抖音/成片.mp4`,
+    'video/captions.srt': `${meta}/zh-subtitles.srt`,
+    'video/copy.md': `${id}/抖音/发布素材.md`,
+    ...Object.fromEntries([...LIFE_NOTE_FILES, '笔记.md'].map(file => [`note/${file}`, `${id}/小红书/${file}`])),
   };
 }
 
@@ -105,12 +101,11 @@ export async function verifyLifeDelivery(output: string, id: string, state: Deli
   if (expectedMeta !== relative(output, meta) || isAbsolute(expectedMeta) || expectedMeta.split(sep).includes('..') ||
       !(await lstat(receiptPath)).isFile()) throw new Error('交付路径或凭证无效');
   const receipt = object(JSON.parse(await readFile(receiptPath, 'utf8')));
+  if (receipt.schema_version !== '7.0.0') throw new Error('历史交付原文件未改动；核验旧凭证请使用导出时的版本');
   const hashes = object(receipt.hashes);
-  const format = receipt.schema_version === '6.0.0' ? 'split' : receipt.schema_version === '5.0.0' ? 'legacy' : null;
-  if (!format) throw new Error('历史交付不由现行流程重新核验或转换，原文件保持不变');
-  const paths = deliveryPaths(id, format);
-  if (receipt.id !== id || receipt.state !== state || receipt.project !== `${id}/${id}-zh` ||
-      receipt.date !== date || Object.keys(hashes).length !== Object.keys(paths).length) throw new Error('交付凭证与选题或文件清单不一致');
+  const paths = deliveryPaths(id);
+  if (receipt.id !== id || receipt.state !== state || receipt.date !== date ||
+      Object.keys(hashes).length !== Object.keys(paths).length) throw new Error('交付凭证与选题或文件清单不一致');
   const recorded = object(receipt.paths);
   if (Object.keys(recorded).length !== Object.keys(paths).length || Object.entries(paths).some(([key, value]) => recorded[key] !== value)) {
     throw new Error('交付路径映射无效');
@@ -118,16 +113,14 @@ export async function verifyLifeDelivery(output: string, id: string, state: Deli
   const metaFiles = await lifeInventory(meta);
   const expected = Object.values(paths).filter(path => path.startsWith(`.life/${id}/`)).map(path => path.slice(`.life/${id}/`.length));
   if (Object.keys(metaFiles).length !== expected.length || expected.some(path => !metaFiles[path])) throw new Error('交付元数据缺文件或混入额外文件');
-  if (format === 'split') {
-    const expectedFiles = Object.values(paths).filter(path => path.startsWith(`${id}/`)).map(path => path.slice(id.length + 1));
-    const publicDir = join(dir, id);
-    const info = await lstat(publicDir);
-    if (!info.isDirectory() || info.isSymbolicLink()
-        || relative(await realpath(dir), await realpath(publicDir)) !== id) throw new Error('双平台目录路径无效');
-    const publicFiles = await lifeInventory(publicDir, '', true);
-    if (Object.keys(publicFiles).length !== expectedFiles.length || expectedFiles.some(file => !publicFiles[file])) {
-      throw new Error('双平台目录缺文件或混入额外文件');
-    }
+  const expectedFiles = Object.values(paths).filter(path => path.startsWith(`${id}/`)).map(path => path.slice(id.length + 1));
+  const publicDir = join(dir, id);
+  const info = await lstat(publicDir);
+  if (!info.isDirectory() || info.isSymbolicLink()
+      || relative(await realpath(dir), await realpath(publicDir)) !== id) throw new Error('双平台目录路径无效');
+  const publicFiles = await lifeInventory(publicDir, '', true);
+  if (Object.keys(publicFiles).length !== expectedFiles.length || expectedFiles.some(file => !publicFiles[file])) {
+    throw new Error('双平台目录缺文件或混入额外文件');
   }
   const verified: Record<string, string> = {};
   for (const [source, target] of Object.entries(paths)) {
@@ -136,20 +129,19 @@ export async function verifyLifeDelivery(output: string, id: string, state: Deli
         typeof hashes[source] !== 'string' || await hash(file) !== hashes[source]) throw new Error('交付缺文件或哈希发生改动：' + target);
     verified[source] = hashes[source];
   }
-  return { id, directory: dir, state, format, hashes: verified, paths };
+  return { id, directory: dir, state, hashes: verified, paths };
 }
 
-/** Flatten a validated native assembly. Metadata is committed last; failed copies roll back only new files. */
+/** Export a verified local media assembly. Metadata is committed last; failed copies roll back only new files. */
 export async function exportLifeDelivery(input: {
-  assembled: string; outputDir: string; id: string; date: string; state: DeliveryState; format?: LifeDelivery['format'];
+  assembled: string; outputDir: string; id: string; date: string; state: DeliveryState;
 }): Promise<string> {
-  const format = input.format ?? 'legacy';
-  const paths = deliveryPaths(input.id, format);
+  const paths = deliveryPaths(input.id);
   if (!datePattern.test(input.date) || new Date(`${input.date}T12:00:00Z`).toISOString().slice(0, 10) !== input.date) throw new Error('交付日期无效');
   if (await locateLifeDelivery(input.outputDir, input.id)) throw new Error('成片已存在，不覆盖');
   const hashes = await lifeInventory(input.assembled);
   if (Object.keys(hashes).length !== Object.keys(paths).length || Object.keys(paths).some(path => !hashes[path])) {
-    throw new Error('交付需要中文视频、发布素材、内部字幕及完整元数据');
+    throw new Error('交付需要抖音视频、小红书五图、两端文案、字幕及完整元数据');
   }
   await directory(input.outputDir);
   const dest = join(input.outputDir, input.date);
@@ -162,13 +154,11 @@ export async function exportLifeDelivery(input: {
   const created: string[] = [];
   let publicDir: string | undefined;
   try {
-    if (format === 'split') {
-      const target = join(dest, input.id);
-      await mkdir(target); // exclusive reservation; never use pre-existing assets or a linked directory
-      publicDir = target;
-      await mkdir(join(target, '抖音'));
-      await mkdir(join(target, '小红书'));
-    }
+    const target = join(dest, input.id);
+    await mkdir(target); // exclusive reservation; never use pre-existing assets or a linked directory
+    publicDir = target;
+    await mkdir(join(target, '抖音'));
+    await mkdir(join(target, '小红书'));
     for (const [source, target] of Object.entries(paths)) {
       const internal = target.startsWith(`.life/${input.id}/`);
       const to = internal ? join(staged, target.slice(`.life/${input.id}/`.length)) : join(dest, target);
@@ -177,8 +167,8 @@ export async function exportLifeDelivery(input: {
       if (!internal) created.push(to);
     }
     await writeFile(join(staged, 'receipt.json'), JSON.stringify({
-      schema_version: format === 'split' ? '6.0.0' : '5.0.0', id: input.id, state: input.state, date: input.date,
-      project: `${input.id}/${input.id}-zh`, paths, hashes,
+      schema_version: '7.0.0', id: input.id, state: input.state, date: input.date,
+      paths, hashes,
     }, null, 2) + '\n', { flag: 'wx' });
     await rename(staged, meta);
     return dest;
@@ -189,17 +179,4 @@ export async function exportLifeDelivery(input: {
     }
     throw error;
   } finally { await rm(staged, { recursive: true, force: true }); }
-}
-
-/** Rebuild the unchanged native publisher layout only for an explicit handoff. */
-export async function materializeLifeDelivery(delivery: LifeDelivery, target: string): Promise<void> {
-  for (const [source, path] of Object.entries(delivery.paths)) {
-    if (delivery.format === 'split' && !source.startsWith(delivery.id + '/')) continue;
-    const file = join(delivery.directory, path);
-    if (await hash(file) !== delivery.hashes[source]) throw new Error('交付内容已变化：' + path);
-    const dest = join(target, source);
-    await mkdir(dirname(dest), { recursive: true });
-    await copyFile(file, dest, constants.COPYFILE_EXCL);
-    if (await hash(dest) !== delivery.hashes[source]) throw new Error('交接副本哈希不一致：' + source);
-  }
 }

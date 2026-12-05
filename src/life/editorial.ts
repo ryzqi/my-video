@@ -196,11 +196,11 @@ const scene = (raw: unknown, label: string): LifeScene => {
 const scenePublicText = (item: LifeScene): string[] =>
   [item.narration, item.headline, item.detail ?? '', ...(item.visual?.labels ?? [])];
 
-const tagList = (raw: unknown, label: string): string[] => {
-  const values = multi(raw, label, 1, 8).map((value, index) => {
+const tagList = (raw: unknown, label: string, max: number): string[] => {
+  const values = multi(raw, label, 1, max).map((value, index) => {
     const path = `${label}[${index}]`;
     const result = string(value, path, 2, 35, true);
-    if (/[#,，]/u.test(result)) fail(path, '话题是单个标签，不能包含 # 或逗号');
+    if (/[#,，\s]/u.test(result)) fail(path, '话题是单个标签，不能包含 # 或逗号');
     return result;
   });
   distinct(values.map(value => value.normalize('NFKC').toLowerCase()), label);
@@ -284,11 +284,10 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
   const domesticCopy = (platform: 'douyin' | 'xhs') => {
     const path = `copy.${platform}`;
     const copy = object(rawCopy[platform], path, ['title', 'body', 'topics']);
-    return {
-      title: zhText(string(copy.title, `${path}.title`, 4, platform === 'xhs' ? 20 : 30, true), `${path}.title`),
-      body: zhText(string(copy.body, `${path}.body`, 8, platform === 'xhs' ? 900 : 350), `${path}.body`),
-      topics: tagList(copy.topics, `${path}.topics`),
-    };
+    const title = zhText(string(copy.title, `${path}.title`, 4, platform === 'xhs' ? 20 : 30, true), `${path}.title`);
+    const body = zhText(string(copy.body, `${path}.body`, 8, platform === 'xhs' ? 900 : 350), `${path}.body`);
+    if (/https?:\/\/|www\.|微信号|评论区领|私信我/iu.test(title + '\n' + body)) fail(path, '发布文案不能包含站外导流');
+    return { title, body, topics: tagList(copy.topics, `${path}.topics`, platform === 'douyin' ? 5 : 8) };
   };
   const copy: LifeEditorial['copy'] = { douyin: domesticCopy('douyin'), xhs: domesticCopy('xhs') };
   const normalized = (value: string) => value.normalize('NFKC').replace(/[\p{P}\p{Z}\s]/gu, '').toLowerCase();

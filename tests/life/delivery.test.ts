@@ -1,146 +1,88 @@
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { exportLifeDelivery, lifeDeliveryDate, lifeInventory, locateLifeDelivery, materializeLifeDelivery, verifyLifeDelivery } from '../../src/life/delivery.ts';
-import { exportMaitianEpisode, validateMaitianEpisode } from '../../src/life/maitian.ts';
+import { exportLifeDelivery, lifeDeliveryDate, lifeInventory, locateLifeDelivery, verifyLifeDelivery } from '../../src/life/delivery.ts';
+import { LIFE_NOTE_FILES } from '../../src/life/note.ts';
 
 const area = fileURLToPath(new URL('../../.scratch/', import.meta.url));
-const date = '2026-12-04';
 const state = 'exported_not_published';
-function atom(type: string, content: string): Buffer {
-  const payload = Buffer.from(content);
-  const head = Buffer.alloc(8);
-  head.writeUInt32BE(head.length + payload.length, 0);
-  head.write(type, 4, 'latin1');
-  return Buffer.concat([head, payload]);
-}
-async function assembly(root: string, id: string): Promise<string> {
-  const dir = join(root, id);
-  const inputs = join(dir, 'inputs');
-  await mkdir(inputs, { recursive: true });
-  const media = async (locale: string) => {
-    const video = join(inputs, `${locale}.mp4`), subtitle = join(inputs, `${locale}.srt`);
-    await writeFile(video, Buffer.concat([atom('ftyp', 'isom'), atom('moov', ''), atom('mdat', locale)]));
-    await writeFile(subtitle, `1\n00:00:00,000 --> 00:00:01,000\n${locale}\n`);
-    return { video, subtitle, durationSec: 1 };
-  };
-  const assembled = join(dir, 'assembled');
-  await exportMaitianEpisode({
-    contentId: id, name: '比单位价格', outputDir: assembled,
-    zh: await media('中文'),
-    copy: {
-      douyin: { title: '比单位价格', body: '统一单位再比。', topics: ['日常消费'] },
-      xhs: { title: '单位价格怎么算', body: '统一单位再比。', topics: ['购物比价'] },
-    },
-  });
-  await writeFile(join(assembled, 'editorial.json'), JSON.stringify({ id }));
-  await writeFile(join(assembled, 'selection.json'), JSON.stringify({ id }));
+const date = '2026-12-04';
+
+async function assembly(root: string, id: string) {
+  const assembled = join(root, id);
+  for (const file of ['editorial.json','selection.json','video/video.mp4','video/captions.srt','video/copy.md',
+    ...[...LIFE_NOTE_FILES,'笔记.md'].map(name => `note/${name}`)]) {
+    const target = join(assembled, file);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, id + ':' + file);
+  }
   return assembled;
 }
 
-test('date delivery exposes only a Chinese video and publishing copy, retains internal subtitles and rebuilds one publisher project', async () => {
+test('local receipt covers exactly two platform folders, original facts and internal subtitles', async () => {
   await mkdir(area, { recursive: true });
   const root = await mkdtemp(join(area, 'life-delivery-test-'));
   try {
     assert.equal(lifeDeliveryDate(new Date(2026, 11, 4, 0, 30)), date);
-    const output = join(root, 'output');
-    const id = 'unit-price';
+    const outputDir = join(root, 'output'), id = 'unit-price';
     const assembled = await assembly(root, id);
-    const dir = await exportLifeDelivery({ assembled, outputDir: output, id, date, state });
-    assert.equal(dir, join(output, date));
-    assert.deepEqual((await readdir(dir)).sort(), [
-      '.life', `${id}-中文.mp4`, `${id}-中文-发布素材.md`,
-    ].sort());
-    const delivered = await verifyLifeDelivery(output, id, state);
-    assert.equal(Object.keys(delivered.hashes).length, 7);
-    const receiptPath = join(dir, '.life', id, 'receipt.json');
-    assert.equal(JSON.parse(await readFile(receiptPath, 'utf8')).schema_version, '5.0.0');
-    for (const locale of ['zh']) {
-      const source = `${id}/${id}-${locale}/字幕.srt`;
-      assert.equal(delivered.paths[source], `.life/${id}/${locale}-subtitles.srt`);
-      assert.equal(await readFile(join(dir, delivered.paths[source]!), 'utf8'),
-        await readFile(join(assembled, source), 'utf8'));
-    }
-    assert.deepEqual(delivered.hashes, { ...await lifeInventory(assembled) });
-    const handoff = join(root, 'handoff');
-    await materializeLifeDelivery(delivered, handoff);
-    assert.deepEqual(await lifeInventory(handoff), await lifeInventory(assembled));
-    const project = JSON.parse(await readFile(join(handoff, id, `${id}-zh`, 'publish.json'), 'utf8'));
-    assert.deepEqual(project.covers, {});
-    assert.deepEqual(project.platforms.douyin.covers, []);
-    assert.deepEqual(project.platforms.xhs.covers, []);
-    const upstream = join(root, 'upstream');
-    await mkdir(join(upstream, 'src'), { recursive: true });
-    await writeFile(join(upstream, 'src', 'validate.mjs'), [
-      "import { readFileSync } from 'node:fs'; import { join } from 'node:path';",
-      "const p = JSON.parse(readFileSync(join(process.argv[2], 'publish.json'), 'utf8'));",
-      "for (const file of [p.video, p.subtitle, p.source_backup, ...Object.values(p.covers)]) readFileSync(join(process.argv[2], file));",
-      "console.log(p.id);",
-    ].join('\n'));
-    assert.deepEqual(await validateMaitianEpisode(upstream, {
-      zh: join(handoff, id, `${id}-zh`), manifest: join(handoff, id, 'maitian-handoff.json'),
-    }), { zh: `${id}-zh` });
-    await assert.rejects(exportLifeDelivery({ assembled, outputDir: output, id, date, state }), /已存在/);
-    const second = 'another-topic';
-    await exportLifeDelivery({ assembled: await assembly(root, second), outputDir: output, id: second, date, state });
-    await writeFile(join(dir, '其他任务.txt'), 'keep this file');
-    await verifyLifeDelivery(output, id, state);
-    await verifyLifeDelivery(output, second, state);
-    await assert.rejects(verifyLifeDelivery(output, id, 'preview_not_publishable'), /凭证/);
+    const dir = await exportLifeDelivery({ assembled, outputDir, id, date, state });
+    const delivery = await verifyLifeDelivery(outputDir, id, state);
+    assert.deepEqual(delivery.hashes, { ...await lifeInventory(assembled) });
+    assert.equal(Object.keys(delivery.hashes).length, 11);
+    const meta = join(dir, '.life', id);
+    assert.deepEqual((await readdir(meta)).sort(), ['editorial.json','receipt.json','selection.json','zh-subtitles.srt']);
+    assert.equal(JSON.parse(await readFile(join(meta,'receipt.json'),'utf8')).schema_version,'7.0.0');
+    assert.deepEqual((await readdir(join(dir,id,'抖音'))).sort(), ['发布素材.md','成片.mp4'].sort());
+    assert.deepEqual((await readdir(join(dir,id,'小红书'))).sort(), [...LIFE_NOTE_FILES,'笔记.md'].sort());
+    await assert.rejects(verifyLifeDelivery(outputDir, id, 'preview_not_publishable'), /凭证/);
 
-    const receiptText = await readFile(receiptPath, 'utf8');
-    const receipt = JSON.parse(receiptText);
-    receipt.schema_version = '99.0.0';
-    await writeFile(receiptPath, JSON.stringify(receipt));
-    await assert.rejects(verifyLifeDelivery(output, id, state), /历史交付/);
-    receipt.schema_version = '5.0.0';
+    const extra = join(dir,id,'receipt.json');
+    await writeFile(extra,'not part of the public delivery');
+    await assert.rejects(verifyLifeDelivery(outputDir,id,state), /额外文件/);
+    await rm(extra);
+    const receiptPath = join(meta,'receipt.json');
+    const saved = await readFile(receiptPath,'utf8');
+    const receipt = JSON.parse(saved);
     receipt.paths['editorial.json'] = '../../outside.json';
-    await writeFile(receiptPath, JSON.stringify(receipt));
-    await assert.rejects(verifyLifeDelivery(output, id, state), /路径映射/);
-    await writeFile(receiptPath, receiptText);
-    await writeFile(join(dir, `${id}-中文.mp4`), 'tampered video');
-    await assert.rejects(verifyLifeDelivery(output, id, state), /哈希/);
-    await verifyLifeDelivery(output, second, state);
-    assert.equal(await readFile(join(dir, '其他任务.txt'), 'utf8'), 'keep this file');
-  } finally { await rm(root, { recursive: true, force: true }); }
+    await writeFile(receiptPath,JSON.stringify(receipt));
+    await assert.rejects(verifyLifeDelivery(outputDir,id,state), /路径映射/);
+    await writeFile(receiptPath,saved);
+    const second = 'fresh-topic';
+    await exportLifeDelivery({ assembled: await assembly(root,second), outputDir,id:second,date,state });
+    await writeFile(join(dir,id,'抖音','成片.mp4'),'tampered');
+    await assert.rejects(verifyLifeDelivery(outputDir,id,state), /哈希/);
+    await verifyLifeDelivery(outputDir,second,state);
+  } finally { await rm(root,{ recursive: true,force:true }); }
 });
 
-test('legacy lookup, duplicate detection, incomplete assembly and collision rollback preserve existing files', async () => {
-  await mkdir(area, { recursive: true });
-  const root = await mkdtemp(join(area, 'life-delivery-test-'));
+test('old receipts and pre-existing files stay intact; partial assemblies are refused', async () => {
+  await mkdir(area,{ recursive:true });
+  const root = await mkdtemp(join(area,'life-delivery-test-'));
   try {
-    const id = 'legacy-topic';
-    const output = join(root, 'output');
-    const assembled = await assembly(root, id);
-    const legacy = join(output, 'life', id);
-    await mkdir(legacy, { recursive: true });
-    const { cp } = await import('node:fs/promises');
-    await cp(assembled, legacy, { recursive: true });
-    await writeFile(join(legacy, 'receipt.json'), JSON.stringify({
-      schema_version: '1.0.0', id, state, zh: `${id}/${id}-zh`, hashes: await lifeInventory(legacy),
-    }));
-    assert.equal((await locateLifeDelivery(output, id))?.directory, legacy);
-    await assert.rejects(verifyLifeDelivery(output, id, state), /历史交付/);
-    await assert.rejects(exportLifeDelivery({ assembled, outputDir: output, id, date, state }), /已存在/);
-    assert.ok(await readFile(join(legacy, 'receipt.json')));
-    await rm(legacy, { recursive: true });
-    await exportLifeDelivery({ assembled, outputDir: output, id, date, state });
-    await verifyLifeDelivery(output, id, state);
-    assert.equal(await locateLifeDelivery(output, 'absent-topic'), undefined);
-    const collisionId = 'collision-topic';
-    const collision = await assembly(root, collisionId);
-    const protectedFile = join(output, date, `${collisionId}-中文.mp4`);
-    await writeFile(protectedFile, 'existing user file');
-    await assert.rejects(exportLifeDelivery({ assembled: collision, outputDir: output, id: collisionId, date, state }), /EEXIST/);
-    assert.equal(await readFile(protectedFile, 'utf8'), 'existing user file');
-    assert.equal(await locateLifeDelivery(output, collisionId), undefined);
-    assert.equal((await readdir(join(output, date))).filter(name => name.startsWith(collisionId)).length, 1);
-    assert.ok(!(await readdir(join(output, date, '.life'))).some(name => name.startsWith('.export-')));
-    await rm(join(collision, `${collisionId}/${collisionId}-zh/字幕.srt`));
-    await assert.rejects(exportLifeDelivery({ assembled: collision, outputDir: output, id: collisionId, date, state }), /完整元数据/);
-    await assert.rejects(exportLifeDelivery({ assembled, outputDir: output, id: '../escape', date, state }), /ID/);
-    await assert.rejects(exportLifeDelivery({ assembled, outputDir: output, id, date: '2026-02-31', state }), /日期/);
-  } finally { await rm(root, { recursive: true, force: true }); }
+    const outputDir=join(root,'output'), id='old-topic';
+    const assembled = await assembly(root,id);
+    const legacy = join(outputDir,date,'.life',id);
+    await mkdir(legacy,{recursive:true});
+    const old = join(legacy,'receipt.json');
+    const saved = '{ "schema_version": "6.0.0", "hashes": {} }';
+    await writeFile(old,saved);
+    await assert.rejects(verifyLifeDelivery(outputDir,id,state),/历史交付/);
+    await assert.rejects(exportLifeDelivery({assembled,outputDir,id,date,state}),/已存在/);
+    assert.equal(await readFile(old,'utf8'),saved);
+
+    const other = 'collision-topic', preexisting=join(outputDir,date,other);
+    await mkdir(preexisting);
+    await writeFile(join(preexisting,'keep.txt'),'existing user file');
+    const partial = await assembly(root,other);
+    await assert.rejects(exportLifeDelivery({assembled:partial,outputDir,id:other,date,state}),/EEXIST/);
+    assert.equal(await readFile(join(preexisting,'keep.txt'),'utf8'),'existing user file');
+    assert.equal(await locateLifeDelivery(outputDir,other),undefined);
+    await rm(join(partial,'video','captions.srt'));
+    await assert.rejects(exportLifeDelivery({assembled:partial,outputDir,id:other,date,state}),/完整元数据/);
+    await assert.rejects(exportLifeDelivery({assembled,outputDir,id:'../escape',date,state}),/ID/);
+    await assert.rejects(exportLifeDelivery({assembled,outputDir,id,date:'2026-02-31',state}),/日期/);
+  } finally { await rm(root,{ recursive:true,force:true }); }
 });

@@ -33,7 +33,7 @@
     "test:production": "node tests/production/run.ts",
     "test": "npm run typecheck && npm run test:cli && npm run test:trending && npm run test:discovery && npm run test:site && npm run test:authoring && npm run test:workflow && npm run test:final-delivery && npm run test:injection && npm run test:robots && npm run test:align && npm run test:voice && npm run test:pronunciation && npm run test:golden && npm run test:life",
     "life": "node src/life/cli.ts",
-    "test:life": "node --test tests/life/*.test.ts tests/life-editorial/run.ts tests/life-maitian/run.ts",
+    "test:life": "node --test tests/life/*.test.ts tests/life-editorial/run.ts",
     "test:life:media": "node tests/life-media/run.ts"
   },
   "dependencies": {

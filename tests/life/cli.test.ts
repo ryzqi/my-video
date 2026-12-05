@@ -17,9 +17,11 @@ test('fixture is rejected by production run before TTS or publishing is attempte
   assert.match(r.stderr, /测试需求板不能用于正式交付/);
 });
 test('provides no direct live publication command', () => {
-  const r = cli('publish');
-  assert.equal(r.status, 1);
-  assert.match(r.stderr, /未知 life 命令/);
+  for (const command of ['publish', 'feedback']) {
+    const r = cli(command);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /未知 life 命令/);
+  }
 });
 
 test('preview CLI exports one Douyin video and five verified note pages, never one video for both', { timeout: 120_000 }, async () => {
@@ -90,10 +92,9 @@ test('preview CLI exports one Douyin video and five verified note pages, never o
     assert.equal(jpg.readUInt16BE(), 0xffd8);
     const verified = cli('verify-preview', '--id', id);
     assert.equal(verified.status, 0, verified.stderr);
-    assert.deepEqual(JSON.parse(verified.stdout), { id, status: 'verified_preview_not_publishable', files: 13 });
+    assert.deepEqual(JSON.parse(verified.stdout), { id, status: 'verified_preview_not_publishable', files: 11 });
     const delivery = await verifyLifeDelivery(output, id, 'preview_not_publishable');
     const deliveryDir = join(delivery.directory, id);
-    assert.equal(delivery.format, 'split');
     assert.deepEqual((await readdir(deliveryDir)).sort(), ['小红书','抖音'].sort());
     assert.deepEqual((await readdir(join(deliveryDir, '抖音'))).sort(), ['发布素材.md', '成片.mp4'].sort());
     const note = join(deliveryDir, '小红书');
@@ -108,8 +109,8 @@ test('preview CLI exports one Douyin video and five verified note pages, never o
     assert.ok(markdown.includes(episode.copy.xhs.title));
     assert.ok(markdown.includes('2. 标价 ÷ 净含量（克）× 100'));
     assert.ok(!markdown.includes(episode.copy.douyin.title));
-    const native = JSON.parse(await readFile(join(delivery.directory,'.life',id,'zh-publish.json'),'utf8'));
-    assert.deepEqual(Object.keys(native.platforms), ['douyin']);
+    assert.deepEqual((await readdir(join(delivery.directory, '.life', id))).sort(),
+      ['editorial.json', 'receipt.json', 'selection.json', 'zh-subtitles.srt']);
     assert.ok((await readFile(join(delivery.directory, '.life', id, 'zh-subtitles.srt'), 'utf8')).includes(' --> '));
     const publishingCopy = await readFile(join(delivery.directory, id, '抖音', '发布素材.md'), 'utf8');
     assert.ok(publishingCopy.includes(episode.copy.douyin.title));

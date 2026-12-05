@@ -190,3 +190,17 @@ test('image notes validate independent reading order and attach claims to the me
   assert.throws(() => validateLifeEditorial(edited(d => { d.xhs_cards![4]!.items[0]!.text = '这样做能减少50%的开销。'; })), /百分比/);
   assert.throws(() => validateLifeEditorial(edited(d => { d.xhs_cards![4]!.items[0]!.text = '自行停药就能改善状态。'; })), /风险标记/);
 });
+
+test('local publishing copy still checks platform tags and rejects off-platform solicitation', () => {
+  for (const platform of ['douyin','xhs'] as const) {
+    assert.throws(() => validateLifeEditorial(edited(d => {
+      d.copy[platform].body += ' 私信我领资料。';
+    })), /站外导流/);
+    assert.throws(() => validateLifeEditorial(edited(d => {
+      d.copy[platform].topics = ['超市 购物'];
+    })), /话题是单个标签/);
+  }
+  assert.throws(() => validateLifeEditorial(edited(d => {
+    d.copy.douyin.topics = ['燕麦比价','购物','粮食','饮食','超市','消费'];
+  })), /copy.douyin.topics/);
+});

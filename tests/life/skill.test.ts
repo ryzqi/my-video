@@ -32,5 +32,5 @@ test('Pi discovers only canonical entrypoints; workflow references resolve', asy
   }
   assert.match(text, /\/skill:life-video-pipeline/);
   assert.match(text, /verified_export_not_published/);
-  assert.match(text, /不得自动执行 `hub run`/);
+  assert.match(text, /只提供本地文件，不登录、上传、排期或发帖/);
 });
