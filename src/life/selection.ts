@@ -6,7 +6,7 @@ import { entryPlanProblems, type LifeEntryPlan } from './attention.ts';
 import { PRACTICE_ROUTES, PRACTICE_CATEGORIES, practiceProblems, type Practice } from './practice.ts';
 import { LIFE_PILLARS, LIFE_RISK_FACTORS, detectLifeRiskMarkers } from './editorial.ts';
 
-export const LIFE_TOPIC_BOARD_VERSION = '6.1.0';
+export const LIFE_TOPIC_BOARD_VERSION = '6.2.0';
 export const PILLARS = LIFE_PILLARS;
 export type Pillar = typeof PILLARS[number];
 export const OUTCOMES = {
@@ -20,7 +20,7 @@ const PROOF_KINDS = ['documented-rule', 'recorded-contrast', 'observed-associati
 const SCOPES = ['human-outcome', 'product-efficiency', 'single-purchase', 'generic-advice'] as const;
 const PRESSURE = ['time-conflict', 'cash-risk', 'access-barrier', 'responsibility-shift', 'capacity-limit', 'incentive-mismatch'] as const;
 
-const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'owned', 'community', 'v2ex', 'douban', 'zhihu', 'baidu', 'kuaishou', 'wechat-channels', 'reporting', 'github', 'x', 'reddit', 'hacker-news', 'linux-do'] as const;
+const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'community', 'v2ex', 'douban', 'zhihu', 'baidu', 'kuaishou', 'wechat-channels', 'reporting', 'github', 'x', 'reddit', 'hacker-news', 'linux-do'] as const;
 const KINDS = ['board', 'search', 'comments', 'post', 'analytics', 'interview'] as const;
 const PURPOSES = ['audience_case', 'reported_case', 'audience_intent', 'discovery'] as const;
 const EDITORIAL_LANES = ['ai-practice', 'life-decision', 'basic-troubleshooting', 'generic-checklist', 'product-intro'] as const;
@@ -155,7 +155,7 @@ function independentSignals(signals: Signal[], requiredCase: string): Signal[] {
 export function selectLifeTopics(input: unknown, asOf: string) {
   const ref = instant(asOf, 'as_of');
   const board = record(input, '选题板');
-  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 6.1.0 重新采集需求板，补真实经历或趋势原作、实测回执和大众任务；不伪造旧记录');
+  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 6.2.0 重新采集需求板，补公开社区原帖或公开趋势原作、实测回执和大众任务；不伪造旧记录');
   if (board.fixture !== undefined && typeof board.fixture !== 'boolean') fail('fixture');
   const history = list(board.history ?? [], 0, 64, 'history').map((raw) => {
     const row = record(raw, 'history item');
@@ -235,6 +235,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       } } : {}),
     };
     const rawPractice = record(row.practice, 'topic.practice');
+    if (Object.hasOwn(rawPractice, 'origin_note')) fail('不再接收个人经历记录，请用公开原帖重新采集');
     const rawReach = record(rawPractice.reach, 'practice.reach');
     const rawTest = record(rawPractice.test, 'practice.test');
     const rawCommunity = rawPractice.community === undefined ? undefined : record(rawPractice.community, 'practice.community');
@@ -247,7 +248,6 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       category: pick(rawPractice.category, PRACTICE_CATEGORIES, 'practice.category'),
       subject: str(rawPractice.subject, 100, 'practice.subject'),
       task: substantive(rawPractice.task, 180, 'practice.task'),
-      origin_note: substantive(rawPractice.origin_note, 200, 'practice.origin_note'),
       reach: {
         contexts: list(rawReach.contexts, 2, 4, 'practice.reach.contexts').map(x => substantive(x, 100, 'practice.reach.contexts')),
         search: str(rawReach.search, 24, 'practice.reach.search'),
@@ -255,7 +255,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       },
       test: {
         tested_at: new Date(instant(rawTest.tested_at, 'practice.test.tested_at')).toISOString(),
-        by: pick(rawTest.by, ['creator', 'agent'] as const, 'practice.test.by'),
+        by: pick(rawTest.by, ['agent'] as const, 'practice.test.by'),
         environment: substantive(rawTest.environment, 180, 'practice.test.environment'),
         input: substantive(rawTest.input, 240, 'practice.test.input'),
         before: substantive(rawTest.before, 240, 'practice.test.before'),
@@ -371,7 +371,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       reasons.push('机制论证必须绑定 decision.fact_basis 中的一手机制出处');
     }
     if (direct.length < (practice.route === 'peer-trend' ? 2 : 1)) reasons.push(
-      '缺少独立且新鲜的中文受众需求证据；亲历或社区路线需至少一个独立中文原问，备用路线需两条跨渠道信号；榜单、转载、手册和搜索结果数量不计');
+      '缺少独立且新鲜的中文受众需求证据；社区路线需至少一个独立中文原问，备用路线需两条跨渠道信号；榜单、转载、手册和搜索结果数量不计');
     if (!caseEvidence || !direct.some(s => s.id === decision.case_id)) reasons.push('必须绑定具体现实代价的原发或原创采访个案，且该证据与其他直接需求独立');
     if (!hasFactBasis) reasons.push('一方经历不能同时充当机制与限制的事实依据');
     if (repeats || normalize(decision.hinge) === normalize(decision.model)) reasons.push('两种条件必须改变选择和结果，仅换措辞或罗列步骤不算信息增量');

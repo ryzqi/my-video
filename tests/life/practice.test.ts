@@ -15,7 +15,7 @@ test('requires the measured result both spoken and visible early', () => {
 test('cannot turn the agent test into creator experience or reuse an original peer title', () => {
   const changed = structuredClone(draft);
   changed.copy.douyin.body = '最近我亲测了一下这个工具。';
-  const agent: Practice = { ...practice, route:'peer-trend', test:{...practice.test, by:'agent'}, peer:{
+  const agent: Practice = { ...practice, route:'peer-trend', community:undefined, test:{...practice.test, by:'agent'}, peer:{
     url:'https://example.com/peer', source_title:draft.copy.douyin.title,
     hook:'先展示截图的识字输出', rhythm:'先给答案，再拆限制', observed_metric:'仅夹具不可对外引用',
     original_delta:'自己的低分辨率与清晰图对照', trend_url:'https://example.org/trending',

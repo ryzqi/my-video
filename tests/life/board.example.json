@@ -1,5 +1,5 @@
 {
-  "schema_version": "6.1.0",
+  "schema_version": "6.2.0",
   "fixture": true,
   "topics": [
     {
@@ -14,7 +14,7 @@
       "visual": 3,
       "observations": [
         {
-          "platform": "owned",
+          "platform": "xhs",
           "kind": "comments",
           "provenance": "first_party",
           "url": "https://example.com/life-test-fixture",
@@ -146,11 +146,10 @@
         }
       },
       "practice": {
-        "route": "recent-pitfall",
+        "route": "community-original",
         "category": "open-source",
         "subject": "Tesseract",
         "task": "想知道截图文字怎么复制，又怕通知内容认错",
-        "origin_note": "模拟作者亲历占位，只用于离线夹具，绝不能当作真实素材",
         "reach": {
           "contexts": [
             "聊天里的活动通知太小，需要复制地点",
@@ -161,7 +160,7 @@
         },
         "test": {
           "tested_at": "2026-12-03T12:00:00.000Z",
-          "by": "creator",
+          "by": "agent",
           "environment": "离线夹具模拟 Linux 与 Tesseract 版本环境",
           "input": "同一行英文退还提醒生成缩略图和清晰原图",
           "before": "缩略转换后得到空结果，无法复制文字",
@@ -170,6 +169,18 @@
           "visible_result": "同一行字能复制了",
           "receipt": "input/life/practice/screenshot-ocr-demo.json",
           "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "community": {
+          "platform": "reddit",
+          "kind": "pitfall",
+          "url": "https://www.reddit.com/r/fixture/comments/abc123/fake/",
+          "author": "fixture",
+          "origin": "fixture-forum",
+          "source_title": "模拟论坛遇到的具体截图识字问题",
+          "published_at": "2026-12-03T10:00:00Z",
+          "observed_at": "2026-12-03T11:30:00Z",
+          "condition": "样本模拟在聊天截图里查找重要的门牌号码",
+          "observation": "截图发虚，模拟识别输出不是原本的号码"
         }
       }
     }

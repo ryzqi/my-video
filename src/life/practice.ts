@@ -4,17 +4,16 @@ import { attentionKey } from './attention.ts';
 import type { LifeEditorial } from './editorial.ts';
 import type { LifeSolution } from './solution.ts';
 
-export const PRACTICE_ROUTES = ['recent-learning', 'recent-pitfall', 'community-original', 'peer-trend'] as const;
+export const PRACTICE_ROUTES = ['community-original', 'peer-trend'] as const;
 export const PRACTICE_CATEGORIES = ['ai-tool', 'skill', 'open-source', 'ai-workflow'] as const;
 export type Practice = {
   route: typeof PRACTICE_ROUTES[number];
   category: typeof PRACTICE_CATEGORIES[number];
   subject: string;
   task: string;
-  origin_note: string;
   reach: { contexts: string[]; search: string; barrier: string };
   test: {
-    tested_at: string; by: 'creator' | 'agent'; environment: string; input: string;
+    tested_at: string; by: 'agent'; environment: string; input: string;
     before: string; after: string; boundary: string; visible_result: string;
     receipt: string; sha256: string;
   };
@@ -24,14 +23,13 @@ export type Practice = {
 };
 
 const target = (a: string | undefined, b: string) => attentionKey(a ?? '').includes(attentionKey(b));
-const firstPerson = /(?:我(?:刚|最近|亲测|实测|自己试|测试|也遇到|踩过|之前也|用过|试了|试过|用了)|亲测(?:有效|可用)|本人实测)/u;
+const firstPerson = /(?:我(?:们)?(?:刚|最近|亲测|实测|实操|自己试|测试|复现|也遇到|也踩|踩过|之前也|以前|用过|试了|试过|用了|学会|学到|发现)|我(?:们)?(?:把|拿|用|一开始|后来)[^。！？\n]{0,28}(?:踩坑|测了|试了|试过|复现|发现|才知道)|亲测(?:有效|可用)|本人实测)/u;
 
 export function practiceProblems(practice: Practice, solution: LifeSolution, now: number): string[] {
   const { test, reach, peer, route, category, subject } = practice;
   const problems: string[] = [];
   const age = now - Date.parse(test.tested_at);
   if (age < 0 || age > 14 * 86_400_000) problems.push('实测必须为最近 14 日的真实记录；何时做的不能用整理日期替代');
-  if ((route === 'recent-learning' || route === 'recent-pitfall') && test.by !== 'creator') problems.push('最近所学/踩坑必须有创作者本人提供的经历，不能把代理复现冒充亲历');
   if (route === 'community-original') {
     const post = practice.community;
     if (!post || communityPostIdentity(post.url)?.platform !== post.platform) {
@@ -41,14 +39,14 @@ export function practiceProblems(practice: Practice, solution: LifeSolution, now
       if (published > observed || observed > now || now - published > 14 * 86_400_000) {
         problems.push('社区原帖原发不得超过 14 日；重新看到旧帖不算新发现');
       }
-      if (Date.parse(test.tested_at) < observed) problems.push('先核对社区原帖，再用自己的样本复现');
+      if (Date.parse(test.tested_at) < observed) problems.push('先核对社区原帖，再用独立样本复现');
       if (attentionKey(post.condition) === attentionKey(post.observation)) problems.push('分开记录原作者的触发条件与观察结果');
     }
   } else if (practice.community) {
-    problems.push('社区经历使用 community-original 路线，不能标为创作者亲历或热点复写');
+    problems.push('已录入社区原帖时使用 community-original 路线，不能降成热点复写');
   }
   if (route === 'peer-trend') {
-    if (!peer) problems.push('备用路线须查同业原作和独立热点来源，并写出自己的切入点与验证');
+    if (!peer) problems.push('备用路线须查同业原作和独立热点来源，并写出独立切入点与复现');
     else {
       const age = now - Date.parse(peer.observed_at);
       const host = (url: string) => new URL(url).hostname.replace(/^(?:www|m)\./u, '');
@@ -107,8 +105,8 @@ export function practiceDraftProblems(practice: Practice, draft: LifeEditorial):
       ? [`两端发布文案都需标明线索来源：${label}；链接随交付另附`] : []),
     ...(copied ? ['不得把原帖或同行原标题直接用作自己的标题或旁白'] : []),
     ...(!early.some(s => target(s.narration, result) && [s.headline, s.detail, ...s.visual?.labels ?? []].some(line => target(line, result)))
-      ? ['抖音前两镜须说出并展示自己的实际结果'] : []),
+      ? ['抖音前两镜须说出并展示独立复现的实际结果'] : []),
     ...(!example || !detail(example).some(line => target(line, result)) ? ['小红书示例页须展示同一个实际结果'] : []),
-    ...((practice.test.by !== 'creator' || practice.route === 'community-original') && publicText.some(line => firstPerson.test(line ?? '')) ? ['社区经历或代理复现不能使用创作者本人亲历的措辞'] : []),
+    ...(publicText.some(line => firstPerson.test(line ?? '')) ? ['不得写成创作者本人亲历；请区分原帖作者的观察与独立复现结果'] : []),
   ];
 }

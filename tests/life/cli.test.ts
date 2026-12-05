@@ -40,6 +40,7 @@ test('preview CLI exports video and verified note pages without a motion review 
     for (const observation of board.topics[0].observations) observation.observed_at = observation.signal_at = now;
     episode.id = id;
     const practice = board.topics[0].practice;
+    practice.community.published_at = practice.community.observed_at = now;
     const { receipt: _old, sha256: _hash, ...values } = practice.test;
     values.tested_at = now;
     const proof = JSON.stringify({schema_version:'1.0.0', subject:practice.subject, ...values});
@@ -153,31 +154,31 @@ test('preview CLI exports video and verified note pages without a motion review 
     const forged = cli('preview', '--board', join(temp, 'changed-proof.json'), '--episode', join(temp, 'episode.json'), '--config', 'missing.json');
     assert.match(forged.stderr, /环境.*与选题不一致/);
     await writeFile(join(cwd, receipt), proof);
-    const forumBoard = structuredClone(board);
-    const forum = forumBoard.topics[0].practice;
-    const forumProof = JSON.stringify({schema_version:'1.0.0', subject:forum.subject, ...values, by:'agent'});
-    await writeFile(join(cwd, receipt), forumProof);
-    forum.test.by = 'agent';
-    forum.test.sha256 = createHash('sha256').update(forumProof).digest('hex');
-    forum.route = 'community-original';
-    forum.community = {
-      platform:'reddit', kind:'pitfall', url:'https://www.reddit.com/r/fixture/comments/abc123/fake/',
-      author:'fixture', origin:'fixture-forum', source_title:'模拟论坛遇到的具体截图识字问题',
-      published_at:now, observed_at:now,
-      condition:'样本模拟在聊天截图里查找重要的门牌号码',
-      observation:'截图发虚，模拟识别输出不是原本的号码',
-    };
-    await writeFile(join(temp, 'forum-board.json'), JSON.stringify(forumBoard));
-    const result = cli('select', '--board', join(temp, 'forum-board.json'));
+    const result = cli('select', '--board', join(temp, 'board.json'));
     assert.equal(result.status, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).shortlist[0].practice.route, 'community-original');
-    const noAttribution = cli('preview', '--board', join(temp, 'forum-board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'missing-config.json'));
+    const uncredited = structuredClone(episode);
+    uncredited.copy.xhs.body = uncredited.copy.xhs.body.replace('Reddit 原帖', '一个案例');
+    await writeFile(join(temp, 'uncredited.json'), JSON.stringify(uncredited));
+    const noAttribution = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'uncredited.json'), '--config', join(temp, 'missing-config.json'));
     assert.match(noAttribution.stderr, /两端发布文案都需标明线索来源/);
-    const credited = structuredClone(episode);
-    credited.copy.douyin.body += ' 线索来自 Reddit 原帖，用自己的截图另做了对照。';
-    credited.copy.xhs.body += '\n线索来自 Reddit 原帖。这里用自建样本验证。';
-    await writeFile(join(temp, 'forum-episode.json'), JSON.stringify(credited));
-    const rendered = cli('preview', '--board', join(temp, 'forum-board.json'), '--episode', join(temp, 'forum-episode.json'), '--config', join(temp, 'config.json'));
+    const autobiographical = structuredClone(episode);
+    autobiographical.copy.douyin.body += ' 我刚踩完这个坑。';
+    await writeFile(join(temp, 'autobiographical.json'), JSON.stringify(autobiographical));
+    for (const mode of ['preview', 'run']) {
+      const current = structuredClone(board);
+      if (mode === 'run') {
+        current.fixture = false;
+        current.topics[0].observations[0].url = 'https://www.xiaohongshu.com/explore/test-only-fixture';
+        current.topics[0].observations[1].url = 'https://www.baidu.com/s?wd=test-only-fixture';
+        current.topics[0].gap.references[0].url = 'https://www.gov.cn/test-only-fixture-a';
+        current.topics[0].gap.references[1].url = 'https://www.stats.gov.cn/test-only-fixture-b';
+      }
+      await writeFile(join(temp, 'public-board.json'), JSON.stringify(current));
+      const blocked = cli(mode, '--board', join(temp, 'public-board.json'), '--episode', join(temp, 'autobiographical.json'), '--config', join(temp, 'missing-config.json'));
+      assert.match(blocked.stderr, /不得写成创作者本人亲历/);
+    }
+    const rendered = cli('preview', '--board', join(temp, 'board.json'), '--episode', join(temp, 'episode.json'), '--config', join(temp, 'config.json'));
     assert.equal(rendered.status, 0, rendered.stderr);
     const renderReport = JSON.parse(rendered.stdout);
     assert.deepEqual(Object.keys(renderReport).sort(), ['formats', 'id', 'path', 'status']);
@@ -233,9 +234,10 @@ test('preview CLI exports video and verified note pages without a motion review 
 test('exposes Chinese demand, discovery and fact collection routes', () => {
   const result = cli('sources');
   assert.equal(result.status, 0, result.stderr);
-  const {board_version, order, routes} = JSON.parse(result.stdout);
-  assert.equal(board_version, '6.1.0');
-  assert.deepEqual(order, ['recent-learning','recent-pitfall','community-original','peer-trend']);
+  const {board_version, order, routes, inbox} = JSON.parse(result.stdout);
+  assert.equal(board_version, '6.2.0');
+  assert.equal(inbox, undefined);
+  assert.deepEqual(order, ['community-original','peer-trend']);
   assert.ok(routes.some((x: {role: string}) => x.role === 'reported_case'));
   assert.deepEqual([...new Set(routes.map((x: { market: string }) => x.market))].sort(), ['global','zh']);
   assert.ok(routes.some((x: {role: string; market: string}) => x.role === 'audience_case' && x.market === 'zh'));

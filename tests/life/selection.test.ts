@@ -4,11 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { selectLifeTopics } from '../../src/life/selection.ts';
 
 const fixture = JSON.parse(await readFile(new URL('./board.example.json', import.meta.url), 'utf8'));
-const firsthandExample = fixture.topics[0];
-const example = { ...firsthandExample, practice: { ...firsthandExample.practice, route: 'peer-trend',
-  test: { ...firsthandExample.practice.test, by: 'agent' },
+const publicExample = fixture.topics[0];
+const example = { ...publicExample, practice: { ...publicExample.practice, route: 'peer-trend', community: undefined,
+  test: { ...publicExample.practice.test, by: 'agent' },
   peer: {
-    url: firsthandExample.gap.references[0].url, source_title: '群里收到一张通知图怎么识字', hook: '模拟开头给出一张手上的原始截图',
+    url: publicExample.gap.references[0].url, source_title: '群里收到一张通知图怎么识字', hook: '模拟开头给出一张手上的原始截图',
     rhythm: '模拟随后拿出控制条件并给安装门槛', observed_metric: '仅夹具字段，没有真实平台数字',
     original_delta: '用自己生成的图做同一句原文的清晰度控制',
     trend_url: 'https://example.org/synthetic-trend', trend_term: '模拟观察到聊天图片里的字怎么复制',
@@ -19,14 +19,14 @@ const [decision, query] = example.observations;
 const now = '2026-12-03T13:00:00Z';
 const select = (topics = [example], history: unknown[] = []) => selectLifeTopics({ ...fixture, topics, history }, now);
 
-test('retains the story, gap, observed demand and deterministic firsthand preference', () => {
+test('retains the story, gap, observed demand and deterministic community preference', () => {
   const r = selectLifeTopics(fixture, now);
   assert.equal(r.shortlist[0]?.id, example.id);
   assert.equal(r.shortlist[0]?.usable.length, 2);
   assert.deepEqual(r.shortlist[0]?.corroborated_by, ['fixture-query', 'fixture-question']);
   assert.deepEqual(r.shortlist[0]?.angle, example.angle);
   assert.deepEqual(r.shortlist[0]?.markets, ['zh']);
-  assert.equal(r.shortlist[0]?.practice.route, 'recent-pitfall');
+  assert.equal(r.shortlist[0]?.practice.route, 'community-original');
   assert.deepEqual(selectLifeTopics(fixture, now), r);
 });
 test('rank and observations cannot imply reach; popular awareness does not beat a concrete decision', () => {
@@ -96,7 +96,7 @@ test('bad IDs, example domains in production, private URLs and legacy score-only
     { ...example, observations: [{ ...decision, url }] }
   ])]) assert.throws(() => select(topics));
   assert.throws(() => selectLifeTopics({ ...fixture, fixture: false }, now), /示例域名/);
-  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0','5.1.0','5.2.0','5.3.0','6.0.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
+  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0','5.1.0','5.2.0','5.3.0','6.0.0','6.1.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
 });
 
 test('rejects the reported USB-C checklist even with two valid signals and a filled decision form', () => {
@@ -251,22 +251,21 @@ test('requires practical actions and verified external recommendations, but not 
   assert.equal(select([{ ...example, practice, solution: { ...base, kind:'method', resource: undefined } }]).shortlist[0]?.solution.kind, 'method');
 });
 
-test('qualified fresh personal experience takes precedence over a higher-scoring trend', () => {
-  const personal = { ...firsthandExample, observations: [decision], gap: { ...firsthandExample.gap, references: [firsthandExample.gap.references[0]] }};
+test('qualified fresh community reproduction takes precedence over a higher-scoring trend', () => {
+  const source = { ...publicExample, observations: [decision], gap: { ...publicExample.gap, references: [publicExample.gap.references[0]] }};
   const trending = { ...example, id: 'trend-lane', premise_key: 'fallback-lane', topic: '另一个题：同事发来的通知小图怎么识字' };
-  const r = select([trending, personal]);
-  assert.deepEqual(r.shortlist.map(x => x.id), [personal.id]);
+  const r = select([trending, source]);
+  assert.deepEqual(r.shortlist.map(x => x.id), [source.id]);
   assert.ok(r.rows[0]!.score < r.rows[1]!.score);
-  assert.equal(select([trending, { ...personal, observations: [] }]).shortlist[0]?.id, trending.id);
+  assert.equal(select([trending, { ...source, observations: [] }]).shortlist[0]?.id, trending.id);
 });
-test('rejects peer-only discovery, synthetic firsthand, stale replay and a fake broad audience', () => {
-  const p = firsthandExample.practice;
+test('rejects peer-only discovery, stale replay and a fake broad audience', () => {
+  const p = publicExample.practice;
   assert.match(select([{ ...example, practice: { ...example.practice, peer: undefined } }]).rows[0]!.reasons.join(), /备用路线/);
-  assert.match(select([{ ...firsthandExample, practice: { ...p, test: { ...p.test, by:'agent' } } }]).rows[0]!.reasons.join(), /冒充亲历/);
-  assert.match(select([{ ...firsthandExample, practice: { ...p, test: { ...p.test, tested_at:'2026-11-03T12:00:00Z' } } }]).rows[0]!.reasons.join(), /最近 14 日/);
-  assert.match(select([{ ...firsthandExample, practice: { ...p, reach: { ...p.reach, contexts:[p.reach.contexts[0], p.reach.contexts[0] + '。'] } } }]).rows[0]!.reasons.join(), /两个普通人/);
-  assert.match(select([{ ...firsthandExample, practice: { ...p, test: { ...p.test, after: p.test.before } } }]).rows[0]!.reasons.join(), /实际结果/);
-  assert.equal(select([{ ...firsthandExample, observations: [{...decision, origin:'creator-self'}, query] }]).shortlist.length, 0);
+  assert.match(select([{ ...publicExample, practice: { ...p, test: { ...p.test, tested_at:'2026-11-03T12:00:00Z' } } }]).rows[0]!.reasons.join(), /最近 14 日/);
+  assert.match(select([{ ...publicExample, practice: { ...p, reach: { ...p.reach, contexts:[p.reach.contexts[0], p.reach.contexts[0] + '。'] } } }]).rows[0]!.reasons.join(), /两个普通人/);
+  assert.match(select([{ ...publicExample, practice: { ...p, test: { ...p.test, after: p.test.before } } }]).rows[0]!.reasons.join(), /实际结果/);
+  assert.equal(select([{ ...publicExample, observations: [{...decision, origin:'creator-self'}, query] }]).shortlist.length, 0);
 });
 
 const communityPost = {
@@ -277,9 +276,9 @@ const communityPost = {
   observation:'模拟发帖者说在缩略图识别时没有得到文字',
 };
 const communityExample = {
-  ...firsthandExample, id:'community-example', premise_key:'community-example',
-  practice:{ ...firsthandExample.practice, route:'community-original', community:communityPost,
-    test:{...firsthandExample.practice.test, by:'agent'} },
+  ...publicExample, id:'community-example', premise_key:'community-example',
+  practice:{ ...publicExample.practice, route:'community-original', community:communityPost,
+    test:{...publicExample.practice.test, by:'agent'} },
 };
 test('accepts independently reproduced public experience above trends without creator notes', () => {
   const trend = {...example, id:'trend-fallback', premise_key:'trend-fallback', topic:'热点的另一种测试角度'};
@@ -298,11 +297,20 @@ test('requires a timely original and a test after reading it', () => {
     [{url:'https://www.reddit.com/search/?q=ocr'}, /平台原帖/],
     [{url:'https://twitter.com/account/status/12345678'}, /平台原帖/],
     [{published_at:'2026-11-14T11:00:00Z'}, /原发不得超过/],
-    [{observed_at:'2026-12-03T12:15:00Z'}, /再用自己的样本复现/],
+    [{observed_at:'2026-12-03T12:15:00Z'}, /再用独立样本复现/],
     [{published_at:'2026-12-03T12:00:00Z'}, /社区原帖原发/],
   ] as const) {
     const r = select([{...communityExample, practice:{...p, community:{...communityPost, ...patch}}}]);
     assert.equal(r.shortlist.length, 0);
     assert.match(r.rows[0]!.reasons.join(), expected);
   }
+});
+
+test('private experience routes, inputs and receipt authors cannot be used in a V6.2 board', () => {
+  for (const route of ['recent-learning', 'recent-pitfall']) {
+    assert.throws(() => select([{...publicExample, practice:{...publicExample.practice, route}}]), /practice.route/);
+  }
+  assert.throws(() => select([{...publicExample, practice:{...publicExample.practice, origin_note:'旧个人素材'}}]), /不再接收个人经历/);
+  assert.throws(() => select([{...publicExample, practice:{...publicExample.practice, test:{...publicExample.practice.test, by:'creator'}}}]), /practice.test.by/);
+  assert.throws(() => select([{...publicExample, observations:[{...decision, platform:'owned'}]}]), /observation.platform/);
 });
