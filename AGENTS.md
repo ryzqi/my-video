@@ -4,6 +4,8 @@
 
 默认 AI 实操稿围绕一个任务直给步骤、条件与限制；不写原帖作者经历、核验叙事或自己的亲历。公开文案、图片和视频不加「自造」「自绘示意」「练习页」「不是软件截图」等样本制作标签；样本来源与实测范围如实留在内部，不改称真实案例、实拍界面或亲历。原帖和回执只作内部依据；只制作 `shortlist`，`review_queue` 不出片。配音前先核对公开文字，再用 `life layout` 看两端实际断行；保留动效，不启动连续运动或节奏审片。
 
+每期根据选题的具体任务、受众和输入输出先选视觉主题，再选画面配方，不能统一套科技风或固定五镜模板。主技能按[选题与主题路由](.pi/skills/life-video-pipeline/references/theme-routing.md)使用 OpenMotion 定视觉方向、motion-design-skill 定主体与动效重点，并按 onetake 的适用范围和已有许可条件设计镜头承接；其他技能按实际需要调用。将选择理由、所读参考和对应的 `visual` 字段记入本轮内部设计记录，配音前对照静态样张确认；只列技能名不算应用，主题名不等于渲染器已实现新效果。
+
 2026-12-04 操作者已确认当前生活视频配音方案。正式制作固定使用 `config/life.cosyvoice.example.json`：本地 CosyVoice3 `FunAudioLLM/Fun-CosyVoice3-0.5B-2512`、仓库 `zero_shot_prompt.wav` 参考音、`speed=1.05`、自然轻快的聊天指令，每期只运行一个中文批量合成任务，字幕和画面按实际语音重新计时。完整参数与提示词见 [已确认的配音基线](docs/life-workflow.md#已确认的配音基线)。未经操作者后续明确要求，不更换引擎、模型、参考音、语速、风格或推理设置，不因其他本机配置或合成失败自动切回 Windows System.Speech，不对成片整体加速。语速和时长以实际生成的音频测量为准，不硬凑所有视频的时长。
 
 本机 CosyVoice3 加速基线同于 2026-12-04 确认并固化：FP16 参数与低内存加载、参考音缓存、cuDNN、TensorRT 按实际句长分配、CUDA Graph（KV 容量 1024）、非流式跨句缓存及独立声学 CUDA 流。`config/pipeline.json` 与生活入口保持这套组合；`OMP_NUM_THREADS=1`、`MKL_NUM_THREADS=1`、`CUDA_MODULE_LOADING=LAZY`。CUDA 加载前 Windows 可提交内存至少 8192 MiB，并保留显存检查；资源不足直接报明原因，不自动降低阈值、关闭检查、改系统分页文件或结束其他应用。TensorRT 不可用时可恢复同一模型的 PyTorch 声学路径，须在回执记录实际后端、回退原因与计数，不冒充加速成功。机制、测量范围和复测入口见 [CosyVoice3 本机优化记录](docs/cosyvoice-performance.md)。

@@ -481,8 +481,8 @@
   "adapter_files": [
     {
       "local_path": ".pi/reference-library/openmotion/SKILL.md",
-      "sha256": "bbae3c3bb79d9dbe2a6abf89e52175f876bf922a4062e9513a265613efa11f9d",
-      "bytes": 4569,
+      "sha256": "2b6a1c406148848970baa5f3edd6b45365c3adb98997afe6c3d8e424443b480c",
+      "bytes": 5151,
       "origin": "project-local Pi adapter; not upstream original"
     },
     {

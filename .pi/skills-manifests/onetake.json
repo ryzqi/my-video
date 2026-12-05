@@ -126,8 +126,8 @@
   "adapter_files": [
     {
       "local_path": ".pi/reference-library/onetake/SKILL.md",
-      "sha256": "59271f362fc9703cd11d2292e01c9f5aebbdd9f78a24408bf5225bd5ee5ec25a",
-      "bytes": 5783,
+      "sha256": "ab2508ea79330987e401970c1abc923f3b4446454e8979110b789068b7114315",
+      "bytes": 6410,
       "origin": "project-local Pi adapter; not upstream original"
     },
     {

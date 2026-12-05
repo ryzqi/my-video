@@ -13,7 +13,7 @@
 
 - 公开内容只讲任务、方法、条件和边界，不加「自造」「自绘示意」「练习页」「不是软件截图」等样本制作标签。可说「活动说明可以这样整理」，不能改称真实活动、实拍界面、用户获益或自己的亲历；也不删除影响使用的版本、隐私和失效限制。通用图解不冒充软件截图。
 - 研究、实测回执、来源、内部 `bridge` 和未验证事项继续如实记录样本性质与实际测试范围；不为清除公开标签而改写内部事实。内部出现「自造」不算公开稿违规，不能对整个 `episode.json` 做全局替换。
-- **配音前逐项读公开字段：** 两端 `copy`，`scenes[].narration`、`headline`、`detail`、`visual.labels`，以及 `xhs_cards[].headline`、`detail`、`items`；再读 `life layout` 展开的字幕和图文文字。制作标签、原帖经历和核验叙事从这些字段去掉，不靠最后删发布正文补救。这是人工编辑预检，`life check` 通过不代表这项语义检查已完成。
+- **配音前逐项读公开字段：** 两端 `copy`，`scenes[].narration`、`headline`、`detail`、`visual.labels`、`visual.panels[].title/lines`，以及 `xhs_cards[].headline`、`detail`、`items`；再读 `life layout` 展开的字幕和图文文字。制作标签、原帖经历和核验叙事从这些字段去掉，不靠最后删发布正文补救。这是人工编辑预检，`life check` 通过不代表这项语义检查已完成。
 
 ## 前三秒与活人感
 
@@ -27,12 +27,12 @@
 
 选题板 `entry.douyin.opening` 对稿件第一句，`early_payoff`（最多 18 字）放首屏标题，并最晚在头两镜说出来；首屏标题在本地渲染的第一帧就可见，实际口播时长由配音决定。小红书标题包含 `entry.xhs.search_term`，第一图兑现 `cover`，第二图兑现 `page2_payoff`。机制分镜和小红书第 3 页引用同一条由机制锚点支持的 claim；动作页与抖音尾镜带上解法第一步和边界。正文用自己的组织方式消化来源，不把一个案例推广成统一结论。涉及个性化医疗、金融、法律、未成年人或隐私，维持人工复核，不抹风险标签。
 
-用 Studio Script 整理每镜的行动和顺序，再用 Humanizer-zh 删套话、复读和生硬连接；直接改本轮同一份稿，不另开两轮。运行 `life check` 看 `writing.issues`，它会拦常见空钩子、研究过程泄漏、亲历口吻和近似复用，不能替代语义核对。
+本页与画面配方已吸收 Studio Script 的行动顺序和 Humanizer-zh 的口语编辑方法。默认直接按这里改同一份稿：先理顺动作，再删套话、复读和生硬连接；不另开两轮。只有具体问题仍未解决时，按[工艺路由](skill-routing.md)补读相应章节。运行 `life check` 看 `writing.issues`，它会拦常见空钩子、研究过程泄漏、亲历口吻和近似复用，不能替代语义核对。
 
 ## 合成前展开真实断行
 
-```sh
-npm run -s life -- layout --episode input/life/<轮次>/episode.json > input/life/<轮次>/line-layout.json
+```powershell
+npm run -s life -- layout --episode <episode.json>
 ```
 
-将路径换成实际目录。命令直接调用正式排版函数，输出视频标题、说明、字幕行与五页图文，不合成配音、不渲染。检查孤字、纯标点、数字与单位拆开、标签和说明太长；优先拆句和缩短，而不是减小字号。改稿再跑 `check` 与 `layout`，入口变化同步板中 `entry` 并重新核验。断行通过不等于实际机型验证。
+将路径换成实际目录。命令直接调用正式排版函数，输出视频标题、说明、字幕行、内容面板与五页图文，不合成配音、不渲染。落盘使用工具输出或 UTF-8 无 BOM 写入，不用 Windows PowerShell 5 的裸 `>`。检查孤字、纯标点、数字与单位拆开、标签和说明太长；优先拆句和缩短，而不是减小字号。改稿再跑 `check` 与 `layout`，入口变化同步板中 `entry` 并重新核验。随后按[画面配方](visual-recipes.md#合成前一次检查)生成并看静态样张；断行通过不等于视觉检查或实际机型验证。

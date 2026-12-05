@@ -1,0 +1,25 @@
+{
+  "moment": {
+    "layout": "moment", "prop": "document", "labels": ["先核对旁注"],
+    "panels": [{"title": "活动说明.md", "lines": ["活动开始：周六下午两点", "报名截止：周五十八点"], "focus": 1}]
+  },
+  "compare": {
+    "layout": "compare", "prop": "document", "labels": ["原网页", "剪藏笔记"],
+    "panels": [
+      {"title": "活动说明", "lines": ["周六两点开始", "周五18点截止"], "focus": 1},
+      {"title": "活动说明", "lines": ["周六两点开始", "截止时间缺失"], "focus": 1}
+    ]
+  },
+  "explain": {
+    "layout": "explain", "prop": "document", "labels": ["只看关键条件"],
+    "panels": [{"title": "正文与旁注", "lines": ["正文：活动什么时候开始", "旁注：报名什么时候截止", "提取正文可能漏掉旁注"], "focus": 1}]
+  },
+  "steps": {
+    "layout": "steps", "prop": "document", "labels": ["对照原文", "复制缺句", "保留来源"],
+    "panels": [{"title": "活动说明.md", "lines": ["正文已保留", "补：周五18点", "来源：原网页"], "focus": 1}]
+  },
+  "resolve": {
+    "layout": "resolve", "prop": "document", "labels": ["再交给 AI"],
+    "panels": [{"title": "先把资料补齐", "lines": ["对照旁注，逐字补齐原句", "保留来源，去掉私人信息", "原网页打不开就停止补写"], "focus": 0}]
+  }
+}

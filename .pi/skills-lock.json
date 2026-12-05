@@ -79,7 +79,7 @@
       "runtime_requirements": "纯技能与 Markdown 参考，无新增依赖；沿用项目既有 Node、Remotion、Playwright、配音与 QA。没有配置 OpenMotion 云服务或完整应用。",
       "checked_at": "2026-12-01T16:22:16.262Z",
       "integrity_manifest": ".pi/skills-manifests/openmotion.json",
-      "integrity_manifest_sha256": "bfeda84b3a8b05fa89c4615454deb60eff19750d7459870906814c109674f40c",
+      "integrity_manifest_sha256": "8fcb609b662996bdf27f428bc8cf74a5732510657baccac46fd2e64570f9cfbb",
       "references": [
         "openmotion"
       ]
@@ -99,7 +99,7 @@
       "runtime_requirements": "纯技能与 Markdown 参考，无新增依赖；沿用项目既有 Remotion、Playwright、CosyVoice3、FunASR、FFmpeg 与自动 QA/交付。",
       "checked_at": "2026-12-03T12:26:58.119Z",
       "integrity_manifest": ".pi/skills-manifests/onetake.json",
-      "integrity_manifest_sha256": "60aa285b491406bb70fae2d51ce903e7a3df9a4863a8224127c1c13a7d757457",
+      "integrity_manifest_sha256": "4606f6d100fad895c7e75f759d47a6c01ff9b63576e25150c1a1f8f8a3c0ad30",
       "references": [
         "onetake"
       ]
@@ -114,7 +114,7 @@
       "stage_map": "life-video-pipeline 单入口：学习内置参考、完成真实选题和中文稿件，执行 life select/check/run/verify；仅本地制作和核验",
       "runtime_requirements": "生活流程使用 Node、FFmpeg/FFprobe、单路中文 TTS；不需要外部分发服务或账号登录。旧工具流程使用原 Chromium/Remotion/配音和对齐环境。",
       "integrity_manifest": ".pi/skills-manifests/pipeline-skills.json",
-      "integrity_manifest_sha256": "a3c1e7caed2a78d7410719ba8c12d7a41d7baf3d232fc996665c3a5be8c8f690",
+      "integrity_manifest_sha256": "209e9c24557183ae5f36ab8a34ca4d0f485b82535a305c28d43035c47fb00499",
       "references": [
         "source-radar",
         "topic-screen",

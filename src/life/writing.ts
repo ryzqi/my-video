@@ -60,6 +60,10 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
     inspectPublic(`scenes[${i}].headline`, scene.headline);
     inspectPublic(`scenes[${i}].detail`, scene.detail);
     scene.visual?.labels?.forEach((label, j) => inspectPublic(`scenes[${i}].visual.labels[${j}]`, label));
+    scene.visual?.panels?.forEach((panel, j) => {
+      inspectPublic(`scenes[${i}].visual.panels[${j}].title`, panel.title);
+      panel.lines.forEach((line, k) => inspectPublic(`scenes[${i}].visual.panels[${j}].lines[${k}]`, line));
+    });
   }
   draft.xhs_cards?.forEach((card, i) => {
     inspectPublic(`xhs_cards[${i}].headline`, card.headline);

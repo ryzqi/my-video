@@ -5,6 +5,8 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { projectRoot } from '../lib/fsx.ts';
 import { bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, lifePaletteFor, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
 import { LIFE_MOBILE } from './mobile-layout.ts';
+import { layoutUnits, parseLifePanels } from './visual-contract.ts';
+export { layoutUnits } from './visual-contract.ts';
 export type { LifeVisual } from './motion.ts';
 
 export type LifeLanguage = 'zh-CN';
@@ -84,8 +86,6 @@ export async function projectOutput(outputDir: string): Promise<string> {
 
 // Use full-width equivalents for editorial limits and conservative widths for the mobile typesetting.
 const units = (s: string): number => Array.from(s).reduce((sum, char) => sum + (/^[\u0000-\u007f]$/u.test(char) ? 0.62 : 1), 0);
-export const layoutUnits = (text: string): number => Array.from(text).reduce((sum, char) =>
-  sum + (/^[MW@%mw]$/u.test(char) ? 1 : /^[\x20-\x7e]$/u.test(char) ? .75 : 1), 0);
 export function wrap(text: string, width: number, measure = units): string[] {
   const parts = text.match(/[A-Za-z0-9][A-Za-z0-9.+/%_-]*|./gu) ?? [];
   const result: string[] = [];
@@ -180,7 +180,8 @@ function parseVisual(raw: LifeVisual | undefined, index: number, total: number):
     || raw.labels.some(label => typeof label !== 'string' || !clean(label) || layoutUnits(clean(label)) > 8))) {
     throw new Error('分镜视觉标签数量不匹配，或文字超过 8 个显示单位');
   }
-  return {layout: raw.layout, prop: raw.prop, ...(raw.labels ? {labels: raw.labels.map(clean)} : {})};
+  return {layout: raw.layout, prop: raw.prop, ...(raw.labels ? {labels: raw.labels.map(clean)} : {}),
+    ...(raw.panels === undefined ? {} : {panels: parseLifePanels(raw.panels, raw.layout)})};
 }
 
 export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLanguage) {
@@ -202,6 +203,81 @@ export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLangua
   });
   if (parsed.reduce((count, scene) => count + scene.cues.length, 0) > 40) throw new Error('全片最多 40 个字幕句');
   return parsed;
+}
+
+/** Shared text placement for static layout proofs and the production compositor. */
+async function prepareSceneText(work: string, prefix: string, scene: ReturnType<typeof prepareLifeScenes>[number],
+  plan: LifeMotion, index: number, total: number) {
+  const headline = await writeTextLines(work, `${prefix}-headline`, scene.headline);
+  const detail = await writeTextLines(work, `${prefix}-detail`, scene.detail);
+  const labels = await writeTextLines(work, `${prefix}-label`, scene.visual.labels ?? []);
+  const panels = await writeTextLines(work, `${prefix}-panel-text`, plan.textSlots.map(slot => slot.text));
+  const p = plan.palette, titleSize = index === 0 || index === total - 1 ? 72 : 53;
+  return (clock: string, enterAt: (beat: number, settle?: number) => number, lastBeat: number): string[] => {
+    const titleMove = eased(clock, .10, .42);
+    const reveal = eased(clock, enterAt(lastBeat), .30);
+    return [
+      ...(index === 0 ? [draw('brand.txt', 26, 120, 230, p.soft)] : []),
+      ...headline.map((file, row) => draw(file, titleSize, 120, `${319 + row * (titleSize + 10)}-text_h/2+25*${titleMove}`, p.ink, 0,
+        `:borderw=1:bordercolor=0x${p.ink}${index ? `:alpha='1-${titleMove}'` : ''}`)),
+      ...panels.map((file, i) => {
+        const slot = plan.textSlots[i]!;
+        const ease = eased(clock, enterAt(slot.beat, .42), .20);
+        return draw(file, slot.size, slot.x, `${slot.y}-text_h/2`, slot.color, 0,
+          `:borderw=1:bordercolor=0x${slot.color}:alpha='1-${ease}'`);
+      }),
+      ...labels.map((file, i) => {
+        const {x, y, beat} = plan.labelSlots[i]!;
+        const ease = eased(clock, enterAt(beat), .28);
+        return draw(file, 34, `${x}-text_w/2`, `${y}-text_h/2+7*${ease}`, p.ink, 0,
+          `:borderw=1:bordercolor=0x${p.ink}:alpha='1-${ease}'`);
+      }),
+      ...detail.map((file, row) => draw(file, 32, 120, `${1102 + row * 37}-text_h/2+17*${reveal}`, p.soft, 0, `:alpha='1-${reveal}'`)),
+    ];
+  };
+}
+
+function captionFilters(files: string[], white: string): string[] {
+  return files.map((file, row) => draw(file, caption.size, `${caption.x + caption.width / 2}-text_w/2`,
+    `${caption.y + caption.height / 2 + (row - (files.length - 1) / 2) * caption.linePitch}-text_h/2`,
+    white, 0, `:borderw=1:bordercolor=0x${white}`));
+}
+
+/** Static final poses only: no TTS, timing estimate, motion review or production receipt. */
+export async function renderLifeStoryboard(input: Pick<LifeMediaInput, 'scenes' | 'outputDir' | 'fontFile' | 'ffmpeg'>): Promise<string[]> {
+  const parsed = prepareLifeScenes(input.scenes, 'zh-CN');
+  const output = await projectOutput(input.outputDir);
+  const work = await mkdtemp(join(output, '.storyboard-'));
+  const committed: string[] = [];
+  try {
+    await copyFile(await chooseFont('zh-CN', input.fontFile), join(work, 'font.bin'));
+    await writeFile(join(work, 'brand.txt'), '普通人的 AI 实操');
+    const palette = lifePaletteFor(parsed[0]!.visual.prop);
+    const background = await prepareLifeBackdrop(work, palette);
+    for (const [i, scene] of parsed.entries()) {
+      const prefix = `scene-${String(i + 1).padStart(2, '0')}`;
+      const plan = await prepareMotion(work, prefix, scene.visual, palette, background);
+      const text = await prepareSceneText(work, prefix, scene, plan, i, parsed.length);
+      const longest = scene.captionLines.reduce((a, b) => a.join('').length >= b.join('').length ? a : b);
+      const subtitle = await writeTextLines(work, `${prefix}-caption`, longest);
+      const overlays = plan.layers.map((layer, n) =>
+        `[${n === 0 ? '0:v' : `layer${n}`}][${n + 1}:v]overlay=${layer.x}:${layer.y}:format=yuv420[layer${n + 1}]`);
+      const filter = [...text('10', () => 0, 0), ...captionFilters(subtitle, palette.white)].join(',');
+      const graph = `${overlays.join(';')};[layer${plan.layers.length}]${filter},setsar=1[picture]`;
+      await command(input.ffmpeg ?? 'ffmpeg', ['-v', 'error', '-n', '-filter_complex_threads', '2', '-i', background,
+        ...plan.layers.flatMap(layer => ['-i', layer.file]), '-filter_complex', graph, '-map', '[picture]',
+        '-frames:v', '1', '-threads', '1', `${prefix}.png`], work);
+      const target = join(output, `${prefix}.png`);
+      await copyFile(join(work, `${prefix}.png`), target, constants.COPYFILE_EXCL);
+      committed.push(target);
+    }
+    return committed;
+  } catch (error) {
+    await Promise.all(committed.map(path => rm(path, {force: true})));
+    throw error;
+  } finally {
+    await rm(work, {recursive: true, force: true});
+  }
 }
 
 export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaResult> {
@@ -238,16 +314,10 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     const motion: LifeMediaResult['motion'] = { renderer: LIFE_MOTION_RENDERER, matched: 0, handoffs: 0 };
     for (const [index, scene] of parsed.entries()) {
       const scenePrefix = `s${index}`;
-      const headline = await writeTextLines(work, `${scenePrefix}-headline`, scene.headline);
-      const detail = await writeTextLines(work, `${scenePrefix}-detail`, scene.detail);
       const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, background);
+      const sceneText = await prepareSceneText(work, scenePrefix, scene, plan, index, parsed.length);
       const bridge = previous ? bridgeHero(previous.plan, plan, previous.pose) : undefined;
       if (bridge) motion[bridge.kind === 'match' ? 'matched' : 'handoffs']++;
-      const labelFiles = await Promise.all((scene.visual.labels ?? []).map(async (text, labelIndex) => {
-        const file = `${scenePrefix}-label-${labelIndex}.txt`;
-        await writeFile(join(work, file), text);
-        return file;
-      }));
       const audioCues: {prefix: string; audio: string; cueFrames: number}[] = [];
       let decodedFrames = frames;
       for (const [cueIndex, cue] of scene.cues.entries()) {
@@ -275,7 +345,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         audioCues.push({prefix, audio, cueFrames});
       }
       const beats = diagramBeats(audioCues.map(cue => cue.cueFrames),
-        Math.max(1, labelFiles.length, ...plan.layers.map(layer => (layer.beat ?? 0) + 1)), FPS);
+        Math.max(1, scene.visual.labels?.length ?? 0, ...plan.layers.map(layer => (layer.beat ?? 0) + 1)), FPS);
       const duration = (decodedFrames - frames) / FPS;
       let sceneFrames = 0;
       for (const [cueIndex, {prefix, audio, cueFrames}] of audioCues.entries()) {
@@ -306,24 +376,9 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
           const show = layer.beat !== undefined ? `:enable='gte(${clock},${enterAt(layer.beat, layer.delay).toFixed(3)})'` : '';
           return `${base}[${number + 1}:v]overlay=x='${x}':y='${y}':eval=frame:eof_action=repeat:format=yuv420${show}[layer${number + 1}]`;
         });
-        const openingOrEnding = index === 0 || index === parsed.length - 1;
-        const titleSize = openingOrEnding ? 72 : 53;
-        const titleMove = eased(clock, .10, .42);
-        const bodyY = 1102;
-        const reveal = eased(clock, enterAt(beats.length - 1), .30);
         const filter = [
-          ...(index === 0 ? [draw('brand.txt', 26, 120, 230, palette.soft)] : []),
-          ...headline.map((file, row) => draw(file, titleSize, 120, `${319 + row * (titleSize + 10)}-text_h/2+25*${titleMove}`, palette.ink, 0,
-            `:borderw=1:bordercolor=0x${palette.ink}${index ? `:alpha='1-${titleMove}'` : ''}`)),
-          ...labelFiles.map((file, labelIndex) => {
-            const { x, y, beat } = plan.labelSlots[labelIndex]!;
-            const ease = eased(clock, enterAt(beat), .28);
-            return draw(file, 34, `${x}-text_w/2`, `${y}-text_h/2+7*${ease}`, palette.ink, 0, `:borderw=1:bordercolor=0x${palette.ink}:alpha='1-${ease}'`);
-          }),
-          ...detail.map((file, row) => draw(file, 32, 120, `${bodyY + row * 37}-text_h/2+17*${reveal}`, palette.soft, 0, `:alpha='1-${reveal}'`)),
-          ...subtitle.map((file, row) => draw(file, caption.size, `${caption.x + caption.width / 2}-text_w/2`,
-            `${caption.y + caption.height / 2 + (row - (subtitle.length - 1) / 2) * caption.linePitch}-text_h/2`,
-            palette.white, 0, `:borderw=1:bordercolor=0x${palette.white}`)),
+          ...sceneText(clock, enterAt, beats.length - 1),
+          ...captionFilters(subtitle, palette.white),
         ].join(',');
         // Recompose only the interactive foreground window on the same full-bleed backdrop.
         // Even when the hero enters/exits or moves between layouts, it cannot leak into app chrome.

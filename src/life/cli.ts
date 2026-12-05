@@ -23,6 +23,7 @@ const usage = `普通人的 AI 实操
   npm run life -- select --board <项目内 JSON>
   npm run life -- check --episode <项目内 JSON>
   npm run life -- layout --episode <项目内 JSON>
+  npm run life -- storyboard --episode <项目内 JSON> --out <项目内新目录>
   npm run life -- run --board <项目内 JSON> --episode <项目内 JSON> --config <本机可信配置 JSON>
   npm run life -- preview --board <项目内 JSON> --episode <项目内 JSON> --config <本机可信配置 JSON>
   npm run life -- verify --id <选题 ID>
@@ -133,11 +134,22 @@ export async function lifeMain(args: string[]): Promise<number> {
     json(result);
     return result.shortlist.length ? 0 : 2;
   }
-  if (command === 'layout') {
-    const opt = flags(tail, ['--episode']);
+  if (command === 'layout' || command === 'storyboard') {
+    const opt = flags(tail, command === 'layout' ? ['--episode'] : ['--episode', '--out']);
     const { assertLifeNarrativeReady, assertLifePublicationAllowed } = await import('./editorial.ts');
     const draft = assertLifeNarrativeReady(await input(opt('--episode')));
     assertLifePublicationAllowed(draft);
+    if (command === 'storyboard') {
+      const blockers = reviewLifeWriting(draft).issues.filter(issue => issue.level === 'error');
+      if (blockers.length) throw new Error(`先改公开文案：${JSON.stringify(blockers)}`);
+      const {renderLifeStoryboard} = await import('./media.ts');
+      const c = config(await input('config/life.cosyvoice.example.json'));
+      const images = await renderLifeStoryboard({scenes: draft.scenes, outputDir: opt('--out'),
+        fontFile: c.voice.fontFile, ffmpeg: c.ffmpeg});
+      json({id: draft.id, status: 'static_layout_only', images,
+        scope: '与正式渲染共用构图和文字；每镜停稳状态与最长字幕，不证明语音或运动质量。'});
+      return 0;
+    }
     if (!draft.xhs_cards) throw new Error('排版需有五页独立 xhs_cards');
     const scenes = prepareLifeScenes(draft.scenes, 'zh-CN');
     json({

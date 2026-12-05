@@ -2,6 +2,7 @@
  * Validation checks structure and editorial invariants, not source authenticity or claim entailment.
  */
 import { LIFE_LAYOUTS as LIFE_VISUAL_LAYOUTS, LIFE_PROPS as LIFE_VISUAL_PROPS } from './visual-contract.ts';
+import { parseLifePanels, type LifePanel } from './visual-contract.ts';
 export { LIFE_LAYOUTS as LIFE_VISUAL_LAYOUTS, LIFE_PROPS as LIFE_VISUAL_PROPS } from './visual-contract.ts';
 
 export const LIFE_PILLARS = ['everyday', 'wealth', 'health', 'children', 'society'] as const;
@@ -32,6 +33,7 @@ export interface LifeVisualBrief {
   layout: typeof LIFE_VISUAL_LAYOUTS[number];
   prop: typeof LIFE_VISUAL_PROPS[number];
   labels?: string[];
+  panels?: LifePanel[];
 }
 
 export interface LifeScene {
@@ -157,10 +159,11 @@ const checkPercents = (value: string, supported: Set<string>, label: string): vo
 };
 
 const visualBrief = (raw: unknown, label: string): LifeVisualBrief => {
-  const value = object(raw, label, ['layout', 'prop', 'labels'], ['labels']);
+  const value = object(raw, label, ['layout', 'prop', 'labels', 'panels'], ['labels', 'panels']);
   const layout = oneOf(value.layout, LIFE_VISUAL_LAYOUTS, `${label}.layout`);
   const prop = oneOf(value.prop, LIFE_VISUAL_PROPS, `${label}.prop`);
-  if (value.labels === undefined) return { layout, prop };
+  const panels = value.panels === undefined ? {} : {panels: parseLifePanels(value.panels, layout)};
+  if (value.labels === undefined) return { layout, prop, ...panels };
   const min = layout === 'compare' || layout === 'steps' ? 2 : 1;
   const max = layout === 'steps' ? 3 : 2;
   const labels = multi(value.labels, `${label}.labels`, min, max).map((entry, index) => {
@@ -171,7 +174,7 @@ const visualBrief = (raw: unknown, label: string): LifeVisualBrief => {
     return text;
   });
   distinct(labels.map(text => text.normalize('NFKC').toLowerCase()), `${label}.labels`);
-  return { layout, prop, labels };
+  return { layout, prop, labels, ...panels };
 };
 
 const scene = (raw: unknown, label: string): LifeScene => {
@@ -194,7 +197,8 @@ const scene = (raw: unknown, label: string): LifeScene => {
 };
 
 const scenePublicText = (item: LifeScene): string[] =>
-  [item.narration, item.headline, item.detail ?? '', ...(item.visual?.labels ?? [])];
+  [item.narration, item.headline, item.detail ?? '', ...(item.visual?.labels ?? []),
+    ...(item.visual?.panels ?? []).flatMap(panel => [panel.title, ...panel.lines])];
 
 const tagList = (raw: unknown, label: string, max: number): string[] => {
   const values = multi(raw, label, 1, max).map((value, index) => {

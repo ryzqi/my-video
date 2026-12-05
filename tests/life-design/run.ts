@@ -1,0 +1,110 @@
+/** End-to-end authoring and media checks; PCM fixture proves rendering, not voice quality. */
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {mkdir, mkdtemp, readFile, writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {projectRoot} from '../../src/lib/fsx.ts';
+import {renderLifeVideo} from '../../src/life/media.ts';
+
+const cwd = projectRoot();
+await mkdir(join(cwd, '.scratch'), {recursive: true});
+const dir = await mkdtemp(join(cwd, '.scratch', 'life-design-e2e-'));
+const runs: {command: string[]; cwd: string; exit: number | null; log: string}[] = [];
+const cli = async (...args: string[]) => {
+  const command = [process.execPath, join(cwd, 'src/life/cli.ts'), ...args];
+  const r = spawnSync(command[0]!, command.slice(1), {cwd, encoding: 'utf8', windowsHide: true, timeout: 120_000});
+  const log = join(dir, `command-${runs.length + 1}.log`);
+  await writeFile(log, r.stdout + '\n' + r.stderr + (r.error ? String(r.error) : ''));
+  runs.push({command, cwd, exit: r.status, log});
+  return r;
+};
+let passed = false;
+try {
+  const draft = JSON.parse(await readFile(join(cwd, 'tests/life-editorial/screenshot-ocr.json'), 'utf8'));
+  const recipes = JSON.parse(await readFile(join(cwd, '.pi/skills/life-video-pipeline/assets/visual-recipes.json'), 'utf8'));
+  // Schema/render fixtures only: substitute panels into the complete editorial contract.
+  for (const scene of draft.scenes) scene.visual = recipes[scene.visual.layout];
+  draft.scenes.splice(4, 0, {...draft.scenes[3], headline: '照着这三步操作',
+    narration: '回到原消息打开清晰原图。复制日期和地点。最后逐字核对门牌号。',
+    bridge: '保留活动通知，沿左侧的三个动作完成一次识字操作。', visual: recipes.steps});
+  const episode = join(dir, 'episode.json');
+  await writeFile(episode, JSON.stringify(draft));
+  const checked = await cli('check', '--episode', episode);
+  assert.equal(checked.status, 0, checked.stderr + checked.stdout);
+  const layout = await cli('layout', '--episode', episode);
+  assert.equal(layout.status, 0, layout.stderr);
+  assert.deepEqual(JSON.parse(layout.stdout).scenes[0].visual.panels, recipes.compare.panels);
+
+  for (const [name, change, expected] of [
+    ['overflow', (d: any) => { d.scenes[0].visual.panels[0].lines[0] = '这段内容太长放不进当前的窄面板'; }, /超过 8 个显示单位/],
+    ['bad-focus', (d: any) => { d.scenes[0].visual.panels[0].focus = 5; }, /有效行号/],
+    ['bad-count', (d: any) => { d.scenes[0].visual.panels.pop(); }, /需要 2 个内容面板/],
+    ['unknown-field', (d: any) => { d.scenes[0].visual.panels[0].zoom = 2; }, /未知字段/],
+    ['public-copy', (d: any) => { d.scenes[0].visual.panels[0].lines[0] = '我亲测有效'; }, /revise_writing/],
+    ['claim-scope', (d: any) => { d.scenes[0].visual.panels[0].lines[0] = '提升50%'; }, /没有对应有据事实/],
+  ] as const) {
+    const invalid = structuredClone(draft);
+    change(invalid);
+    const path = join(dir, `${name}.json`);
+    await writeFile(path, JSON.stringify(invalid));
+    const r = await cli('check', '--episode', path);
+    assert.notEqual(r.status, 0, name);
+    assert.match(r.stdout + r.stderr, expected, name);
+  }
+
+  const out = join(dir, 'storyboard');
+  const rendered = await cli('storyboard', '--episode', episode, '--out', out);
+  assert.equal(rendered.status, 0, rendered.stderr);
+  const images: string[] = JSON.parse(rendered.stdout).images;
+  assert.equal(images.length, draft.scenes.length);
+  const hash = async (path: string) => createHash('sha256').update(await readFile(path)).digest('hex');
+  const before = await Promise.all(images.map(hash));
+  for (const image of images) {
+    const data = await readFile(image);
+    assert.equal(data.readUInt32BE(16), 1080);
+    assert.equal(data.readUInt32BE(20), 1920);
+  }
+  const duplicate = await cli('storyboard', '--episode', episode, '--out', out);
+  assert.notEqual(duplicate.status, 0);
+  assert.deepEqual(await Promise.all(images.map(hash)), before, 'existing storyboard must remain byte-identical');
+
+  const video = await renderLifeVideo({language: 'zh-CN', scenes: draft.scenes, outputDir: join(dir, 'media'),
+    fontFile: join(cwd, 'assets/fonts/NotoSansSC-VF.ttf'),
+    ttsExecutable: process.execPath, ttsArgs: [join(cwd, 'tests/life/tts-fixture.mjs'), '{jobFile}']});
+  await writeFile(join(dir, 'media-result.json'), JSON.stringify({
+    entry: 'renderLifeVideo', cwd, audio: 'PCM test fixture; no model call', video,
+  }, null, 2));
+  assert.ok(video.durationSeconds > 0);
+  const gray = async (path: string, name: string, time?: number): Promise<Buffer> => {
+    const command = ['ffmpeg', '-v', 'error', ...(time === undefined ? [] : ['-ss', String(time)]), '-i', path,
+      '-frames:v', '1', '-vf', 'crop=728:424:124:548', '-pix_fmt', 'gray', '-threads', '1', '-f', 'rawvideo', '-'];
+    const r = spawnSync(command[0]!, command.slice(1), {cwd, windowsHide: true, maxBuffer: 2_000_000});
+    const log = join(dir, `${name}.log`);
+    await writeFile(log, r.stderr);
+    runs.push({command, cwd, exit: r.status, log});
+    assert.equal(r.status, 0, r.stderr.toString());
+    return r.stdout;
+  };
+  const still = await gray(images[0]!, 'still-pixels');
+  // Each fixture cue lasts .6s; the first two-cue scene ends at 1.2s.
+  const frame = await gray(video.videoPath, 'video-pixels', 1.16);
+  assert.equal(frame.length, still.length);
+  for (const [left, right] of [[28, 300], [420, 692]]) {
+    let expectedInk = 0, actualInk = 0;
+    for (let y = 125; y < 360; y++) for (let x = left!; x < right!; x++) {
+      if (still[y * 728 + x]! < 100) expectedInk++;
+      if (frame[y * 728 + x]! < 100) actualInk++;
+    }
+    assert.ok(expectedInk > 1000, 'static panel must contain readable text');
+    assert.ok(actualInk / expectedInk > .9 && actualInk / expectedInk < 1.1,
+      `video panel text must match the static proof: ${actualInk}/${expectedInk}`);
+  }
+  passed = true;
+} finally {
+  await writeFile(join(dir, 'report.json'), JSON.stringify({
+    command: 'npm run test:life:design', cwd, passed, runs,
+    scope: 'CLI validation, static PNGs, overwrite refusal, real FFmpeg MP4 encode/decode with fixture audio; no TTS quality claim',
+  }, null, 2));
+  console.log(JSON.stringify({passed, report: join(dir, 'report.json')}));
+}

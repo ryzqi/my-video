@@ -10,6 +10,7 @@
 npm run life -- select --board input/life/topics.json
 npm run life -- check --episode input/life/episode.json
 npm run life -- layout --episode input/life/episode.json
+npm run life -- storyboard --episode input/life/episode.json --out .scratch/本轮新样张目录
 npm run life -- run --board input/life/topics.json --episode input/life/episode.json --config config/life.cosyvoice.example.json
 npm run life -- verify --id <id>
 ```
@@ -44,7 +45,9 @@ npm run life -- verify --id <id>
 
 ## 中文成片
 
-用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)。`run` 与 `preview` 共用同一个渲染器。默认从文件、照片、界面或消息出发，只让动作说明发生了什么，不独立审片。
+每期先按[选题与主题路由](../.pi/skills/life-video-pipeline/references/theme-routing.md)选择视觉方向：文件操作可用 clean，文字核对用 editorial，数字整理用 dashboard，创作用 creative，入门步骤用 friendly；以本期任务和阅读难点决定，不由工具名称或 AI 标签决定。主 Skill 自行读取 OpenMotion、motion-design-skill，以及适用且许可满足时的 onetake，分别落实主题、焦点与承接。选择理由、实际参考及镜头字段记入本轮 `visual-direction.md` 或已有设计记录，配音前对照样张核对；主题名称不是新增渲染预设。
+
+用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。`storyboard` 复用正式构图和文字位置，生成每镜停稳状态及最长字幕的静态 PNG，不调用 TTS、不估计时长、不生成交付回执；它只用于合成前排版检查，不启动连续运动或节奏审片。
 
 - 使用仓库现有 Node.js、含 `drawtext` 的 FFmpeg、FFprobe、项目字体和上述已确认配音配置。
 - 可信本地 TTS 适配器支持两种调用：参数单独传入 `{language}`、UTF-8 `{textFile}` 与 `{output}`，或只传一个 `{jobFile}` 批量合成；不能混用或重复占位符。批量 JSON 为 `{schema_version:"1.0.0", language, segments:[{id,text,output}]}`，适配器必须逐项生成 PCM WAV，缺失、静音或超长仍会阻断。配置不是外部稿件，不能来自不可信内容，也不把旁白拼入命令。
@@ -64,7 +67,7 @@ life verify 按日期定位并校验 7.0.0 本地回执。旧版文件照常使�
 ## 生产核验与恢复
 
 - 保留当轮已核验的选题和原发证据，尽早记录已读来源、缺口与淘汰原因。先确认本机能独立实测，再补候选证据；找到合格题就停止扩展题材，不重复搜已解决的问题。正文已取得但展示截断时回读已有结果，不重新抓全量内容。
-- 先按[公开字段预检](../.pi/skills/life-video-pipeline/references/editorial.md#公开表达与内部证据)检查两端文案、旁白、画面字和五页卡片，再用 `life check` 查稿件、`life layout` 展开实际字幕行和图文断行。填完两端再制作；结构检查通过不替代人工语义核对。预览仅用于明确预览或排错。
+- 先按[公开字段预检](../.pi/skills/life-video-pipeline/references/editorial.md#公开表达与内部证据)检查两端文案、旁白、画面字（含内容面板）和五页卡片，再用 `life check` 查稿件、`life layout` 展开实际字幕行和图文断行。`life storyboard` 出静态样张，在配音前检查主体、可读性和具体例子。填完两端再制作；结构检查通过不替代人工语义和视觉核对。视频预览仅用于明确预览或排错。
 - `run` 成功后按[交付规范](../.pi/skills/life-video-pipeline/references/distribution.md)验收一次：已有完整解码证据，再做 `verify` 哈希核验，读两端文案、看五张实际 JPG；无变化或疑点就停止。不为补元数据重跑成功的配音，模型真实后端如未留存就记未知。
 - 本轮测试、样音、日志和临时作业须在确认结束并获得明确清理授权后才删除；没有授权就保留。正式素材、模型、字体及归属不明文件不在清理范围。历史执行记录可在 Git 历史查看，不作为现行操作步骤。
 
@@ -78,6 +81,8 @@ life verify 按日期定位并校验 7.0.0 本地回执。旧版文件照常使�
 - **修订制作范围：** 改稿先做公开字段预检、`check` 和 `layout`。当前 CLI 没有仅重渲染画面或复用既有音频的入口；只改画面文字也可能再次合成。需要新素材时仍用固定配置执行一次正式批量任务并验收，不临时更换适配器、拼收据或手工替换成片来绕过。仅维护规则或检查已有文件时不执行 `run`。
 
 ## 验证
+
+`npm run test:life:design` 从完整稿件经过 CLI 检查、真实排版与静态分镜渲染，并用 PCM 夹具走正式视频渲染器；覆盖内容面板长行、高亮行号、未知字段、公开文字与事实约束，以及旧样张防覆盖。命令、退出码、日志、PNG 和 MP4 留在 `.scratch/life-design-e2e-*/`。该检查证明渲染和约束，不证明正式配音或所有模型的审美能力。
 
 `npm run test:life` 运行选题、中文编辑、按日期交付、抖音视频与小红书五图、内部字幕、真实 CLI 预览渲染、同日多期、旧目录防覆盖、哈希篡改/路径映射阻断、文件冲突回滚和本地交付回归。CLI 预览使用短音调夹具，只证明导出链路，不证明正式配音质量。`npm run test:life:media` 需要含 `drawtext` 的 FFmpeg；使用可移植 PCM 夹具。测试音频只用于真实渲染、批量与逐句接口、封面尺寸、缺失及静音输出检查，不作为正式发布建议。`npm run test:voice` 用小型真实 Qwen2 检查低内存初始化、严格权重加载与推理一致性；这些夹具不证明正式配音的自然程度。
 

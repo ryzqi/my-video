@@ -1,6 +1,6 @@
 ---
 name: onetake
-description: 为现有工具介绍视频安排相邻镜头的承接、快慢节奏和阅读停留。用于 OpenMotion 选风格之后、分镜与真实素材规划之前，以及镜头像逐页展示时的返工。沿用本地 Remotion、配音和自动 QA；仅在非商用或另有商业许可时采用上游工艺。
+description: 在 OpenMotion 选主题后，为多镜头视频安排任务对象承接与阅读顺序。默认通过 life-video-pipeline 映射到实际分镜字段；专项工具任务沿用 Remotion 适配。仅在非商用或另有商业许可时采用上游工艺。
 license: PolyForm Noncommercial 1.0.0; see upstream/LICENSE
 ---
 
@@ -14,7 +14,11 @@ Required Notice: Copyright (c) 2026 Patrick. onetake is free for noncommercial u
 
 ## 调度与输入
 
-1. 总入口为 [tool-video-pipeline](../pipeline-skills/skills/tool-video-pipeline/SKILL.md)。维护接入时只核对流程。
+**默认生活入口。** 由 [life-video-pipeline](../../skills/life-video-pipeline/SKILL.md) 按[主题路由](../../skills/life-video-pipeline/references/theme-routing.md)调度，输入为 `episode.json`、事实依据和本轮 `visual-direction.md`。满足上述许可条件时，使用本技能安排同一对象、信息变化与阅读顺序，落实后续镜头 `bridge` 及实际 `visual` 字段；不满足时记录未采用并继续本地工艺。只用生活入口已有动效，不因读取本技能增加连续运动或节奏审片，不照搬下述时长上限。
+
+以下调度、字段、时长和验证链仅适用于明确调用 `tool-video-pipeline` 的专项任务。
+
+1. 总入口为 [tool-video-pipeline](../../skills/tool-video-pipeline/SKILL.md)。维护接入时只核对流程。
 2. 先完成事实与口语脚本复核，再由 [OpenMotion](../openmotion/SKILL.md) 根据工具任务、受众和真实界面确定主风格。读取本次 facts.json、brief.json、script.json、visual-direction.md 及已有真实素材。
 3. 多场景介绍在分镜前使用本入口安排承接与节奏；简单单场或局部措辞修改无需加载整套参考。随后交给 [video-art-direction](../pipeline-skills/skills/video-art-direction/SKILL.md)、[storyboard-planner](../pipeline-skills/skills/storyboard-planner/SKILL.md) 和 [asset-planner](../pipeline-skills/skills/asset-planner/SKILL.md)。交接细则见 [工作流映射](references/workflow-integration.md)。
 4. 仅在主动排查画面问题时再读有关参考，延续已有事实、风格和素材决定。

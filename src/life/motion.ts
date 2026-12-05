@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LIFE_MOBILE } from './mobile-layout.ts';
 
-import { LIFE_LAYOUTS, LIFE_PROPS } from './visual-contract.ts';
+import { LIFE_LAYOUTS, LIFE_PROPS, type LifePanel } from './visual-contract.ts';
 export { LIFE_LAYOUTS, LIFE_PROPS } from './visual-contract.ts';
 type Layout = typeof LIFE_LAYOUTS[number];
 type Prop = typeof LIFE_PROPS[number];
@@ -11,6 +11,7 @@ export interface LifeVisual {
   layout: Layout;
   prop: Prop;
   labels?: string[];
+  panels?: LifePanel[];
 }
 type Colour = string;
 type Palette = { paper: Colour; ink: Colour; soft: Colour; field: Colour; line: Colour; punch: Colour; accent: Colour; white: Colour };
@@ -172,7 +173,11 @@ function propPicture(art: Art, prop: Prop, p: Palette, paper: Colour) {
 }
 
 export interface Layer { file: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number; beat?: number }
-export interface LifeMotion { background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[]; labelSlots: { x: number; y: number; beat: number }[] }
+export interface LifeMotion {
+  background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[];
+  labelSlots: { x: number; y: number; beat: number }[];
+  textSlots: {text: string; x: number; y: number; size: number; color: Colour; beat: number}[];
+}
 const motion = (file: string, x: number, y: number, dx = 0, dy = -40, delay = 0, length = .56, drift = 0, beat?: number): Layer =>
   ({file, x, y, dx, dy, delay, length, drift, beat});
 
@@ -219,13 +224,53 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
   const prop = `${prefix}-prop.pam`;
   await hero.save(join(work, prop));
   const labelSlots: LifeMotion['labelSlots'] = [];
+  const textSlots: LifeMotion['textSlots'] = [];
   const layers: Layer[] = [];
   const art = async (id: string, w: number, h: number, paint: (a: Art) => void) => {
     const asset = new Art(w, h), file = `${prefix}-${id}.pam`;
     paint(asset); await asset.save(join(work, file)); return file;
   };
   const count = visual.labels?.length ?? 0;
-  if (visual.layout === 'compare') {
+  if (visual.panels) {
+    const narrow = visual.layout === 'compare' || visual.layout === 'steps';
+    const w = narrow ? 344 : 728;
+    for (const [i, panel] of visual.panels.entries()) {
+      const x = visual.layout === 'steps' ? 514 : 124 + i * 392;
+      const y = 548, h = 424, size = narrow ? 34 : 40;
+      const lineY = (j: number) => 157 + j * 88;
+      const card = await art(`panel-${i}`, w, h, a => {
+        a.box(4, 8, w - 4, h - 8, 24, p.ink, .08);
+        a.box(0, 0, w - 4, h - 8, 24, p.white);
+        a.box(0, 0, w - 4, 76, 24, p.field);
+        a.box(0, 45, w - 4, 31, 0, p.field);
+        a.line([28, 76], [w - 32, 76], 2, p.line);
+        for (let j = 0; j < panel.lines.length; j++) {
+          if (panel.focus === j) {
+            a.box(16, lineY(j) - 32, w - 36, 64, 12, p.accent, .55);
+            a.box(16, lineY(j) - 25, 4, 50, 2, p.punch);
+          } else if (j < panel.lines.length - 1) a.line([28, lineY(j) + 42], [w - 32, lineY(j) + 42], 1, p.line);
+        }
+      });
+      const beat = visual.layout === 'compare' ? i : 0;
+      layers.push(motion(card, x, y, 0, 24, 0, .46, 0, beat));
+      textSlots.push({text: panel.title, x: x + 28, y: y + 38, size: 30, color: p.soft, beat});
+      panel.lines.forEach((text, j) => textSlots.push({text, x: x + 28, y: y + lineY(j), size, color: p.ink, beat}));
+    }
+    if (visual.layout === 'steps') {
+      for (let i = 0; i < count; i++) {
+        const node = await art(`step-${i}`, 344, 104, a => {
+          a.disc(29, 49, 21, i === count - 1 ? p.punch : p.accent);
+          for (let dot = 0; dot <= i; dot++) a.disc(29 + (dot - i / 2) * 8, 49, 2.6, p.ink);
+          a.line([66, 80], [321, 80], 2, p.soft, .24);
+        });
+        const y = 584 + i * 120;
+        layers.push(motion(node, 122, y, 0, 19, 0, .39, 0, i));
+        labelSlots.push({x: 317, y: y + 49, beat: i});
+      }
+    } else {
+      labelSlots.push(...Array.from({length: count}, (_, i) => ({x: count === 2 ? 296 + i * 392 : 488, y: 1018, beat: i})));
+    }
+  } else if (visual.layout === 'compare') {
     const other = await art('second', 344, 344, a => propPicture(a, visual.prop, p, p.punch));
     // A neutral seam, not a giant arrow claiming the second option wins.
     const axis = await art('axis', 36, 313, a => {
@@ -282,7 +327,7 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     }
     labelSlots.push(...[0, 1].map(i => ({x: count === 2 ? 292 + i * 372 : 488, y: 993, beat: i})));
   }
-  return {background, palette: p, layers, labelSlots, hero: layers[0]!, prop: visual.prop};
+  return {background, palette: p, layers, labelSlots, textSlots, hero: layers[0]!, prop: visual.prop};
 }
 
 export async function prepareCoverArt(file: string, prop: Prop, palette: Palette): Promise<void> {

@@ -22,7 +22,9 @@ test('Pi discovers only canonical entrypoints; workflow references resolve', asy
   }
   const text = await checkLinks(new URL('SKILL.md', main));
   await checkLinks(new URL('SKILL.md', tool));
-  for (const f of ['topic-research', 'editorial', 'motion-design', 'image-note', 'skill-routing', 'distribution']) await checkLinks(new URL(`references/${f}.md`, main));
+  for (const file of await readdir(new URL('references/', main))) {
+    if (file.endsWith('.md')) await checkLinks(new URL(`references/${file}`, main));
+  }
   await checkLinks(new URL('references/routing.md', tool));
   let last = 0;
   for (const step of ['select --board', 'check --episode', 'layout --episode', 'run --board', 'verify --id']) {

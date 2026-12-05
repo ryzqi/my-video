@@ -1,6 +1,6 @@
 ---
 name: openmotion
-description: 为现有工具介绍视频选择贴合产品用途、受众与真实界面的风格，制定动作脚本并复核画面；适用于 OpenMotion、按工具换风格、脚本后的视觉方向和分镜返工。使用项目本地 Pi 适配入口与固定提交参考，衔接既有 Remotion 工作流。
+description: 按选题任务、受众与可用证据选择视频主题，安排信息层级与动作意图。默认接入 life-video-pipeline 的本地画面字段；明确专项工具流程时使用既有 Remotion 适配与固定提交参考。
 ---
 
 # OpenMotion · Pi 本地适配
@@ -8,6 +8,10 @@ description: 为现有工具介绍视频选择贴合产品用途、受众与真�
 这是 nexu-io/openmotion 的项目适配入口。上游原文保存在 upstream/，来源与安装范围见 [INSTALLATION.md](INSTALLATION.md)；本入口保留其产品优先、动作脚本、决策延续与可选画面排错方法，按本项目已有能力执行。自动 QA 通过后直接交付，不要求审片或多模态服务，上游审阅流程不作为本项目的交付条件。
 
 ## 先读什么
+
+**先区分入口。** 默认 AI 实操由 [life-video-pipeline](../../skills/life-video-pipeline/SKILL.md) 调度，按[生活入口主题路由](../../skills/life-video-pipeline/references/theme-routing.md)读取选中的 `DESIGN.md`，输入为本期需求板、`episode.json`、实测依据及设计记录。将风格落到 `visual.layout/prop/labels/panels`，只使用生活入口的渲染能力及静态样张检查，不加载下述旧专项链。主题选择明确时直接执行，不新增审批。
+
+以下 `facts.json`、`template/tone`、Remotion 与工作流交接要求仅适用于明确调用 `tool-video-pipeline` 的专项任务。
 
 1. 读本项目 AGENTS.md，以及本次 facts.json、brief.json、script.json、已有 assets.json 和视觉笔记。维护技能时只核对流程，不启动视频生产。
 2. 读 [按工具用途选风格](references/style-routing.md)，确定主风格与选择依据；只加载选中的一至两份上游 DESIGN.md，不整套加载风格库。
