@@ -253,7 +253,8 @@ export function buildLifeMetricsReport(
   }
   const posts: LifeMetricPostReport[] = validated.map(history => {
     const latest = history.snapshots.at(-1) ?? fail('history.snapshots', '缺少数据快照');
-    const age_hours = Math.round((Date.parse(latest.observed_at) - Date.parse(history.published_at)) / 36_000) / 100;
+    const exactAgeHours = (Date.parse(latest.observed_at) - Date.parse(history.published_at)) / 3_600_000;
+    const age_hours = Math.round(exactAgeHours * 100) / 100;
     return {
       content_id: history.content_id,
       platform: history.platform,
@@ -263,7 +264,7 @@ export function buildLifeMetricsReport(
       published_at: history.published_at,
       observed_at: latest.observed_at,
       age_hours,
-      window: ageWindow(age_hours),
+      window: ageWindow(exactAgeHours),
       metrics: latest.metrics,
     };
   }).sort((a, b) => a.platform.localeCompare(b.platform) || a.window.localeCompare(b.window)
@@ -319,7 +320,7 @@ export function renderLifeMetricsMarkdown(report: LifeMetricReport): string {
     '',
     `生成时间：${report.generated_at}`,
     '',
-    '> 仅统计操作者提供的原始平台数据；每条内容只取最新快照，历史快照保留但不重复计样本。按平台与发布后观察时长分组，不跨平台比较。缺失字段不补零。',
+    '> 仅统计操作者提供的原始平台数据；每条内容只取最新快照，历史快照保留但不重复计样本。按平台、内容支柱与发布后观察时长分组，不跨平台比较。缺失字段不补零。',
     '',
   ];
   if (!report.post_count) {
