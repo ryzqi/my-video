@@ -1,0 +1,354 @@
+import type { LifePillar } from './editorial.ts';
+
+export const LIFE_METRIC_PLATFORMS = ['douyin', 'xhs'] as const;
+export const LIFE_METRIC_FIELDS = ['views', 'likes', 'comments', 'shares', 'saves', 'follows'] as const;
+export const LIFE_METRIC_MIN_COMPARABLE_SAMPLES = 5;
+export const LIFE_METRIC_WINDOWS = ['0-24h', '1-3d', '3-7d', '7d+'] as const;
+
+export type LifeMetricPlatform = typeof LIFE_METRIC_PLATFORMS[number];
+export type LifeMetricField = typeof LIFE_METRIC_FIELDS[number];
+export type LifeMetricValues = Partial<Record<LifeMetricField, number>>;
+export type LifeMetricWindow = typeof LIFE_METRIC_WINDOWS[number];
+
+export interface LifeMetricRecord {
+  schema_version: '1.0.0';
+  content_id: string;
+  platform: LifeMetricPlatform;
+  post_url: string;
+  published_at: string;
+  observed_at: string;
+  metrics: LifeMetricValues;
+}
+
+export interface LifeMetricSnapshot {
+  observed_at: string;
+  recorded_at: string;
+  metrics: LifeMetricValues;
+}
+
+export interface LifeMetricHistory {
+  schema_version: '1.0.0';
+  content_id: string;
+  platform: LifeMetricPlatform;
+  post_url: string;
+  published_at: string;
+  pillar: LifePillar;
+  topic: string;
+  snapshots: LifeMetricSnapshot[];
+}
+
+export interface LifeMetricPostReport {
+  content_id: string;
+  platform: LifeMetricPlatform;
+  post_url: string;
+  pillar: LifePillar;
+  topic: string;
+  published_at: string;
+  observed_at: string;
+  age_hours: number;
+  window: LifeMetricWindow;
+  metrics: LifeMetricValues;
+}
+
+export interface LifeMetricReportGroup {
+  platform: LifeMetricPlatform;
+  pillar: LifePillar;
+  window: LifeMetricWindow;
+  sample_count: number;
+  small_sample: boolean;
+  medians: Partial<Record<LifeMetricField, { median: number; samples: number }>>;
+  rates: {
+    engagement?: { median: number; samples: number };
+    save?: { median: number; samples: number };
+    follow?: { median: number; samples: number };
+  };
+}
+
+export interface LifeMetricReport {
+  generated_at: string;
+  post_count: number;
+  groups: LifeMetricReportGroup[];
+  posts: LifeMetricPostReport[];
+}
+
+type JsonObject = Record<string, unknown>;
+const fail = (path: string, message: string): never => {
+  throw new Error(`发布数据 ${path}：${message}`);
+};
+const object = (raw: unknown, path: string, keys: string[]): JsonObject => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fail(path, '必须是 JSON 对象');
+  const row = raw as JsonObject;
+  for (const key of Object.keys(row)) if (!keys.includes(key)) fail(`${path}.${key}`, '未知字段');
+  for (const key of keys) if (!Object.hasOwn(row, key)) fail(`${path}.${key}`, '缺少字段');
+  return row;
+};
+const text = (raw: unknown, path: string, max: number): string => {
+  if (typeof raw !== 'string' || !raw.trim() || raw !== raw.trim() || raw.length > max
+    || /[\x00-\x1f\x7f]/u.test(raw)) return fail(path, `必须是 1–${max} 个字符的单行文本`);
+  return raw;
+};
+const contentId = (raw: unknown, path: string): string => {
+  const value = text(raw, path, 48);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value)
+    || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/iu.test(value)) return fail(path, '选题 ID 格式无效');
+  return value;
+};
+const timestamp = (raw: unknown, path: string): string => {
+  const value = text(raw, path, 40);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/u.test(value)
+    || !Number.isFinite(Date.parse(value))) return fail(path, '必须是带时区的 ISO 8601 日期时间');
+  return value;
+};
+const platform = (raw: unknown, path: string): LifeMetricPlatform => {
+  if (typeof raw !== 'string' || !LIFE_METRIC_PLATFORMS.includes(raw as LifeMetricPlatform)) {
+    return fail(path, `平台必须是 ${LIFE_METRIC_PLATFORMS.join('、')} 之一`);
+  }
+  return raw as LifeMetricPlatform;
+};
+const pillar = (raw: unknown, path: string): LifePillar => {
+  if (typeof raw !== 'string' || !(['everyday', 'wealth', 'health', 'children', 'society'] as const).includes(raw as LifePillar)) {
+    return fail(path, '内容支柱无效');
+  }
+  return raw as LifePillar;
+};
+const postUrl = (raw: unknown, path: string): string => {
+  const value = text(raw, path, 2000);
+  let url: URL;
+  try { url = new URL(value); } catch { return fail(path, '必须是有效的公开帖子 URL'); }
+  if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) {
+    return fail(path, '帖子 URL 必须为公开 HTTPS 链接，不能包含账号凭证');
+  }
+  return value;
+};
+const metricValues = (raw: unknown, path: string): LifeMetricValues => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fail(path, '必须是指标对象');
+  const row = raw as JsonObject;
+  const result: LifeMetricValues = {};
+  for (const [key, value] of Object.entries(row)) {
+    if (!LIFE_METRIC_FIELDS.includes(key as LifeMetricField)) return fail(`${path}.${key}`, '未知指标');
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+      return fail(`${path}.${key}`, '必须是非负安全整数；缺失指标请省略，不要填 0');
+    }
+    result[key as LifeMetricField] = value;
+  }
+  if (!Object.keys(result).length) return fail(path, '至少填写一个实际可见的指标');
+  return result;
+};
+const validateSnapshot = (raw: unknown, path: string): LifeMetricSnapshot => {
+  const row = object(raw, path, ['observed_at', 'recorded_at', 'metrics']);
+  const observed_at = timestamp(row.observed_at, `${path}.observed_at`);
+  const recorded_at = timestamp(row.recorded_at, `${path}.recorded_at`);
+  if (Date.parse(recorded_at) < Date.parse(observed_at)) fail(`${path}.recorded_at`, '录入时间不能早于数据观察时间');
+  return { observed_at, recorded_at, metrics: metricValues(row.metrics, `${path}.metrics`) };
+};
+
+export function validateLifeMetricRecord(raw: unknown): LifeMetricRecord {
+  const row = object(raw, 'record', [
+    'schema_version', 'content_id', 'platform', 'post_url', 'published_at', 'observed_at', 'metrics',
+  ]);
+  if (row.schema_version !== '1.0.0') fail('schema_version', '仅支持 1.0.0');
+  const published_at = timestamp(row.published_at, 'published_at');
+  const observed_at = timestamp(row.observed_at, 'observed_at');
+  if (Date.parse(observed_at) < Date.parse(published_at)) fail('observed_at', '数据观察时间不能早于发布时间');
+  return {
+    schema_version: '1.0.0',
+    content_id: contentId(row.content_id, 'content_id'),
+    platform: platform(row.platform, 'platform'),
+    post_url: postUrl(row.post_url, 'post_url'),
+    published_at,
+    observed_at,
+    metrics: metricValues(row.metrics, 'metrics'),
+  };
+}
+
+export function validateLifeMetricHistory(raw: unknown): LifeMetricHistory {
+  const row = object(raw, 'history', [
+    'schema_version', 'content_id', 'platform', 'post_url', 'published_at', 'pillar', 'topic', 'snapshots',
+  ]);
+  if (row.schema_version !== '1.0.0') fail('history.schema_version', '仅支持 1.0.0');
+  const published_at = timestamp(row.published_at, 'history.published_at');
+  if (!Array.isArray(row.snapshots) || row.snapshots.length < 1 || row.snapshots.length > 1000) {
+    return fail('history.snapshots', '必须有 1–1000 条快照');
+  }
+  const snapshots = (row.snapshots as unknown[]).map((item, index) => validateSnapshot(item, `history.snapshots[${index}]`));
+  const times = snapshots.map(item => Date.parse(item.observed_at));
+  if (times.some((time, index) => time < Date.parse(published_at) || (index > 0 && time <= times[index - 1]!))) {
+    fail('history.snapshots', '快照必须按观察时间升序排列、时间唯一且不早于发布时间');
+  }
+  return {
+    schema_version: '1.0.0',
+    content_id: contentId(row.content_id, 'history.content_id'),
+    platform: platform(row.platform, 'history.platform'),
+    post_url: postUrl(row.post_url, 'history.post_url'),
+    published_at,
+    pillar: pillar(row.pillar, 'history.pillar'),
+    topic: text(row.topic, 'history.topic', 100),
+    snapshots,
+  };
+}
+
+export function appendLifeMetricRecord(
+  previous: LifeMetricHistory | undefined,
+  record: LifeMetricRecord,
+  content: { pillar: LifePillar; topic: string },
+  recordedAt = new Date().toISOString(),
+): LifeMetricHistory {
+  const recorded_at = timestamp(recordedAt, 'recorded_at');
+  if (Date.parse(recorded_at) < Date.parse(record.observed_at)) {
+    fail('recorded_at', '录入时间不能早于数据观察时间');
+  }
+  if (previous && (
+    previous.content_id !== record.content_id || previous.platform !== record.platform
+    || previous.post_url !== record.post_url || previous.published_at !== record.published_at
+    || previous.pillar !== content.pillar || previous.topic !== content.topic
+  )) {
+    fail('history', '选题、平台、帖子链接或发布时间与已有记录不一致；不同帖子必须使用不同选题 ID');
+  }
+  const snapshots = previous ? [...previous.snapshots] : [];
+  if (snapshots.some(item => item.observed_at === record.observed_at)) {
+    fail('observed_at', '该观察时间已有快照；请勿重复计数');
+  }
+  snapshots.push({ observed_at: record.observed_at, recorded_at, metrics: record.metrics });
+  snapshots.sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at));
+  return validateLifeMetricHistory({
+    schema_version: '1.0.0',
+    content_id: record.content_id,
+    platform: record.platform,
+    post_url: record.post_url,
+    published_at: record.published_at,
+    pillar: content.pillar,
+    topic: content.topic,
+    snapshots,
+  });
+}
+
+const ageWindow = (hours: number): LifeMetricWindow => hours <= 24 ? '0-24h'
+  : hours <= 72 ? '1-3d' : hours <= 168 ? '3-7d' : '7d+';
+const median = (values: number[]): number => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+};
+const rate = (posts: LifeMetricPostReport[], fields: LifeMetricField[]): { median: number; samples: number } | undefined => {
+  const values = posts.flatMap(post => {
+    const views = post.metrics.views;
+    if (views === undefined || views <= 0 || fields.some(field => post.metrics[field] === undefined)) return [];
+    const numerator = fields.reduce((sum, field) => sum + post.metrics[field]!, 0);
+    return [numerator / views];
+  });
+  return values.length ? { median: median(values), samples: values.length } : undefined;
+};
+
+export function buildLifeMetricsReport(
+  histories: LifeMetricHistory[],
+  generatedAt = new Date().toISOString(),
+): LifeMetricReport {
+  const generated_at = timestamp(generatedAt, 'generated_at');
+  const validated = histories.map(history => validateLifeMetricHistory(history));
+  const identities = new Set<string>();
+  for (const history of validated) {
+    const identity = `${history.content_id}:${history.platform}`;
+    if (identities.has(identity)) fail('histories', '同一选题与平台只能有一条帖子记录');
+    identities.add(identity);
+  }
+  const posts: LifeMetricPostReport[] = validated.map(history => {
+    const latest = history.snapshots.at(-1) ?? fail('history.snapshots', '缺少数据快照');
+    const exactAgeHours = (Date.parse(latest.observed_at) - Date.parse(history.published_at)) / 3_600_000;
+    const age_hours = Math.round(exactAgeHours * 100) / 100;
+    return {
+      content_id: history.content_id,
+      platform: history.platform,
+      post_url: history.post_url,
+      pillar: history.pillar,
+      topic: history.topic,
+      published_at: history.published_at,
+      observed_at: latest.observed_at,
+      age_hours,
+      window: ageWindow(exactAgeHours),
+      metrics: latest.metrics,
+    };
+  }).sort((a, b) => a.platform.localeCompare(b.platform) || a.window.localeCompare(b.window)
+    || a.content_id.localeCompare(b.content_id));
+
+  const buckets = new Map<string, LifeMetricPostReport[]>();
+  for (const post of posts) {
+    const key = `${post.platform}:${post.pillar}:${post.window}`;
+    const group = buckets.get(key) ?? [];
+    group.push(post);
+    buckets.set(key, group);
+  }
+  const groups: LifeMetricReportGroup[] = [...buckets.entries()].map(([key, groupPosts]) => {
+    const [groupPlatform, groupPillar, groupWindow] = key.split(':') as [LifeMetricPlatform, LifePillar, LifeMetricWindow];
+    const medians: LifeMetricReportGroup['medians'] = {};
+    for (const field of LIFE_METRIC_FIELDS) {
+      const values = groupPosts.flatMap(post => post.metrics[field] === undefined ? [] : [post.metrics[field]!]);
+      if (values.length) medians[field] = { median: median(values), samples: values.length };
+    }
+    const engagement = rate(groupPosts, ['likes', 'comments', 'shares']);
+    const save = rate(groupPosts, ['saves']);
+    const follow = rate(groupPosts, ['follows']);
+    return {
+      platform: groupPlatform,
+      pillar: groupPillar,
+      window: groupWindow,
+      sample_count: groupPosts.length,
+      small_sample: groupPosts.length < LIFE_METRIC_MIN_COMPARABLE_SAMPLES,
+      medians,
+      rates: {
+        ...(engagement ? { engagement } : {}),
+        ...(save ? { save } : {}),
+        ...(follow ? { follow } : {}),
+      },
+    };
+  }).sort((a, b) => LIFE_METRIC_PLATFORMS.indexOf(a.platform) - LIFE_METRIC_PLATFORMS.indexOf(b.platform)
+    || a.pillar.localeCompare(b.pillar)
+    || LIFE_METRIC_WINDOWS.indexOf(a.window) - LIFE_METRIC_WINDOWS.indexOf(b.window));
+
+  return { generated_at, post_count: posts.length, groups, posts };
+}
+
+const platformLabel = (platform: LifeMetricPlatform) => platform === 'douyin' ? '抖音' : '小红书';
+const windowLabel = (window: LifeMetricWindow) => ({
+  '0-24h': '发布后 0–24 小时', '1-3d': '发布后 1–3 天', '3-7d': '发布后 3–7 天', '7d+': '发布后 7 天以上',
+})[window];
+const count = (value: number) => new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 }).format(value);
+const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
+
+export function renderLifeMetricsMarkdown(report: LifeMetricReport): string {
+  const lines = [
+    '# 发布数据复盘',
+    '',
+    `生成时间：${report.generated_at}`,
+    '',
+    '> 仅统计操作者提供的原始平台数据；每条内容只取最新快照，历史快照保留但不重复计样本。按平台、内容支柱与发布后观察时长分组，不跨平台比较。缺失字段不补零。',
+    '',
+  ];
+  if (!report.post_count) {
+    lines.push('暂无发布数据。发布后可按 docs/life-metrics.md 录入真实数据。', '');
+    return lines.join('\n');
+  }
+  const fieldLabels: Record<LifeMetricField, string> = {
+    views: '播放/阅读', likes: '点赞', comments: '评论', shares: '分享', saves: '收藏', follows: '涨粉',
+  };
+  for (const group of report.groups) {
+    lines.push(`## ${platformLabel(group.platform)} · ${group.pillar} · ${windowLabel(group.window)}`, '');
+    lines.push(`- 样本数：${group.sample_count}${group.small_sample ? '（样本不足，仅供参考；不据此推导规律）' : ''}`);
+    for (const field of LIFE_METRIC_FIELDS) {
+      const value = group.medians[field];
+      if (value) lines.push(`- ${fieldLabels[field]}中位数：${count(value.median)}（${value.samples} 条有该指标${value.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
+    }
+    if (group.rates.engagement) lines.push(`- 互动率中位数：${percent(group.rates.engagement.median)}（${group.rates.engagement.samples} 条具备播放、点赞、评论、分享完整数据${group.rates.engagement.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
+    if (group.rates.save) lines.push(`- 收藏率中位数：${percent(group.rates.save.median)}（${group.rates.save.samples} 条具备播放与收藏数据${group.rates.save.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
+    if (group.rates.follow) lines.push(`- 涨粉率中位数：${percent(group.rates.follow.median)}（${group.rates.follow.samples} 条具备播放与涨粉数据${group.rates.follow.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
+    lines.push('');
+  }
+  lines.push('## 单条内容（最新快照）', '');
+  lines.push('| 选题 ID | 平台 | 内容支柱 | 选题 | 观察时长 | 播放/阅读 | 点赞 | 评论 | 分享 | 收藏 | 涨粉 |');
+  lines.push('| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+  for (const post of report.posts) {
+    const v = (field: LifeMetricField) => post.metrics[field] === undefined ? '—' : count(post.metrics[field]!);
+    lines.push(`| ${post.content_id} | ${platformLabel(post.platform)} | ${post.pillar} | ${post.topic.replace(/\|/gu, '\\|')} | ${count(post.age_hours)}h | ${v('views')} | ${v('likes')} | ${v('comments')} | ${v('shares')} | ${v('saves')} | ${v('follows')} |`);
+  }
+  lines.push('', '解释限制：样本数达到 5 只是最低比较门槛，不代表因果关系；仍应优先比较同平台、相近任务和相近发布时长的内容。');
+  return lines.join('\n') + '\n';
+}

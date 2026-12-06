@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
 import { assertPracticeReceipt, practiceDraftProblems, type Practice } from './practice.ts';
-import { lstat, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lifeEvidenceKey, selectLifeTopics } from './selection.ts';
@@ -13,6 +13,8 @@ import { prepareLifeNote, renderLifeNote } from './note.ts';
 import { formatLifePublishingCopy } from './publishing-copy.ts';
 import { reviewLifeWriting } from './writing.ts';
 import { exportLifeDelivery, lifeDeliveryDate, locateLifeDelivery, verifyLifeDelivery } from './delivery.ts';
+import { appendLifeMetricRecord, buildLifeMetricsReport, renderLifeMetricsMarkdown, validateLifeMetricHistory, validateLifeMetricRecord, type LifeMetricHistory } from './metrics.ts';
+import { validateLifeEditorial } from './editorial.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -28,8 +30,11 @@ const usage = `普通人的 AI 实操
   npm run life -- preview --board <项目内 JSON> --episode <项目内 JSON> --config <本机可信配置 JSON>
   npm run life -- verify --id <选题 ID>
   npm run life -- verify-preview --id <选题 ID>
+  npm run life -- metrics add --record <真实平台数据 JSON>
+  npm run life -- metrics report
 
 run 制作抖音视频和小红书图文到 output/本机日期/选题ID/，不登录或发布。
+metrics 只记录操作者提供的发布数据，不连接平台账号。
 `;
 
 function flags(args: string[], required: string[]) {
@@ -250,6 +255,88 @@ ${practiceProblems.join('\n')}`);
     json({ id, status: preview ? 'verified_preview_not_publishable' : 'verified_export_not_published', files: Object.keys(delivery.hashes).length });
     return 0;
   }
+  if (command === 'metrics') {
+    const [action, ...metricArgs] = tail;
+    if (action === 'add') {
+      const recordPath = await projectPath(flags(metricArgs, ['--record'])('--record'));
+      const recordInfo = await lstat(recordPath);
+      if (!recordInfo.isFile() || recordInfo.size > 16_384) throw new Error('发布数据输入必须是小于 16 KB 的普通 JSON 文件');
+      const record = validateLifeMetricRecord(await readJson(recordPath));
+      const output = await localDirectory('output');
+      const delivery = await verifyLifeDelivery(output, record.content_id, 'exported_not_published');
+      const editorialPath = join(delivery.directory, delivery.paths['editorial.json']!);
+      const editorial = validateLifeEditorial(await readJson(editorialPath));
+      const historyDir = await localDirectory(`input/life/metrics/history/${record.content_id}`);
+      const historyPath = join(historyDir, `${record.platform}.json`);
+      const lock = join(historyDir, `.${record.platform}.lock`);
+      try { await mkdir(lock); }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        const existing = await lstat(lock);
+        if (!existing.isDirectory() || existing.isSymbolicLink()) throw new Error('发布数据锁路径不是普通目录');
+        if (Date.now() - existing.mtimeMs < 5 * 60_000) throw new Error('该帖子正在写入发布数据；稍后重试');
+        const staleLock = join(root, 'input/life/metrics', `.${record.content_id}-${record.platform}.stale-${process.pid}-${Date.now()}`);
+        try { await rename(lock, staleLock); }
+        catch { throw new Error('发布数据锁状态已变化；请重试'); }
+        await rm(staleLock, { recursive: true, force: true });
+        await mkdir(lock);
+      }
+      try {
+        let previous: LifeMetricHistory | undefined;
+        try {
+          const info = await lstat(historyPath);
+          if (!info.isFile() || info.isSymbolicLink() || info.size > 1_048_576) throw new Error('发布数据历史必须是小于 1 MB 的普通文件');
+          previous = validateLifeMetricHistory(await readJson(historyPath));
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        }
+        const history = appendLifeMetricRecord(previous, record, { pillar: editorial.pillar, topic: editorial.topic });
+        const temp = join(historyDir, `.${record.platform}-${process.pid}-${Date.now()}.tmp`);
+        await writeFile(temp, JSON.stringify(history, null, 2) + '\n', { flag: 'wx' });
+        try { await rename(temp, historyPath); }
+        catch (error) { await rm(temp, { force: true }); throw error; }
+        json({ status: 'recorded', content_id: record.content_id, platform: record.platform,
+          snapshots: history.snapshots.length, path: relative(root, historyPath) });
+      } finally {
+        await rm(lock, { recursive: true, force: true });
+      }
+      return 0;
+    }
+    if (action === 'report') {
+      flags(metricArgs, []);
+      const historyRoot = await localDirectory('input/life/metrics/history');
+      const histories: LifeMetricHistory[] = [];
+      const entries = await readdir(historyRoot, { withFileTypes: true });
+      for (const entry of entries) {
+        if (!entry.isDirectory() || entry.isSymbolicLink() || !safeId.test(entry.name)) {
+          throw new Error('发布数据历史目录包含非法条目');
+        }
+        const dir = join(historyRoot, entry.name);
+        for (const file of await readdir(dir, { withFileTypes: true })) {
+          if (!file.isFile() || file.isSymbolicLink() || !/^(?:douyin|xhs)\.json$/u.test(file.name)) {
+            throw new Error('发布数据历史文件名或类型无效');
+          }
+          const historyPath = join(dir, file.name);
+          const info = await lstat(historyPath);
+          if (!info.isFile() || info.isSymbolicLink() || info.size > 1_048_576) throw new Error('发布数据历史必须是小于 1 MB 的普通文件');
+          const history = validateLifeMetricHistory(await readJson(historyPath));
+          if (history.content_id !== entry.name || `${history.platform}.json` !== file.name) {
+            throw new Error('发布数据历史路径与内容不一致');
+          }
+          histories.push(history);
+        }
+      }
+      const report = buildLifeMetricsReport(histories);
+      const reportDir = await localDirectory('input/life/metrics');
+      const reportPath = join(reportDir, 'report.md');
+      await writeFile(reportPath, renderLifeMetricsMarkdown(report), 'utf8');
+      json({ status: report.post_count ? 'report_ready' : 'no_data', posts: report.post_count,
+        groups: report.groups, report: relative(root, reportPath) });
+      return 0;
+    }
+    throw new Error('用法：life metrics add --record <JSON>，或 life metrics report');
+  }
+
   throw new Error(`未知 life 命令：${command}`);
 }
 

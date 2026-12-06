@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  appendLifeMetricRecord,
+  buildLifeMetricsReport,
+  renderLifeMetricsMarkdown,
+  validateLifeMetricRecord,
+  type LifeMetricHistory,
+  type LifeMetricRecord,
+} from '../../src/life/metrics.ts';
+
+const base: LifeMetricRecord = {
+  schema_version: '1.0.0',
+  content_id: 'ocr-note',
+  platform: 'xhs',
+  post_url: 'https://www.xiaohongshu.com/explore/abc123',
+  published_at: '2026-12-01T00:00:00+08:00',
+  observed_at: '2026-12-01T12:00:00+08:00',
+  metrics: { views: 200, likes: 20, comments: 2, shares: 2, saves: 10, follows: 4 },
+};
+
+const content = { pillar: 'everyday' as const, topic: '图片 OCR 识别' };
+const recordedAt = '2026-12-01T12:30:00+08:00';
+
+test('metric records require real non-negative values and explicit time zones', () => {
+  assert.deepEqual(validateLifeMetricRecord(base), base);
+  assert.throws(() => validateLifeMetricRecord({ ...base, metrics: { views: -1 } }), /非负安全整数/);
+  assert.throws(() => validateLifeMetricRecord({ ...base, metrics: { likes: 1, unexpected: 2 } }), /未知指标/);
+  assert.throws(() => validateLifeMetricRecord({ ...base, metrics: {} }), /至少填写一个/);
+  assert.throws(() => validateLifeMetricRecord({ ...base, observed_at: '2026-12-01' }), /带时区/);
+  assert.throws(() => validateLifeMetricRecord({ ...base, published_at: '2026-12-02T00:00:00+08:00' }), /不能早于发布时间/);
+  assert.throws(() => validateLifeMetricRecord({ ...base, post_url: 'http://example.com/post' }), /HTTPS/);
+  assert.throws(() => validateLifeMetricRecord({ ...base, invented: true }), /未知字段/);
+});
+
+test('snapshots append chronologically and reject duplicates or a different post', () => {
+  const first = appendLifeMetricRecord(undefined, base, content, recordedAt);
+  const later = { ...base, observed_at: '2026-12-02T00:00:00+08:00', metrics: { views: 500, likes: 40 } };
+  const appended = appendLifeMetricRecord(first, later, content, '2026-12-02T00:30:00+08:00');
+  assert.equal(appended.snapshots.length, 2);
+  assert.equal(appended.snapshots[1]!.metrics.views, 500);
+  assert.throws(() => appendLifeMetricRecord(appended, later, content, '2026-12-02T00:40:00+08:00'), /已有快照/);
+  assert.throws(() => appendLifeMetricRecord(appended, { ...later, post_url: 'https://www.xiaohongshu.com/explore/other' }, content), /不一致/);
+  assert.throws(() => appendLifeMetricRecord(appended, { ...later, content_id: 'other-topic' }, content), /不一致/);
+});
+
+test('reports use one latest snapshot per post, separate platform and age windows, and never fill missing metrics with zero', () => {
+  const xhs = appendLifeMetricRecord(undefined, base, content, recordedAt);
+  const douyinRecord = validateLifeMetricRecord({
+    ...base,
+    content_id: 'ocr-video',
+    platform: 'douyin',
+    post_url: 'https://www.douyin.com/video/123',
+    published_at: '2026-12-01T00:00:00+08:00',
+    observed_at: '2026-12-04T01:00:00+08:00',
+    metrics: { views: 1000, likes: 50 },
+  });
+  const douyin = appendLifeMetricRecord(undefined, douyinRecord, content, '2026-12-04T01:30:00+08:00');
+  const report = buildLifeMetricsReport([xhs, douyin], '2026-12-04T01:45:00+08:00');
+  assert.equal(report.post_count, 2);
+  assert.equal(report.posts.find(post => post.platform === 'xhs')!.window, '0-24h');
+  assert.equal(report.posts.find(post => post.platform === 'douyin')!.window, '3-7d');
+  const xhsGroup = report.groups.find(group => group.platform === 'xhs')!;
+  assert.equal(xhsGroup.sample_count, 1);
+  assert.equal(xhsGroup.small_sample, true);
+  assert.equal(xhsGroup.rates.engagement!.median, 0.12);
+  const douyinGroup = report.groups.find(group => group.platform === 'douyin')!;
+  assert.equal(douyinGroup.rates.engagement, undefined);
+  assert.equal(douyinGroup.medians.comments, undefined);
+  const markdown = renderLifeMetricsMarkdown(report);
+  assert.match(markdown, /样本不足，仅供参考/);
+  assert.match(markdown, /缺失字段不补零/);
+});
+
+test('reports keep different content pillars in separate comparison groups', () => {
+  const everyday = appendLifeMetricRecord(undefined, base, content, recordedAt);
+  const wealthRecord = validateLifeMetricRecord({
+    ...base,
+    content_id: 'budget-note',
+    post_url: 'https://www.xiaohongshu.com/explore/budget-note',
+    metrics: { views: 300, likes: 30, comments: 3, shares: 3 },
+  });
+  const wealth = appendLifeMetricRecord(undefined, wealthRecord, { pillar: 'wealth', topic: '家庭预算' }, recordedAt);
+  const report = buildLifeMetricsReport([everyday, wealth], '2026-12-01T13:00:00+08:00');
+  assert.equal(report.groups.length, 2);
+  assert.deepEqual(report.groups.map(group => group.pillar).sort(), ['everyday', 'wealth']);
+  assert.throws(() => buildLifeMetricsReport([everyday, everyday]), /同一选题与平台只能有一条帖子记录/);
+});
+
+test('five comparable posts clear only the minimum sample warning', () => {
+  const histories: LifeMetricHistory[] = Array.from({ length: 5 }, (_, index) => {
+    const record = validateLifeMetricRecord({
+      ...base,
+      content_id: 'post-' + (index + 1),
+      post_url: 'https://www.xiaohongshu.com/explore/post-' + (index + 1),
+      metrics: { views: 100 + index * 10, likes: 10, comments: 1, shares: 1, ...(index < 2 ? { saves: 5 } : {}) },
+    });
+    return appendLifeMetricRecord(undefined, record, content, recordedAt);
+  });
+  const group = buildLifeMetricsReport(histories).groups[0]!;
+  assert.equal(group.sample_count, 5);
+  assert.equal(group.small_sample, false);
+  assert.equal(group.medians.views!.median, 120);
+  assert.equal(group.rates.save!.samples, 2);
+  assert.match(renderLifeMetricsMarkdown(buildLifeMetricsReport(histories)), /收藏率中位数.*样本不足/);
+});
