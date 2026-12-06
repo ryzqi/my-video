@@ -1,6 +1,6 @@
 # 发布数据复盘
 
-本模块吸收了 [article2media](https://github.com/threerocks/article2media) 的发布后数据记录思路：一条内容保留多次观察快照，再按平台汇总。实现遵循 my-video 的本地优先原则，不复制其媒体引擎，不连接平台 API，也不自动读取账号数据。
+本模块吸收了 [article2media](https://github.com/threerocks/article2media) 的发布后数据记录思路：一条内容保留多次观察快照，再按平台、内容支柱与发布后时长汇总。实现遵循 my-video 的本地优先原则，不复制其媒体引擎，不连接平台 API，也不自动读取账号数据。
 
 ## 设计边界
 

@@ -168,9 +168,9 @@ export function validateLifeMetricHistory(raw: unknown): LifeMetricHistory {
   if (row.schema_version !== '1.0.0') fail('history.schema_version', '仅支持 1.0.0');
   const published_at = timestamp(row.published_at, 'history.published_at');
   if (!Array.isArray(row.snapshots) || row.snapshots.length < 1 || row.snapshots.length > 1000) {
-    fail('history.snapshots', '必须有 1–1000 条快照');
+    return fail('history.snapshots', '必须有 1–1000 条快照');
   }
-  const snapshots = row.snapshots.map((item, index) => validateSnapshot(item, `history.snapshots[${index}]`));
+  const snapshots = (row.snapshots as unknown[]).map((item, index) => validateSnapshot(item, `history.snapshots[${index}]`));
   const times = snapshots.map(item => Date.parse(item.observed_at));
   if (times.some((time, index) => time < Date.parse(published_at) || (index > 0 && time <= times[index - 1]!))) {
     fail('history.snapshots', '快照必须按观察时间升序排列、时间唯一且不早于发布时间');
@@ -252,8 +252,7 @@ export function buildLifeMetricsReport(
     identities.add(identity);
   }
   const posts: LifeMetricPostReport[] = validated.map(history => {
-    const latest = history.snapshots.at(-1);
-    if (!latest) fail('history.snapshots', '缺少数据快照');
+    const latest = history.snapshots.at(-1) ?? fail('history.snapshots', '缺少数据快照');
     const age_hours = Math.round((Date.parse(latest.observed_at) - Date.parse(history.published_at)) / 36_000) / 100;
     return {
       content_id: history.content_id,
