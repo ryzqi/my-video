@@ -24,7 +24,7 @@ export function entryPlanProblems(entry: LifeEntryPlan): string[] {
   return [
     ...(Array.from(open).length > 26 || attentionKey(audienceFirstLine(d.opening)) !== open ? ['抖音开头只写一句短口播（正文最多 26 个字，不计标点）'] : []),
     ...([d.opening, d.early_payoff, x.cover, x.page2_payoff].some(emptyAttentionLead) ? ['两端开头不得用口号、空悬念或拖到末尾兑现'] : []),
-    ...(Array.from(early).length > 18 ? ['抖音第一个方法或判断条件最多 18 字，要能放在首屏'] : []),
+    ...(Array.from(early).length > 18 ? ['抖音首个具体用途、方法或判断条件最多 18 字，要能放在首屏'] : []),
     ...(open === cover || early === page2 ? ['视频口播、首个回报与图文封面、第二页要分别写'] : []),
     ...(open === early || cover === page2 ? ['前两镜或第二页必须交付新信息，不能重复开头'] : []),
   ];

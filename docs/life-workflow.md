@@ -88,4 +88,4 @@ life verify 按日期定位并校验 7.0.0 本地回执。旧版文件照常使�
 
 ### 文案改稿和检查
 
-主 Skill 先写口播，再独立写抖音介绍和小红书可查笔记，按[项目文案规范](../.pi/skills/life-video-pipeline/references/editorial.md)逐句回改。`life check` 输出 `writing.issues`（字段、原因、修改建议）；出现 `revise_writing` 时，`run` 和 `preview` 不会开始配音。标题词或事实可以跨平台共用，机器阻止可识别的套话、作者经历或核验叙事、正文近似复用及整段搬旁白等问题。文本好不好、事实真不真，仍要对照稿子和证据判断。
+主 Skill 先确定分享或踩坑主线：分享先工具与用途、再痛点、后深入；踩坑先点坑、再办法、后原因与验证。按这条主线写口播，再独立写完整的抖音介绍和小红书可查笔记，按[项目文案规范](../.pi/skills/life-video-pipeline/references/editorial.md)逐句回改。`life check` 输出 `writing.issues`（字段、原因、修改建议）；出现 `revise_writing` 时，`run` 和 `preview` 不会开始配音。标题词或事实可以跨平台共用，机器阻止可识别的套话、作者经历或核验叙事、正文近似复用及整段搬旁白等问题。文本好不好、事实真不真，仍要对照稿子和证据判断。

@@ -220,7 +220,7 @@ test('preview CLI exports video and verified note pages without a motion review 
     const markdown = await readFile(join(note, '笔记.md'), 'utf8');
     assert.ok(markdown.includes(episode.copy.xhs.title));
     assert.doesNotMatch(markdown, /Reddit 原帖|独立复现|原帖作者/);
-    assert.ok(markdown.includes('2. 用手机相册识字'));
+    assert.ok(markdown.includes(episode.copy.xhs.body));
     assert.ok(!markdown.includes(episode.copy.douyin.title));
     assert.deepEqual((await readdir(join(delivery.directory, '.life', id))).sort(),
       ['editorial.json', 'receipt.json', 'selection.json', 'zh-subtitles.srt']);
