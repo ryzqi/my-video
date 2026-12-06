@@ -52,6 +52,7 @@ export interface LifeMetricPostReport {
 
 export interface LifeMetricReportGroup {
   platform: LifeMetricPlatform;
+  pillar: LifePillar;
   window: LifeMetricWindow;
   sample_count: number;
   small_sample: boolean;
@@ -271,13 +272,13 @@ export function buildLifeMetricsReport(
 
   const buckets = new Map<string, LifeMetricPostReport[]>();
   for (const post of posts) {
-    const key = `${post.platform}:${post.window}`;
+    const key = `${post.platform}:${post.pillar}:${post.window}`;
     const group = buckets.get(key) ?? [];
     group.push(post);
     buckets.set(key, group);
   }
   const groups: LifeMetricReportGroup[] = [...buckets.entries()].map(([key, groupPosts]) => {
-    const [groupPlatform, groupWindow] = key.split(':') as [LifeMetricPlatform, LifeMetricWindow];
+    const [groupPlatform, groupPillar, groupWindow] = key.split(':') as [LifeMetricPlatform, LifePillar, LifeMetricWindow];
     const medians: LifeMetricReportGroup['medians'] = {};
     for (const field of LIFE_METRIC_FIELDS) {
       const values = groupPosts.flatMap(post => post.metrics[field] === undefined ? [] : [post.metrics[field]!]);
@@ -288,6 +289,7 @@ export function buildLifeMetricsReport(
     const follow = rate(groupPosts, ['follows']);
     return {
       platform: groupPlatform,
+      pillar: groupPillar,
       window: groupWindow,
       sample_count: groupPosts.length,
       small_sample: groupPosts.length < LIFE_METRIC_MIN_COMPARABLE_SAMPLES,
@@ -299,6 +301,7 @@ export function buildLifeMetricsReport(
       },
     };
   }).sort((a, b) => LIFE_METRIC_PLATFORMS.indexOf(a.platform) - LIFE_METRIC_PLATFORMS.indexOf(b.platform)
+    || a.pillar.localeCompare(b.pillar)
     || LIFE_METRIC_WINDOWS.indexOf(a.window) - LIFE_METRIC_WINDOWS.indexOf(b.window));
 
   return { generated_at, post_count: posts.length, groups, posts };
@@ -328,10 +331,11 @@ export function renderLifeMetricsMarkdown(report: LifeMetricReport): string {
     views: '播放/阅读', likes: '点赞', comments: '评论', shares: '分享', saves: '收藏', follows: '涨粉',
   };
   for (const group of report.groups) {
-    lines.push(`## ${platformLabel(group.platform)} · ${windowLabel(group.window)}`, '');
+    lines.push(`## ${platformLabel(group.platform)} · ${group.pillar} · ${windowLabel(group.window)}`, '');
     lines.push(`- 样本数：${group.sample_count}${group.small_sample ? '（样本不足，仅供参考；不据此推导规律）' : ''}`);
-    for (const [field, value] of Object.entries(group.medians) as [LifeMetricField, { median: number; samples: number }][]) {
-      lines.push(`- ${fieldLabels[field]}中位数：${count(value.median)}（${value.samples} 条有该指标）`);
+    for (const field of LIFE_METRIC_FIELDS) {
+      const value = group.medians[field];
+      if (value) lines.push(`- ${fieldLabels[field]}中位数：${count(value.median)}（${value.samples} 条有该指标）`);
     }
     if (group.rates.engagement) lines.push(`- 互动率中位数：${percent(group.rates.engagement.median)}（${group.rates.engagement.samples} 条具备播放、点赞、评论、分享完整数据）`);
     if (group.rates.save) lines.push(`- 收藏率中位数：${percent(group.rates.save.median)}（${group.rates.save.samples} 条具备播放与收藏数据）`);
