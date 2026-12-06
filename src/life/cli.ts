@@ -259,6 +259,8 @@ ${practiceProblems.join('\n')}`);
     const [action, ...metricArgs] = tail;
     if (action === 'add') {
       const recordPath = await projectPath(flags(metricArgs, ['--record'])('--record'));
+      const recordInfo = await lstat(recordPath);
+      if (!recordInfo.isFile() || recordInfo.size > 16_384) throw new Error('发布数据输入必须是小于 16 KB 的普通 JSON 文件');
       const record = validateLifeMetricRecord(await readJson(recordPath));
       const output = await localDirectory('output');
       const delivery = await verifyLifeDelivery(output, record.content_id, 'exported_not_published');
@@ -276,7 +278,7 @@ ${practiceProblems.join('\n')}`);
         let previous: LifeMetricHistory | undefined;
         try {
           const info = await lstat(historyPath);
-          if (!info.isFile() || info.isSymbolicLink()) throw new Error('发布数据历史必须是普通文件');
+          if (!info.isFile() || info.isSymbolicLink() || info.size > 1_048_576) throw new Error('发布数据历史必须是小于 1 MB 的普通文件');
           previous = validateLifeMetricHistory(await readJson(historyPath));
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -307,7 +309,10 @@ ${practiceProblems.join('\n')}`);
           if (!file.isFile() || file.isSymbolicLink() || !/^(?:douyin|xhs)\.json$/u.test(file.name)) {
             throw new Error('发布数据历史文件名或类型无效');
           }
-          const history = validateLifeMetricHistory(await readJson(join(dir, file.name)));
+          const historyPath = join(dir, file.name);
+          const info = await lstat(historyPath);
+          if (!info.isFile() || info.isSymbolicLink() || info.size > 1_048_576) throw new Error('发布数据历史必须是小于 1 MB 的普通文件');
+          const history = validateLifeMetricHistory(await readJson(historyPath));
           if (history.content_id !== entry.name || `${history.platform}.json` !== file.name) {
             throw new Error('发布数据历史路径与内容不一致');
           }
