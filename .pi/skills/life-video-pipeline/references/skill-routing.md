@@ -5,7 +5,7 @@
 | 需要解决的问题 | 读哪份参考 | 必须落到产物上的改变 |
 | --- | --- | --- |
 | 社区术语怎么变成大众任务 | `marketingskills/skills/content-strategy` 的受众与目标 | 两个共用同一任务的普通场景，一个人会真的搜的词 |
-| 开头是否立刻有用、口播太像文章 | `video-agent-skills/skills/studio-script` 的场景组织；`humanizer-zh/skills/humanizer-zh/SKILL.md` 的简化口语 | 首句给动作；一句一项，删作者经历、核验过程、功能堆叠与旁白复读 |
+| 开头是否立刻有用、口播太像文章 | `video-agent-skills/skills/studio-script` 的场景组织；`humanizer-zh/skills/humanizer-zh/SKILL.md` 的简化口语 | 分享首句介绍工具与用途，踩坑首句点坑、随后给办法；一句一项，删作者经历、核验过程、功能堆叠与旁白复读 |
 | 选题应使用什么视觉主题 | [OpenMotion](../../../reference-library/openmotion/SKILL.md) 与选中主题的 `DESIGN.md` | 任务与主题理由；对应的主体、布局、内容层级与比较方式，记录在本轮 `visual-direction.md` |
 | 看不懂按了哪里、同一文件怎么变化 | [motion-design-skill](../../../reference-library/motion-design-skill/skills/motion-design/SKILL.md) 的主体、视觉层级与编排 | 一条输入、操作、结果的道具轨，落实 `visual.layout/prop/labels/panels.focus`；缓动仍用本地实现 |
 | 多镜头割裂、像机械翻页 | [onetake](../../../reference-library/onetake/SKILL.md) 的本地入口和适用参考；许可不满足时用本地动效与 vidmoat | 同一任务对象的承接和实际内容变化，落实后续镜头 `bridge` 及对应 `visual`；不能把说明文字当已执行的动画 |

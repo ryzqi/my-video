@@ -78,7 +78,7 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
   if (draft.xhs_cards?.[0]) inspectLead('xhs_cards[0].headline', draft.xhs_cards[0].headline);
   const copyBodies = [draft.copy.douyin.body, draft.copy.xhs.body].map(key);
   if (nearDuplicate(draft.copy.douyin.body, draft.copy.xhs.body)) {
-    add('copy.xhs.body', 'copy_near_duplicate', 'error', '两端正文近似复用。保留同一个事实结论，抖音说明为什么值得看；小红书另写可在现场照做的步骤或判断条件。');
+    add('copy.xhs.body', 'copy_near_duplicate', 'error', '两端正文近似复用。保留相同事实与必要背景，分享按工具→痛点→用法，踩坑按问题→办法；抖音精简说明，小红书另写可照做的步骤和验证条件，不为去重删掉前提。');
   }
   for (const [index, platform] of (['douyin', 'xhs'] as const).entries()) {
     const { title, body, topics } = draft.copy[platform];
