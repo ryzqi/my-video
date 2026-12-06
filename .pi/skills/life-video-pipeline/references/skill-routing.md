@@ -12,4 +12,6 @@
 | 两种条件如何一眼看懂、五图如何独立阅读 | `baoyu-skills/skills/baoyu-diagram` 的比较与步骤图 | 相同尺度的对照，两到三步顺序图，独立五页，不截视频帧 |
 | 手机上有字撑破安全区 | `vidmoat/skills/core/caption-styling` 的可读性；`vidmoat/skills/vidmoat/titles` 与 `reframing` 的信息层级 | 短标签与清晰字幕，用 `life layout` 的真实换行决定改哪句 |
 
+写作经验与不采用项见[创作者公开经验取舍](creator-writing-research.md)；实际执行以[文案规范](editorial.md)为准，不另加一套名人模板。
+
 项目的[画面配方](visual-recipes.md)、[动效渲染规则](motion-design.md)和[图文规则](image-note.md)负责把选择落到当前能力。先定主题，再按信息填 `visual.panels`，用 `storyboard` 对照选择理由查看真实排版。技能的应用须记录实际章节、镜头和字段，不以“已经吸收”替代本期选择；无需额外细节时不读整套上游资源。专项软件安装或现场核验不是默认制作的子技能。
