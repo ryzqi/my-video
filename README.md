@@ -1,6 +1,6 @@
 # 普通人的 AI 实操 · 中文双平台生产线
 
-[AI 实操工作流](docs/life-workflow.md)只从 X、Reddit 等公开社交平台与技术论坛找题，不读个人经历，也不写成自己的经历。无合格社区复现才拆公开同行和热点，从同一实测和事实账本分别制作抖音中文视频及文案、小红书五页 3:4 图文及笔记，放在按日期和选题区分的目录下。只调用一次 `/skill:life-video-pipeline`，默认不上传或发布。
+[AI 实操工作流](docs/life-workflow.md)只从 X、Reddit 等公开社交平台与技术论坛找题，不读个人经历，也不写成自己的经历。无合格社区复现才拆公开同行和热点，从同一实测和事实账本分别制作抖音中文视频及文案、小红书五页 3:4 图文及笔记，放在按日期和选题区分的目录下。只调用一次 `/skill:life-video-pipeline`，默认不上传或发布。 发布后的真实数据复盘见 [life-metrics.md](docs/life-metrics.md)，设计取舍见 [article2media 融合记录](docs/article2media-integration.md)。
 
 以下是原工具实测流水线，仅在明确制作软件、App 或仓库的实测介绍时使用。
 
