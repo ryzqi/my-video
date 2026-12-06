@@ -93,7 +93,7 @@ test('five comparable posts clear only the minimum sample warning', () => {
       ...base,
       content_id: 'post-' + (index + 1),
       post_url: 'https://www.xiaohongshu.com/explore/post-' + (index + 1),
-      metrics: { views: 100 + index * 10, likes: 10, comments: 1, shares: 1 },
+      metrics: { views: 100 + index * 10, likes: 10, comments: 1, shares: 1, ...(index < 2 ? { saves: 5 } : {}) },
     });
     return appendLifeMetricRecord(undefined, record, content, recordedAt);
   });
@@ -101,4 +101,6 @@ test('five comparable posts clear only the minimum sample warning', () => {
   assert.equal(group.sample_count, 5);
   assert.equal(group.small_sample, false);
   assert.equal(group.medians.views!.median, 120);
+  assert.equal(group.rates.save!.samples, 2);
+  assert.match(renderLifeMetricsMarkdown(buildLifeMetricsReport(histories)), /收藏率中位数.*样本不足/);
 });

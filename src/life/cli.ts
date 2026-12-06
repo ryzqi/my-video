@@ -275,7 +275,7 @@ ${practiceProblems.join('\n')}`);
         const existing = await lstat(lock);
         if (!existing.isDirectory() || existing.isSymbolicLink()) throw new Error('发布数据锁路径不是普通目录');
         if (Date.now() - existing.mtimeMs < 5 * 60_000) throw new Error('该帖子正在写入发布数据；稍后重试');
-        const staleLock = join(historyDir, `.${record.platform}.stale-${process.pid}-${Date.now()}`);
+        const staleLock = join(root, 'input/life/metrics', `.${record.content_id}-${record.platform}.stale-${process.pid}-${Date.now()}`);
         try { await rename(lock, staleLock); }
         catch { throw new Error('发布数据锁状态已变化；请重试'); }
         await rm(staleLock, { recursive: true, force: true });

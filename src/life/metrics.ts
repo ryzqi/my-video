@@ -335,11 +335,11 @@ export function renderLifeMetricsMarkdown(report: LifeMetricReport): string {
     lines.push(`- 样本数：${group.sample_count}${group.small_sample ? '（样本不足，仅供参考；不据此推导规律）' : ''}`);
     for (const field of LIFE_METRIC_FIELDS) {
       const value = group.medians[field];
-      if (value) lines.push(`- ${fieldLabels[field]}中位数：${count(value.median)}（${value.samples} 条有该指标）`);
+      if (value) lines.push(`- ${fieldLabels[field]}中位数：${count(value.median)}（${value.samples} 条有该指标${value.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
     }
-    if (group.rates.engagement) lines.push(`- 互动率中位数：${percent(group.rates.engagement.median)}（${group.rates.engagement.samples} 条具备播放、点赞、评论、分享完整数据）`);
-    if (group.rates.save) lines.push(`- 收藏率中位数：${percent(group.rates.save.median)}（${group.rates.save.samples} 条具备播放与收藏数据）`);
-    if (group.rates.follow) lines.push(`- 涨粉率中位数：${percent(group.rates.follow.median)}（${group.rates.follow.samples} 条具备播放与涨粉数据）`);
+    if (group.rates.engagement) lines.push(`- 互动率中位数：${percent(group.rates.engagement.median)}（${group.rates.engagement.samples} 条具备播放、点赞、评论、分享完整数据${group.rates.engagement.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
+    if (group.rates.save) lines.push(`- 收藏率中位数：${percent(group.rates.save.median)}（${group.rates.save.samples} 条具备播放与收藏数据${group.rates.save.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
+    if (group.rates.follow) lines.push(`- 涨粉率中位数：${percent(group.rates.follow.median)}（${group.rates.follow.samples} 条具备播放与涨粉数据${group.rates.follow.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
     lines.push('');
   }
   lines.push('## 单条内容（最新快照）', '');
