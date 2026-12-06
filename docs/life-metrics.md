@@ -13,7 +13,7 @@
 
 ## 录入格式
 
-先确认该 `content_id` 已通过正式 `life run` 和 `life verify`，再创建一个 JSON 文件，例如 `input/life/metrics/inbox/ocr-note-xhs.json`：
+先确认该 `content_id` 已通过正式 `life run` 和 `life verify`。以下只展示字段结构，示例数值和链接必须替换为平台真实数据；再创建一个 JSON 文件，例如 `input/life/metrics/inbox/ocr-note-xhs.json`：
 
 ```json
 {
@@ -21,8 +21,8 @@
   "content_id": "ocr-note",
   "platform": "xhs",
   "post_url": "https://www.xiaohongshu.com/explore/实际帖子ID",
-  "published_at": "2026-12-06T18:00:00+08:00",
-  "observed_at": "2026-12-07T18:00:00+08:00",
+  "published_at": "2026-12-04T18:00:00+08:00",
+  "observed_at": "2026-12-05T18:00:00+08:00",
   "metrics": {
     "views": 1200,
     "likes": 86,

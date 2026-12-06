@@ -271,8 +271,12 @@ ${practiceProblems.join('\n')}`);
       const lock = join(historyDir, `.${record.platform}.lock`);
       try { await mkdir(lock); }
       catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new Error('该帖子正在写入发布数据；稍后重试');
-        throw error;
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        const existing = await lstat(lock);
+        if (!existing.isDirectory() || existing.isSymbolicLink()) throw new Error('发布数据锁路径不是普通目录');
+        if (Date.now() - existing.mtimeMs < 5 * 60_000) throw new Error('该帖子正在写入发布数据；稍后重试');
+        await rm(lock, { recursive: true });
+        await mkdir(lock);
       }
       try {
         let previous: LifeMetricHistory | undefined;

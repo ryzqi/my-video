@@ -243,7 +243,14 @@ export function buildLifeMetricsReport(
   generatedAt = new Date().toISOString(),
 ): LifeMetricReport {
   const generated_at = timestamp(generatedAt, 'generated_at');
-  const posts: LifeMetricPostReport[] = histories.map(history => {
+  const validated = histories.map(history => validateLifeMetricHistory(history));
+  const identities = new Set<string>();
+  for (const history of validated) {
+    const identity = `${history.content_id}:${history.platform}`;
+    if (identities.has(identity)) fail('histories', '同一选题与平台只能有一条帖子记录');
+    identities.add(identity);
+  }
+  const posts: LifeMetricPostReport[] = validated.map(history => {
     const latest = history.snapshots.at(-1);
     if (!latest) fail('history.snapshots', '缺少数据快照');
     const age_hours = Math.round((Date.parse(latest.observed_at) - Date.parse(history.published_at)) / 36_000) / 100;
