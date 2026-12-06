@@ -72,6 +72,21 @@ test('reports use one latest snapshot per post, separate platform and age window
   assert.match(markdown, /缺失字段不补零/);
 });
 
+test('reports keep different content pillars in separate comparison groups', () => {
+  const everyday = appendLifeMetricRecord(undefined, base, content, recordedAt);
+  const wealthRecord = validateLifeMetricRecord({
+    ...base,
+    content_id: 'budget-note',
+    post_url: 'https://www.xiaohongshu.com/explore/budget-note',
+    metrics: { views: 300, likes: 30, comments: 3, shares: 3 },
+  });
+  const wealth = appendLifeMetricRecord(undefined, wealthRecord, { pillar: 'wealth', topic: '家庭预算' }, recordedAt);
+  const report = buildLifeMetricsReport([everyday, wealth], '2026-12-01T13:00:00+08:00');
+  assert.equal(report.groups.length, 2);
+  assert.deepEqual(report.groups.map(group => group.pillar).sort(), ['everyday', 'wealth']);
+  assert.throws(() => buildLifeMetricsReport([everyday, everyday]), /同一选题与平台只能有一条帖子记录/);
+});
+
 test('five comparable posts clear only the minimum sample warning', () => {
   const histories: LifeMetricHistory[] = Array.from({ length: 5 }, (_, index) => {
     const record = validateLifeMetricRecord({
