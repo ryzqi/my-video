@@ -3,7 +3,8 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LIFE_MOBILE } from './mobile-layout.ts';
 
-import { LIFE_LAYOUTS, LIFE_PROPS, type LifePanel } from './visual-contract.ts';
+import { proofKey } from './proof-images.ts';
+import { LIFE_LAYOUTS, LIFE_PROPS, layoutUnits, proofViewport, type LifePanel } from './visual-contract.ts';
 export { LIFE_LAYOUTS, LIFE_PROPS } from './visual-contract.ts';
 type Layout = typeof LIFE_LAYOUTS[number];
 type Prop = typeof LIFE_PROPS[number];
@@ -19,7 +20,7 @@ export const LIFE_PALETTES: readonly Palette[] = [
   { paper: 'F6EDD8', ink: '183632', soft: '49615B', field: 'E2EDCC', line: 'C9D3B0', punch: 'EE7758', accent: 'B8D16C', white: 'FFF9ED' },
   { paper: 'E9EEF6', ink: '212A49', soft: '535E78', field: 'DBE4F4', line: 'B8C8E5', punch: 'FF8267', accent: 'AFC6F0', white: 'FAFCFF' },
   { paper: 'F8EDDD', ink: '432B27', soft: '6E544C', field: 'F0D9CA', line: 'DFC4B2', punch: 'E66B58', accent: 'F1BD75', white: 'FFF9EF' },
-  { paper: 'F0EBF5', ink: '352A48', soft: '625870', field: 'E4DAF0', line: 'D3C2E8', punch: 'E57664', accent: 'C3AEE4', white: 'FFF9FF' },
+  { paper: 'F4F0E6', ink: '26263A', soft: '524F61', field: 'E5DEEB', line: 'C8C1CF', punch: 'E77850', accent: 'BDB5DF', white: 'FFFBF4' },
 ];
 const byProp: Record<Prop, 0 | 1 | 2 | 3> = {
   phone: 1, screen: 1, document: 0, photo: 3, chat: 2, receipt: 0, clock: 1, calendar: 2, bag: 0, book: 3,
@@ -172,11 +173,13 @@ function propPicture(art: Art, prop: Prop, p: Palette, paper: Colour) {
   }
 }
 
-export interface Layer { file: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number; beat?: number }
+export interface Layer { file: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number; beat?: number; wipe?: {width: number; height: number} }
 export interface LifeMotion {
   background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[];
   labelSlots: { x: number; y: number; beat: number }[];
-  textSlots: {text: string; x: number; y: number; size: number; color: Colour; beat: number}[];
+  textSlots: {text: string; x: number; y: number; size: number; color: Colour; beat?: number; weight?: number}[];
+  /** Authored type lives on a registered surface; never move the sheet separately from the glyphs. */
+  fixedSurface: boolean;
 }
 const motion = (file: string, x: number, y: number, dx = 0, dy = -40, delay = 0, length = .56, drift = 0, beat?: number): Layer =>
   ({file, x, y, dx, dy, delay, length, drift, beat});
@@ -212,13 +215,16 @@ export async function prepareLifeBackdrop(work: string, p: Palette): Promise<str
   bg.disc(969, 1622, 364, p.field, .16);
   // Full-bleed decorative marks are low contrast. Nothing outside the safe box is essential.
   for (let i = 0; i < 6; i++) bg.line([878, 665 + i * 20], [1040, 819 + i * 20], 2, p.soft, .085);
-  bg.box(caption.x, caption.y, caption.width, caption.height, 27, p.ink);
+  // A quiet folio for the series and scene number. The title, proof and caption keep separate lanes.
+  bg.disc(129, 246, 9, p.punch);
+  bg.line([120, 280], [852, 280], 2, p.soft, .28);
+  bg.box(caption.x, caption.y, caption.width, caption.height, 24, p.ink);
   const file = 'life-paper.pam';
   await bg.save(join(work, file));
   return file;
 }
 
-export async function prepareMotion(work: string, prefix: string, visual: LifeVisual, p: Palette, background: string): Promise<LifeMotion> {
+export async function prepareMotion(work: string, prefix: string, visual: LifeVisual, p: Palette, background: string, opening = false, verified: ReadonlyMap<string, string> = new Map()): Promise<LifeMotion> {
   const hero = new Art(344, 344);
   propPicture(hero, visual.prop, p, p.accent);
   const prop = `${prefix}-prop.pam`;
@@ -233,28 +239,95 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
   const count = visual.labels?.length ?? 0;
   if (visual.panels) {
     const narrow = visual.layout === 'compare' || visual.layout === 'steps';
-    const w = narrow ? 344 : 728;
+    const w = narrow ? 344 : 728, y = 548, h = 424;
+    const centers: number[][] = [];
     for (const [i, panel] of visual.panels.entries()) {
       const x = visual.layout === 'steps' ? 514 : 124 + i * 392;
-      const y = 548, h = 424, size = narrow ? 34 : 40;
-      const lineY = (j: number) => 157 + j * 88;
+      // The same y grid on both sides makes a field comparison honest even for asymmetric samples.
+      const rows = visual.layout === 'compare' ? Math.max(...visual.panels.map(v => v.lines.length)) : panel.lines.length;
+      const port = proofViewport(visual.layout, rows);
+      const lineY = (j: number) => panel.image_sha256 ? 80 + port.height + 31 + j * 49
+        : rows === 1 ? 236 : rows === 2 ? 186 + j * 103 : 151 + j * 89;
+      centers.push(panel.lines.map((_, j) => lineY(j)));
+      const isFilm = visual.prop === 'photo';
+      const isWindow = visual.prop === 'screen' || visual.prop === 'phone';
+      const isPaper = ['document', 'receipt', 'book', 'calendar'].includes(visual.prop);
+      const headerColour = isFilm || isWindow ? p.white : p.ink;
       const card = await art(`panel-${i}`, w, h, a => {
-        a.box(4, 8, w - 4, h - 8, 24, p.ink, .08);
-        a.box(0, 0, w - 4, h - 8, 24, p.white);
-        a.box(0, 0, w - 4, 76, 24, p.field);
-        a.box(0, 45, w - 4, 31, 0, p.field);
-        a.line([28, 76], [w - 32, 76], 2, p.line);
-        for (let j = 0; j < panel.lines.length; j++) {
-          if (panel.focus === j) {
-            a.box(16, lineY(j) - 32, w - 36, 64, 12, p.accent, .55);
-            a.box(16, lineY(j) - 25, 4, 50, 2, p.punch);
-          } else if (j < panel.lines.length - 1) a.line([28, lineY(j) + 42], [w - 32, lineY(j) + 42], 1, p.line);
+        const edge = w - 6;
+        a.box(5, 8, edge, h - 10, 13, p.ink, .11);
+        if (isFilm) {
+          // A contact-print mount: actual authored values sit inside the unbranded viewing aperture.
+          a.box(0, 0, edge, h - 9, 10, p.ink);
+          a.box(10, 75, edge - 20, h - 121, 3, p.white);
+          for (let k = 18; k < edge - 14; k += 29) a.box(k, h - 32, 13, 7, 2, p.paper, .68);
+          a.disc(edge - 22, 39, 4.5, p.punch);
+        } else if (isWindow) {
+          a.box(0, 0, edge, h - 9, 18, p.ink);
+          a.box(4, 77, edge - 8, h - 91, 13, p.white);
+          a.box(4, 71, edge - 8, 24, 0, p.white);
+          for (let k = 0; k < 3; k++) a.disc(edge - 42 + k * 10, 39, 2.8, p.white, .72);
+        } else if (isPaper) {
+          a.box(0, 0, edge, h - 15, 5, p.white);
+          a.line([19, 16], [19, h - 30], 2, p.punch, .52);
+          a.line([29, 78], [edge - 20, 78], 2, p.ink, .66);
+          if (visual.prop === 'receipt') {
+            for (let k = 35; k < edge - 24; k += 18) a.line([k, h - 39], [k + 7, h - 39], 2, p.soft, .65);
+          } else {
+            a.line([edge - 27, 13], [edge - 13, 27], 2, p.ink, .36);
+            a.line([edge - 27, 13], [edge - 27, 27], 2, p.ink, .36);
+            a.line([edge - 27, 27], [edge - 13, 27], 2, p.ink, .36);
+          }
+        } else {
+          a.box(0, 0, edge, h - 9, visual.prop === 'chat' ? 31 : 13, p.white);
+          a.box(0, 12, 7, 53, 3, p.punch);
+          a.line([28, 78], [edge - 25, 78], 2, p.line);
+        }
+        if (panel.image_sha256) {
+          // Same viewfinder and orientation for each approved crop. No drawing in the image area.
+          a.box(21, 77, port.width + 6, port.height + 6, 4, p.line);
+          a.box(24, 80, port.width, port.height, 0, p.white);
+        }
+        for (let j = 0; j + 1 < panel.lines.length; j++) {
+          const y = lineY(j) + (panel.image_sha256 ? 25 : 44);
+          a.line([28, y], [edge - 24, y], 1.5, p.line, .78);
         }
       });
-      const beat = visual.layout === 'compare' ? i : 0;
-      layers.push(motion(card, x, y, 0, 24, 0, .46, 0, beat));
-      textSlots.push({text: panel.title, x: x + 28, y: y + 38, size: 30, color: p.soft, beat});
-      panel.lines.forEach((text, j) => textSlots.push({text, x: x + 28, y: y + lineY(j), size, color: p.ink, beat}));
+      // Both opening conditions are already readable before narration. Later comparisons can stage the second side.
+      const beat = !opening && visual.layout === 'compare' && i === 1 ? 1 : undefined;
+      layers.push(motion(card, x, y, 0, 0, 0, .2, 0, beat));
+      if (panel.image_sha256) {
+        const resource = verified.get(proofKey(panel.image_sha256, port.width, port.height));
+        if (!resource) throw new Error('裁片未经验证，不能用文字或图标代替');
+        layers.push(motion(resource, x + 24, y + 80, 0, 0, 0, .2, 0, beat));
+      }
+      textSlots.push({text: panel.title, x: x + 32, y: y + 40, size: 30, color: headerColour, beat, weight: 1});
+      for (const [j, text] of panel.lines.entries()) {
+        const max = narrow ? 8 : 16;
+        const fitsLarge = layoutUnits(text) <= max * .73;
+        const size = narrow ? (fitsLarge && panel.focus === j ? (panel.image_sha256 ? 39 : 46) : 34)
+          : (fitsLarge && panel.focus === j ? (panel.image_sha256 ? 43 : 55) : 40);
+        textSlots.push({text, x: x + 32, y: y + lineY(j), size, color: p.ink, beat, weight: panel.focus === j ? 2 : 1});
+      }
+      if (panel.focus !== undefined) {
+        // An annotation follows the spoken comparison/condition; it never covers or moves the text.
+        const mw = w - 44, mh = panel.image_sha256 ? 44 : 62;
+        const file = await art(`panel-mark-${i}`, mw, mh, a => {
+          a.box(0, 1, mw, mh - 2, isFilm ? 2 : 6, p.accent, .66);
+          a.box(0, 6, 5, mh - 12, 2, p.punch);
+        });
+        const focusBeat = visual.layout === 'compare' ? i : visual.layout === 'explain' ? 1 : 0;
+        layers.push({...motion(file, x + 21, y + lineY(panel.focus) - mh / 2, 0, 0, .04, .31, 0, focusBeat), wipe: {width: mw, height: mh}});
+      }
+    }
+    if (visual.layout === 'compare' && visual.panels[0]?.focus !== undefined
+      && visual.panels[0].focus === visual.panels[1]?.focus) {
+      // Align corresponding fields without claiming either side wins.
+      const mark = await art('registration', 38, 18, a => {
+        a.line([2, 9], [36, 9], 2.5, p.soft);
+        a.line([2, 4], [2, 14], 3, p.soft); a.line([36, 4], [36, 14], 3, p.soft);
+      });
+      layers.push(motion(mark, 473, y + centers[0]![visual.panels[0].focus]! - 9, 0, 0, .04, .23, 0, 1));
     }
     if (visual.layout === 'steps') {
       for (let i = 0; i < count; i++) {
@@ -327,7 +400,7 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     }
     labelSlots.push(...[0, 1].map(i => ({x: count === 2 ? 292 + i * 372 : 488, y: 993, beat: i})));
   }
-  return {background, palette: p, layers, labelSlots, textSlots, hero: layers[0]!, prop: visual.prop};
+  return {background, palette: p, layers, labelSlots, textSlots, hero: layers[0]!, prop: visual.prop, fixedSurface: !!visual.panels};
 }
 
 export async function prepareCoverArt(file: string, prop: Prop, palette: Palette): Promise<void> {
@@ -356,4 +429,4 @@ export function bridgeHero(previous: LifeMotion, current: LifeMotion, last: Poin
     ? { kind: 'match', from: last }
     : { kind: 'handoff', from: [safe.right, current.hero.y + 30], outgoing: { ...previous.hero, x: last[0], y: last[1] } };
 }
-export const LIFE_MOTION_RENDERER = 'editorial-illustration-v3';
+export const LIFE_MOTION_RENDERER = 'editorial-proof-v4';

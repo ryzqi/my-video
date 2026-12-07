@@ -1,11 +1,12 @@
 /** End-to-end authoring and media checks; PCM fixture proves rendering, not voice quality. */
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {createHash} from 'node:crypto';
-import {mkdir, mkdtemp, readFile, readdir, stat, writeFile} from 'node:fs/promises';
+import {createHash, randomUUID} from 'node:crypto';
+import {crc32} from 'node:zlib';
+import {mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {projectRoot} from '../../src/lib/fsx.ts';
-import {renderLifeVideo} from '../../src/life/media.ts';
+import {projectOutput, renderLifeVideo} from '../../src/life/media.ts';
 import {LIFE_NOTE_FILES, renderLifeNote} from '../../src/life/note.ts';
 
 const cwd = projectRoot();
@@ -20,10 +21,24 @@ const cli = async (...args: string[]) => {
   runs.push({command, cwd, exit: r.status, log});
   return r;
 };
+const testAssets: string[] = [];
 let passed = false;
 try {
   const draft = JSON.parse(await readFile(join(cwd, 'tests/life-editorial/screenshot-ocr.json'), 'utf8'));
   const recipes = JSON.parse(await readFile(join(cwd, '.pi/skills/life-video-pipeline/assets/visual-recipes.json'), 'utf8'));
+  // Unique, locally generated swatches exercise real asset pixels without publishing private examples.
+  const sourceDir = await projectOutput('input/life/visuals');
+  for (const [i, colour] of ['C42344','43B883'].entries()) {
+    const cmd = spawnSync('ffmpeg',['-v','error','-f','lavfi','-i',`color=c=0x${colour}:s=160x80`,
+      '-frames:v','1','-threads','1','-c:v','png','-f','image2pipe','-']);
+    assert.equal(cmd.status, 0, cmd.stderr.toString());
+    const text = Buffer.from(`tEXtcomment\0${randomUUID()}`), chunk = Buffer.alloc(text.length + 8);
+    chunk.writeUInt32BE(text.length - 4); text.copy(chunk,4); chunk.writeUInt32BE(crc32(text),chunk.length - 4);
+    const bytes = Buffer.concat([cmd.stdout.subarray(0,-12),chunk,cmd.stdout.subarray(-12)]);
+    const sha = createHash('sha256').update(bytes).digest('hex'), asset = join(sourceDir, sha + '.png');
+    await writeFile(asset, bytes, {flag:'wx'}); testAssets.push(asset);
+    recipes.compare.panels[i].image_sha256 = sha;
+  }
   // Schema/render fixtures only: substitute panels into the complete editorial contract.
   for (const scene of draft.scenes) scene.visual = recipes[scene.visual.layout];
   draft.scenes.splice(4, 0, {...draft.scenes[3], headline: '照着这三步操作',
@@ -115,6 +130,11 @@ try {
     await Promise.all([note.alternateCover.image, ...note.images.slice(1)].map(hash)),
     'the delivered note must match the chosen proof and four unchanged pages');
 
+  const badScene = structuredClone(draft.scenes[0]);
+  badScene.visual.panels[0].image_sha256 = 'f'.repeat(64);
+  await assert.rejects(renderLifeVideo({language:'zh-CN', scenes:[badScene], outputDir:join(dir,'bad-asset'),
+    fontFile:join(cwd,'assets/fonts/NotoSansSC-VF.ttf'), ttsExecutable:'must-not-run-if-asset-is-missing', ttsArgs:['{jobFile}']}),
+    /实操裁片：缺少/, 'verify actual files before launching the voice process');
   const video = await renderLifeVideo({language: 'zh-CN', scenes: draft.scenes, outputDir: join(dir, 'media'),
     fontFile: join(cwd, 'assets/fonts/NotoSansSC-VF.ttf'),
     ttsExecutable: process.execPath, ttsArgs: [join(cwd, 'tests/life/tts-fixture.mjs'), '{jobFile}']});
@@ -136,9 +156,15 @@ try {
   // Each fixture cue lasts .6s; the first two-cue scene ends at 1.2s.
   const frame = await gray(video.videoPath, 'video-pixels', 1.16);
   assert.equal(frame.length, still.length);
+  const opening = await gray(video.videoPath, 'first-frame-proof', 0);
+  for (const [x, expectedGray] of [[118,87],[510,143]] as const) {
+    const midCrop = 170 * 728 + x;
+    assert.ok(Math.abs(still[midCrop]! - expectedGray) < 10, 'actual crop must be visible in the static proof');
+    assert.ok(Math.abs(opening[midCrop]! - expectedGray) < 10, 'both actual crops must already be visible on frame zero');
+  }
   for (const [left, right] of [[28, 300], [420, 692]]) {
     let expectedInk = 0, actualInk = 0;
-    for (let y = 125; y < 360; y++) for (let x = left!; x < right!; x++) {
+    for (let y = 267; y < 374; y++) for (let x = left!; x < right!; x++) {
       if (still[y * 728 + x]! < 100) expectedInk++;
       if (frame[y * 728 + x]! < 100) actualInk++;
     }
@@ -148,6 +174,7 @@ try {
   }
   passed = true;
 } finally {
+  await Promise.all(testAssets.map(path => rm(path, {force:true})));
   await writeFile(join(dir, 'report.json'), JSON.stringify({
     command: 'npm run test:life:design', cwd, passed, runs,
     scope: 'CLI validation, dual-platform static proofs, cover selection and byte parity, legacy drafts, overwrite refusal and rollback, real FFmpeg MP4 encode/decode with fixture audio',

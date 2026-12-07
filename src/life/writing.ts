@@ -3,7 +3,7 @@ import { audienceFirstLine, emptyAttentionLead } from './attention.ts';
 
 export interface WritingIssue {
   path: string;
-  code: 'formulaic_hook' | 'engagement_bait' | 'copy_near_duplicate' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience';
+  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience';
   level: 'error' | 'suggestion';
   fix: string;
 }
@@ -33,6 +33,11 @@ function nearDuplicate(aText: string, bText: string): boolean {
 }
 
 const emptyAsk = /^(?:(?:记得|赶紧|麻烦|别忘了)?(?:点赞(?:并?关注)?|关注我|点个赞|点个关注|一键三连|转发给(?:需要的)?朋友)(?:一下|哦|吧|呀)?|评论区(?:扣|打|回复)[一二三四五六七八九十0-9]+)[。！!\s]*$/u;
+// Match direct offers of a withheld resource, not “不能靠点赞解锁功能” or ordinary product instructions.
+const withheldAnswer = /^(?:请|先)?(?:点赞(?:收藏)?|点个赞|关注(?:我|账号)?|一键三连)(?:之后|后|才能|破[零一二三四五六七八九十百千万0-9.,]+|过[零一二三四五六七八九十百千万0-9.,]+)?(?:个赞|赞)?[,， ]*(?:我)?(?:才能|再|就|才|即可|可以)?(?:看|拿|领|解锁|公开|公布|揭晓|放出|发给大家|发)(?:到|取)?(?:完整(?:版)?|具体|详细|后续)?(?:教程|答案|步骤|办法|资料|清单|模板|方法|链接|下一集|下集)/u;
+// Narrow, whole-cell placeholders. “没识别出文字” is a result; two identical real values can also be useful evidence.
+const emptyCell = /^(?:使用前|使用后|处理前|处理后|优化前|优化后|原始状态|最终状态|对比前|对比后|之前|之后|优化效果|效果展示|结果展示|处理结果|优化结果|输入示例|输出示例|示例内容|具体内容|前后对比|效果更好|效果很好|非常方便|提升效率|效率提升|操作完成|步骤[一二三123])$/u;
+const onlyPlaceholder = (text: string): boolean => emptyCell.test(key(text));
 const transition = /^(首先|其次|再次|与此同时|值得注意的是|换句话说|由此可见|总而言之)[，、：:\s]/u;
 
 // Reject editorial scaffolding without treating ordinary instructions ("核对识别结果") as a test report.
@@ -48,6 +53,9 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
   };
   const inspectPublic = (path: string, value?: string) => {
     if (!value) return;
+    if (segments(value.normalize('NFKC')).some(line => withheldAnswer.test(line))) {
+      add(path, 'withheld_answer', 'error', '不要用点赞或关注解锁答案。把完整办法和适用条件放在本期；有延伸问题也不扣住这一步。');
+    }
     if (firstPersonExperience.test(value)) {
       add(path, 'firstperson_experience', 'error', '不要写成创作者亲历，改成观众可以直接使用的方法。');
     } else if (sourceProcess.test(value)) {
@@ -60,6 +68,23 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
     inspectPublic(`scenes[${i}].headline`, scene.headline);
     inspectPublic(`scenes[${i}].detail`, scene.detail);
     scene.visual?.labels?.forEach((label, j) => inspectPublic(`scenes[${i}].visual.labels[${j}]`, label));
+    if (scene.beat === 'example' && scene.visual?.layout === 'compare') {
+      // Only reject an explicitly empty side. Equal results under two named conditions
+      // are valid, and other layouts can teach the comparison across successive states.
+      const visual = scene.visual;
+      if (visual.panels) {
+        visual.panels.forEach((panel, j) => {
+          const words = [panel.title, ...panel.lines, visual.labels?.[j] ?? ''].filter(Boolean);
+          // A verified local crop can itself be the evidence; its pixels are not text lint's job.
+          const hasCrop = 'image_sha256' in panel && typeof panel.image_sha256 === 'string' && /^[a-f0-9]{64}$/u.test(panel.image_sha256);
+          if (!hasCrop && words.every(onlyPlaceholder)) add(`scenes[${i}].visual.panels[${j}]`, 'empty_example', 'error',
+            '对照的一侧只有“处理前／结果展示”一类占位字；放进能核对的一行内容、一个条件或一个值。');
+        });
+      } else if (visual.labels?.every(onlyPlaceholder)) {
+        add(`scenes[${i}].visual.labels`, 'empty_example', 'error',
+          '例子两侧仅有前后标签，画面没说在比什么。把双方标签换成实际值或条件，或在面板里展示对应内容。');
+      }
+    }
     scene.visual?.panels?.forEach((panel, j) => {
       inspectPublic(`scenes[${i}].visual.panels[${j}].title`, panel.title);
       panel.lines.forEach((line, k) => inspectPublic(`scenes[${i}].visual.panels[${j}].lines[${k}]`, line));
@@ -69,6 +94,10 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
     inspectPublic(`xhs_cards[${i}].headline`, card.headline);
     inspectPublic(`xhs_cards[${i}].detail`, card.detail);
     card.items.forEach((item, j) => {
+      if ((card.role === 'compare' || card.role === 'example') && onlyPlaceholder(item.label) && onlyPlaceholder(item.text)) {
+        add(`xhs_cards[${i}].items[${j}]`, 'empty_example', 'error',
+          '标签和说明都是占位字。写出这个选项的具体条件、动作或结果，让这一页能独立使用。');
+      }
       inspectPublic(`xhs_cards[${i}].items[${j}].label`, item.label);
       inspectPublic(`xhs_cards[${i}].items[${j}].text`, item.text);
     });

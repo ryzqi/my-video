@@ -3,6 +3,9 @@ import type { LifePillar } from './editorial.ts';
 export const LIFE_METRIC_PLATFORMS = ['douyin', 'xhs'] as const;
 export const LIFE_METRIC_FIELDS = ['views', 'likes', 'comments', 'shares', 'saves', 'follows'] as const;
 export const LIFE_METRIC_MIN_COMPARABLE_SAMPLES = 5;
+export const LIFE_LIKES_GOAL = 1_000;
+const GOAL_OBSERVATION_HOURS = 168;
+const GOAL_TOLERANCE_HOURS = 24;
 export const LIFE_METRIC_WINDOWS = ['0-24h', '1-3d', '3-7d', '7d+'] as const;
 
 export type LifeMetricPlatform = typeof LIFE_METRIC_PLATFORMS[number];
@@ -58,16 +61,26 @@ export interface LifeMetricReportGroup {
   small_sample: boolean;
   medians: Partial<Record<LifeMetricField, { median: number; samples: number }>>;
   rates: {
+    like?: { median: number; samples: number };
     engagement?: { median: number; samples: number };
     save?: { median: number; samples: number };
     follow?: { median: number; samples: number };
   };
 }
 
+export interface LifeLikesGoalGroup {
+  platform: LifeMetricPlatform;
+  pillar: LifePillar;
+  recorded_posts: number;
+  observed_posts: number;
+  hits: number;
+}
+
 export interface LifeMetricReport {
   generated_at: string;
   post_count: number;
   groups: LifeMetricReportGroup[];
+  likes_goal_groups: LifeLikesGoalGroup[];
   posts: LifeMetricPostReport[];
 }
 
@@ -284,6 +297,7 @@ export function buildLifeMetricsReport(
       const values = groupPosts.flatMap(post => post.metrics[field] === undefined ? [] : [post.metrics[field]!]);
       if (values.length) medians[field] = { median: median(values), samples: values.length };
     }
+    const like = rate(groupPosts, ['likes']);
     const engagement = rate(groupPosts, ['likes', 'comments', 'shares']);
     const save = rate(groupPosts, ['saves']);
     const follow = rate(groupPosts, ['follows']);
@@ -295,6 +309,7 @@ export function buildLifeMetricsReport(
       small_sample: groupPosts.length < LIFE_METRIC_MIN_COMPARABLE_SAMPLES,
       medians,
       rates: {
+        ...(like ? { like } : {}),
         ...(engagement ? { engagement } : {}),
         ...(save ? { save } : {}),
         ...(follow ? { follow } : {}),
@@ -304,7 +319,36 @@ export function buildLifeMetricsReport(
     || a.pillar.localeCompare(b.pillar)
     || LIFE_METRIC_WINDOWS.indexOf(a.window) - LIFE_METRIC_WINDOWS.indexOf(b.window));
 
-  return { generated_at, post_count: posts.length, groups, posts };
+  // Keep a comparable day-7 checkpoint even when newer snapshots are added.
+  // Missing likes are unobserved, not misses; among usable snapshots take the closest.
+  const goals = new Map<string, LifeLikesGoalGroup>();
+  for (const history of validated) {
+    const key = `${history.platform}:${history.pillar}`;
+    const group = goals.get(key) ?? {
+      platform: history.platform, pillar: history.pillar, recorded_posts: 0, observed_posts: 0, hits: 0,
+    };
+    goals.set(key, group);
+    group.recorded_posts += 1;
+    const published = Date.parse(history.published_at);
+    let closest = Number.POSITIVE_INFINITY;
+    let likes: number | undefined;
+    for (const snapshot of history.snapshots) {
+      if (snapshot.metrics.likes === undefined || Date.parse(snapshot.observed_at) > Date.parse(generated_at)) continue;
+      const ageHours = (Date.parse(snapshot.observed_at) - published) / 3_600_000;
+      const distance = Math.abs(ageHours - GOAL_OBSERVATION_HOURS);
+      if (distance <= GOAL_TOLERANCE_HOURS && distance < closest) {
+        closest = distance;
+        likes = snapshot.metrics.likes;
+      }
+    }
+    if (likes === undefined) continue;
+    group.observed_posts += 1;
+    if (likes >= LIFE_LIKES_GOAL) group.hits += 1;
+  }
+  const likes_goal_groups = [...goals.values()].sort((a, b) =>
+    LIFE_METRIC_PLATFORMS.indexOf(a.platform) - LIFE_METRIC_PLATFORMS.indexOf(b.platform)
+    || a.pillar.localeCompare(b.pillar));
+  return { generated_at, post_count: posts.length, groups, likes_goal_groups, posts };
 }
 
 const platformLabel = (platform: LifeMetricPlatform) => platform === 'douyin' ? '抖音' : '小红书';
@@ -312,7 +356,7 @@ const windowLabel = (window: LifeMetricWindow) => ({
   '0-24h': '发布后 0–24 小时', '1-3d': '发布后 1–3 天', '3-7d': '发布后 3–7 天', '7d+': '发布后 7 天以上',
 })[window];
 const count = (value: number) => new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 }).format(value);
-const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
+const percent = (value: number) => new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 2 }).format(value);
 
 export function renderLifeMetricsMarkdown(report: LifeMetricReport): string {
   const lines = [
@@ -327,6 +371,14 @@ export function renderLifeMetricsMarkdown(report: LifeMetricReport): string {
     lines.push('暂无发布数据。发布后可按 docs/life-metrics.md 录入真实数据。', '');
     return lines.join('\n');
   }
+  lines.push(`## ${count(LIFE_LIKES_GOAL)} 赞目标 · 第 7 天观测`, '');
+  lines.push('只取发布后第 7 天前后 24 小时内、最接近第 7 天的一次含点赞数据的快照；不是流量预测或交付条件。', '');
+  for (const group of report.likes_goal_groups) {
+    const observed = group.observed_posts;
+    const result = !observed ? '暂无可用观测' : `${group.hits}/${observed} 条达标${observed < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '（样本不足）' : ''}`;
+    lines.push(`- ${platformLabel(group.platform)} · ${group.pillar}：${result}；共录入 ${group.recorded_posts} 条作品。`);
+  }
+  lines.push('');
   const fieldLabels: Record<LifeMetricField, string> = {
     views: '播放/阅读', likes: '点赞', comments: '评论', shares: '分享', saves: '收藏', follows: '涨粉',
   };
@@ -337,6 +389,7 @@ export function renderLifeMetricsMarkdown(report: LifeMetricReport): string {
       const value = group.medians[field];
       if (value) lines.push(`- ${fieldLabels[field]}中位数：${count(value.median)}（${value.samples} 条有该指标${value.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
     }
+    if (group.rates.like) lines.push(`- 点赞率中位数：${percent(group.rates.like.median)}（${group.rates.like.samples} 条具备播放与点赞数据${group.rates.like.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
     if (group.rates.engagement) lines.push(`- 互动率中位数：${percent(group.rates.engagement.median)}（${group.rates.engagement.samples} 条具备播放、点赞、评论、分享完整数据${group.rates.engagement.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
     if (group.rates.save) lines.push(`- 收藏率中位数：${percent(group.rates.save.median)}（${group.rates.save.samples} 条具备播放与收藏数据${group.rates.save.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
     if (group.rates.follow) lines.push(`- 涨粉率中位数：${percent(group.rates.follow.median)}（${group.rates.follow.samples} 条具备播放与涨粉数据${group.rates.follow.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);

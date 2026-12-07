@@ -30,7 +30,7 @@ try {
   assert.ok(shortBeats[0]! < shortBeats[1]! && shortBeats[1]! < shortBeats[2]! && shortBeats[2]! < .18,
     'compressed shot must leave a settled final frame instead of dropping steps');
   const result = await renderLifeVideo(input);
-  assert.deepEqual(result.motion, {renderer: 'editorial-illustration-v3', matched: 1, handoffs: 0});
+  assert.deepEqual(result.motion, {renderer: 'editorial-proof-v4', matched: 1, handoffs: 0});
   assert.ok(result.durationSeconds > 3 && result.durationSeconds < 30);
   assert.ok((await stat(result.videoPath)).size > 10_000);
   const srt = await readFile(result.subtitlePath, 'utf8');
@@ -80,7 +80,7 @@ try {
     outputDir: join(temp, 'batch'),
     ttsArgs: [join(projectRoot(), 'tests', 'life-media', 'tts-batch-fixture.mjs'), '{jobFile}'] };
   const batch = await renderLifeVideo(batchInput);
-  assert.deepEqual(batch.motion, {renderer: 'editorial-illustration-v3', matched: 0, handoffs: 1});
+  assert.deepEqual(batch.motion, {renderer: 'editorial-proof-v4', matched: 0, handoffs: 1});
   assert.ok(batch.durationSeconds > 3 && batch.durationSeconds < 30);
   assert.equal(await readFile(batch.subtitlePath, 'utf8'), srt);
   const stream = spawnSync(input.ffprobe ?? 'ffprobe', [

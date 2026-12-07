@@ -47,7 +47,7 @@ npm run life -- verify --id <id>
 
 每期先按[选题与主题路由](../.pi/skills/life-video-pipeline/references/theme-routing.md)选择视觉方向：文件操作可用 clean，文字核对用 editorial，数字整理用 dashboard，创作用 creative，入门步骤用 friendly；以本期任务和阅读难点决定，不由工具名称或 AI 标签决定。主 Skill 自行读取 OpenMotion、motion-design-skill，以及适用且许可满足时的 onetake，分别落实主题、焦点与承接。选择理由、实际参考及镜头字段记入本轮 `visual-direction.md` 或已有设计记录，配音前对照样张核对；主题名称不是新增渲染预设。
 
-用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。`storyboard` 使用交付用的版式和字体，在配音前输出抖音停稳分镜 PNG（含每镜最长字幕），以及 `小红书/` 下的五页 JPG 和一张备选封面。预览目录须为项目内的新目录。比较两张封面后，在 `xhs_cards[0].cover_layout` 选择 `headline-first`（默认）或 `illustration-first`，交付时按所选版式渲染。旧稿若暂缺 `xhs_cards`，仍可查看抖音样张。详见[图文样张检查](../.pi/skills/life-video-pipeline/references/image-note.md#配音前看五页样张)。
+用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。画质、排版或工具界面需要看清具体细节时，可在面板引用经过哈希核验的[同尺度本地 PNG 裁片](../.pi/skills/life-video-pipeline/references/visual-recipes.md#需要看见真实差异时用本地证据裁片)；样张和视频共用该画面。`storyboard` 使用交付用的版式和字体，在配音前输出抖音停稳分镜 PNG（含每镜最长字幕），以及 `小红书/` 下的五页 JPG 和一张备选封面。预览目录须为项目内的新目录。比较两张封面后，在 `xhs_cards[0].cover_layout` 选择 `headline-first`（默认）或 `illustration-first`，交付时按所选版式渲染。旧稿若暂缺 `xhs_cards`，仍可查看抖音样张。详见[图文样张检查](../.pi/skills/life-video-pipeline/references/image-note.md#配音前看五页样张)。
 
 - 使用仓库现有 Node.js、含 `drawtext` 的 FFmpeg、FFprobe、项目字体和上述已确认配音配置。
 - 可信本地 TTS 适配器支持两种调用：参数单独传入 `{language}`、UTF-8 `{textFile}` 与 `{output}`，或只传一个 `{jobFile}` 批量合成；不能混用或重复占位符。批量 JSON 为 `{schema_version:"1.0.0", language, segments:[{id,text,output}]}`，适配器必须逐项生成 PCM WAV，缺失、静音或超长仍会阻断。配置不是外部稿件，不能来自不可信内容，也不把旁白拼入命令。
@@ -64,7 +64,7 @@ life verify 按日期定位并校验 7.0.0 本地回执。旧版文件照常使�
 
 本项目止于本地文件交付。由操作者在两平台官方入口分别上传；不自动登录、填表、上传、排期、发布或读取外部发布服务数据库。复盘用操作者提供的平台原始数据，抖音和小红书按同平台内容比较，缺失字段不当作零。
 
-发布后可使用 [发布数据复盘](life-metrics.md) 追加真实数据快照，并生成按平台、内容支柱与观察时长分组的报告。数据只保存在本机 `input/life/metrics/`，不会改动正式交付回执。
+发布后可使用 [发布数据复盘](life-metrics.md) 追加真实数据快照，并生成按平台、内容支柱与观察时长分组的报告。第 7 天千赞达标单独按平台统计，同时观察收藏和关注转化；没有实际观测就不下结论。数据只保存在本机 `input/life/metrics/`，不会改动正式交付回执。
 
 ## 生产核验与恢复
 

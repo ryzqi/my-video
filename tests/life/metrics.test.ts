@@ -104,3 +104,28 @@ test('five comparable posts clear only the minimum sample warning', () => {
   assert.equal(group.rates.save!.samples, 2);
   assert.match(renderLifeMetricsMarkdown(buildLifeMetricsReport(histories)), /收藏率中位数.*样本不足/);
 });
+
+test('day-7 target uses one historical observation and does not treat missing/out-of-window likes as misses', () => {
+  const stamp = (day: string) => `2026-12-${day}T00:00:00+08:00`;
+  const history = (content_id: string, snapshots: Array<[string, LifeMetricRecord['metrics']]>) => {
+    let saved: LifeMetricHistory | undefined;
+    for (const [day, metrics] of snapshots) {
+      const observed_at = stamp(day);
+      saved = appendLifeMetricRecord(saved, {
+        ...base, content_id, observed_at, metrics,
+      }, content, observed_at);
+    }
+    return saved!;
+  };
+  const report = buildLifeMetricsReport([
+    history('hit', [['07', { likes: 900 }], ['08', { likes: 1000 }], ['10', { likes: 2500 }]]),
+    history('miss', [['08', { likes: 0, views: 100 }]]),
+    history('missing', [['08', { views: 50 }], ['10', { likes: 1200 }]]),
+    history('future', [['09', { likes: 1200 }]]),
+  ], stamp('08'));
+  assert.deepEqual(report.likes_goal_groups, [{
+    platform: 'xhs', pillar: 'everyday', recorded_posts: 4, observed_posts: 2, hits: 1,
+  }]);
+  assert.match(renderLifeMetricsMarkdown(report), /1\/2 条达标（样本不足）/);
+  assert.equal(report.groups.find(group => group.window === '3-7d')?.rates.like?.median, 0);
+});

@@ -346,7 +346,7 @@ ${practiceProblems.join('\n')}`);
       const reportPath = join(reportDir, 'report.md');
       await writeFile(reportPath, renderLifeMetricsMarkdown(report), 'utf8');
       json({ status: report.post_count ? 'report_ready' : 'no_data', posts: report.post_count,
-        groups: report.groups, report: relative(root, reportPath) });
+        groups: report.groups, likes_goal_groups: report.likes_goal_groups, report: relative(root, reportPath) });
       return 0;
     }
     throw new Error('用法：life metrics add --record <JSON>，或 life metrics report');

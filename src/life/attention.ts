@@ -24,6 +24,8 @@ export function entryPlanProblems(entry: LifeEntryPlan): string[] {
   return [
     ...(Array.from(open).length > 26 || attentionKey(audienceFirstLine(d.opening)) !== open ? ['抖音开头只写一句短口播（正文最多 26 个字，不计标点）'] : []),
     ...([d.opening, d.early_payoff, x.cover, x.page2_payoff].some(emptyAttentionLead) ? ['两端开头不得用口号、空悬念或拖到末尾兑现'] : []),
+    ...([early, page2].some(phrase => /^(?:(?:让你|帮你|轻松|快速|一键|大幅|显著)?(?:提升效率|提高效率|提升工作效率|解决问题|学会技巧|搞定一切)|效果更好|这招真好用|建议收藏|记得点赞)$/u.test(phrase))
+      ? ['首屏回报和第二页回报不能只写效率、热度或互动口号，换成一个能指认的用途、动作或判断'] : []),
     ...(Array.from(early).length > 18 ? ['抖音首个具体用途、方法或判断条件最多 18 字，要能放在首屏'] : []),
     ...(open === cover || early === page2 ? ['视频口播、首个回报与图文封面、第二页要分别写'] : []),
     ...(open === early || cover === page2 ? ['前两镜或第二页必须交付新信息，不能重复开头'] : []),
@@ -35,7 +37,8 @@ export function entryDraftProblems(entry: LifeEntryPlan, draft: LifeEditorial): 
   const cards = draft.xhs_cards ?? [];
   const cover = cards.find(card => card.role === 'cover');
   const page2 = cards.find(card => card.role === 'compare');
-  const earlyScenes = draft.scenes.filter(scene => scene.beat === 'hook' || scene.beat === 'stakes');
+  // Repeated stakes beats are legal. Count actual positions, not beat names.
+  const earlyScenes = draft.scenes.slice(0, 2);
   const includes = (text: string, excerpt: string) => attentionKey(text).includes(attentionKey(excerpt));
   return [
     ...(attentionKey(audienceFirstLine(draft.scenes[0]?.narration ?? '')) !== attentionKey(d.opening)
