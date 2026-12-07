@@ -63,14 +63,19 @@ function assertBelow(root: string, target: string): void {
   if (!path || path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) throw new Error('媒体输出必须位于项目目录内');
 }
 
-export async function projectOutput(outputDir: string): Promise<string> {
+export async function projectOutput(outputDir: string, { createNew = false } = {}): Promise<string> {
   const lexicalRoot = projectRoot();
   const abs = resolve(lexicalRoot, outputDir);
   assertBelow(lexicalRoot, abs);
   const root = await realpath(lexicalRoot);
+  const parts = relative(lexicalRoot, abs).split(sep);
   let previous = root;
-  for (const part of relative(lexicalRoot, abs).split(sep)) {
+  for (const [index, part] of parts.entries()) {
     previous = join(previous, part);
+    if (createNew && index === parts.length - 1) {
+      await mkdir(previous);
+      return previous;
+    }
     try {
       // Reject junctions and symlinks, including intermediate directories.
       if (!(await lstat(previous)).isDirectory() || (await realpath(previous)) !== previous) throw new Error(`媒体目录必须是项目内普通目录：${part}`);

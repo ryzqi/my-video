@@ -47,7 +47,7 @@ npm run life -- verify --id <id>
 
 每期先按[选题与主题路由](../.pi/skills/life-video-pipeline/references/theme-routing.md)选择视觉方向：文件操作可用 clean，文字核对用 editorial，数字整理用 dashboard，创作用 creative，入门步骤用 friendly；以本期任务和阅读难点决定，不由工具名称或 AI 标签决定。主 Skill 自行读取 OpenMotion、motion-design-skill，以及适用且许可满足时的 onetake，分别落实主题、焦点与承接。选择理由、实际参考及镜头字段记入本轮 `visual-direction.md` 或已有设计记录，配音前对照样张核对；主题名称不是新增渲染预设。
 
-用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。`storyboard` 复用正式构图和文字位置，生成每镜停稳状态及最长字幕的静态 PNG，不调用 TTS、不估计时长、不生成交付回执；它只用于合成前排版检查，不启动连续运动或节奏审片。
+用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。`storyboard` 使用交付用的版式和字体，在配音前输出抖音停稳分镜 PNG（含每镜最长字幕），以及 `小红书/` 下的五页 JPG 和一张备选封面。预览目录须为项目内的新目录。比较两张封面后，在 `xhs_cards[0].cover_layout` 选择 `headline-first`（默认）或 `illustration-first`，交付时按所选版式渲染。旧稿若暂缺 `xhs_cards`，仍可查看抖音样张。详见[图文样张检查](../.pi/skills/life-video-pipeline/references/image-note.md#配音前看五页样张)。
 
 - 使用仓库现有 Node.js、含 `drawtext` 的 FFmpeg、FFprobe、项目字体和上述已确认配音配置。
 - 可信本地 TTS 适配器支持两种调用：参数单独传入 `{language}`、UTF-8 `{textFile}` 与 `{output}`，或只传一个 `{jobFile}` 批量合成；不能混用或重复占位符。批量 JSON 为 `{schema_version:"1.0.0", language, segments:[{id,text,output}]}`，适配器必须逐项生成 PCM WAV，缺失、静音或超长仍会阻断。配置不是外部稿件，不能来自不可信内容，也不把旁白拼入命令。
@@ -69,13 +69,13 @@ life verify 按日期定位并校验 7.0.0 本地回执。旧版文件照常使�
 ## 生产核验与恢复
 
 - 保留当轮已核验的选题和原发证据，尽早记录已读来源、缺口与淘汰原因。先确认本机能独立实测，再补候选证据；找到合格题就停止扩展题材，不重复搜已解决的问题。正文已取得但展示截断时回读已有结果，不重新抓全量内容。
-- 先按[公开字段预检](../.pi/skills/life-video-pipeline/references/editorial.md#公开表达与内部证据)检查两端文案、旁白、画面字（含内容面板）和五页卡片，再用 `life check` 查稿件、`life layout` 展开实际字幕行和图文断行。`life storyboard` 出静态样张，在配音前检查主体、可读性和具体例子。填完两端再制作；结构检查通过不替代人工语义和视觉核对。视频预览仅用于明确预览或排错。
+- 先按[公开字段预检](../.pi/skills/life-video-pipeline/references/editorial.md#公开表达与内部证据)检查两端文案、旁白、画面字（含内容面板）和五页卡片，再用 `life check` 查稿件、`life layout` 展开实际字幕行和图文断行。用 `life storyboard` 在配音前检查抖音各镜和小红书各页的主体、可读性和具体例子。填完两端再制作；结构检查通过不替代人工语义和视觉核对。视频预览仅用于明确预览或排错。
 - `run` 成功后按[交付规范](../.pi/skills/life-video-pipeline/references/distribution.md)验收一次：已有完整解码证据，再做 `verify` 哈希核验，读两端文案、看五张实际 JPG；无变化或疑点就停止。不为补元数据重跑成功的配音，模型真实后端如未留存就记未知。
 - 本轮测试、样音、日志和临时作业须在确认结束并获得明确清理授权后才删除；没有授权就保留。正式素材、模型、字体及归属不明文件不在清理范围。历史执行记录可在 Git 历史查看，不作为现行操作步骤。
 
 ### 续跑与修订
 
-- **新一期：** 重新走公开选题、独立核验和 `select → check → layout → run → verify`；维护工作流不触发这条生产链。
+- **新一期：** 重新走公开选题、独立核验和 `select → check → layout → storyboard → run → verify`；维护工作流不触发这条生产链。
 - **同轮未交付续跑：** 用原 ID 恢复最新版板、稿件、证据与作业状态，先确认旧进程是否退出。复核来源时效；缺什么补什么，不用旧信号刷新日期。过时或旧版材料重新过现行闸门。
 - **已有交付且没有修改：** 确认当前文件未变且已有有效核验记录；没有可用记录或有变动疑点时才执行一次 `verify`。不重做成功的配音、渲染或调研。
 - **明确要求修订：** 先列原 ID、改动字段与未改范围，在未占用的新版本 ID（如 `<id>-r2`）及独立输入目录中改稿，板和稿件的 ID 同步，入口变动同步 `entry`；不直接编辑已哈希的交付文件或收据。保留父版本和修改记录，不覆盖原交付。
@@ -84,7 +84,7 @@ life verify 按日期定位并校验 7.0.0 本地回执。旧版文件照常使�
 
 ## 验证
 
-`npm run test:life:design` 从完整稿件经过 CLI 检查、真实排版与静态分镜渲染，并用 PCM 夹具走正式视频渲染器；覆盖内容面板长行、高亮行号、未知字段、公开文字与事实约束，以及旧样张防覆盖。命令、退出码、日志、PNG 和 MP4 留在 `.scratch/life-design-e2e-*/`。该检查证明渲染和约束，不证明正式配音或所有模型的审美能力。
+`npm run test:life:design` 从完整稿件经过 CLI 检查、真实排版与双平台静态渲染，并用 PCM 夹具走正式视频渲染器。它覆盖内容面板长行、高亮行号、未知字段、公开文字、事实约束和旧样张防覆盖，也逐字节核对选中的备选封面及其余四页能否按样张交付。命令、退出码、日志、PNG、JPG 和 MP4 留在 `.scratch/life-design-e2e-*/`。
 
 `npm run test:life` 运行选题、中文编辑、按日期交付、抖音视频与小红书五图、内部字幕、真实 CLI 预览渲染、同日多期、旧目录防覆盖、哈希篡改/路径映射阻断、文件冲突回滚和本地交付回归。CLI 预览使用短音调夹具，只证明导出链路，不证明正式配音质量。`npm run test:life:media` 需要含 `drawtext` 的 FFmpeg；使用可移植 PCM 夹具。测试音频只用于真实渲染、批量与逐句接口、封面尺寸、缺失及静音输出检查，不作为正式发布建议。`npm run test:voice` 用小型真实 Qwen2 检查低内存初始化、严格权重加载与推理一致性；这些夹具不证明正式配音的自然程度。
 

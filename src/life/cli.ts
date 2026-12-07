@@ -8,13 +8,13 @@ import { lifeEvidenceKey, selectLifeTopics } from './selection.ts';
 import { LIFE_TOPIC_SOURCES } from './topic-sources.ts';
 import { entryDraftProblems } from './attention.ts';
 import { solutionDraftProblems } from './solution.ts';
-import { lifeTtsMode, prepareLifeScenes } from './media.ts';
+import { lifeTtsMode, prepareLifeScenes, projectOutput, renderLifeStoryboard } from './media.ts';
 import { prepareLifeNote, renderLifeNote } from './note.ts';
 import { formatLifePublishingCopy } from './publishing-copy.ts';
 import { reviewLifeWriting } from './writing.ts';
 import { exportLifeDelivery, lifeDeliveryDate, locateLifeDelivery, verifyLifeDelivery } from './delivery.ts';
 import { appendLifeMetricRecord, buildLifeMetricsReport, renderLifeMetricsMarkdown, validateLifeMetricHistory, validateLifeMetricRecord, type LifeMetricHistory } from './metrics.ts';
-import { validateLifeEditorial } from './editorial.ts';
+import { validateLifeEditorial, type LifeEditorial } from './editorial.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -117,6 +117,27 @@ function config(value: unknown): Config {
   return { voice: voice(), ffmpeg: media(c.ffmpeg, 'ffmpeg'), ffprobe: media(c.ffprobe, 'ffprobe') };
 }
 
+async function writeLifeStoryboard(draft: LifeEditorial, destination: string): Promise<void> {
+  const blockers = reviewLifeWriting(draft).issues.filter(issue => issue.level === 'error');
+  if (blockers.length) throw new Error(`先改公开文案：${JSON.stringify(blockers)}`);
+  const c = config(await input('config/life.cosyvoice.example.json'));
+  const outputDir = await projectOutput(destination, {createNew: true});
+  try {
+    const images = await renderLifeStoryboard({scenes: draft.scenes, outputDir,
+      fontFile: c.voice.fontFile, ffmpeg: c.ffmpeg});
+    const cards = draft.xhs_cards;
+    const note = cards && await renderLifeNote({cards, prop: draft.scenes[0]!.visual!.prop,
+      outputDir: join(outputDir, '小红书'), fontFile: c.voice.fontFile, ffmpeg: c.ffmpeg, ffprobe: c.ffprobe,
+      compareCovers: true});
+    json({id: draft.id, status: 'static_layout_only', images, ...(note ? {note} : {}),
+      scope: note ? '抖音停稳分镜与最长字幕、小红书五页及备选封面，均为配音前排版样张。'
+        : '与正式渲染共用构图和文字；每镜停稳状态与最长字幕，不证明语音或运动质量。'});
+  } catch (error) {
+    await rm(outputDir, {recursive: true, force: true});
+    throw error;
+  }
+}
+
 export async function lifeMain(args: string[]): Promise<number> {
   const [command = 'help', ...tail] = args;
   if (command === 'help' || command === '--help') { console.log(usage); return 0; }
@@ -145,17 +166,11 @@ export async function lifeMain(args: string[]): Promise<number> {
     const draft = assertLifeNarrativeReady(await input(opt('--episode')));
     assertLifePublicationAllowed(draft);
     if (command === 'storyboard') {
-      const blockers = reviewLifeWriting(draft).issues.filter(issue => issue.level === 'error');
-      if (blockers.length) throw new Error(`先改公开文案：${JSON.stringify(blockers)}`);
-      const {renderLifeStoryboard} = await import('./media.ts');
-      const c = config(await input('config/life.cosyvoice.example.json'));
-      const images = await renderLifeStoryboard({scenes: draft.scenes, outputDir: opt('--out'),
-        fontFile: c.voice.fontFile, ffmpeg: c.ffmpeg});
-      json({id: draft.id, status: 'static_layout_only', images,
-        scope: '与正式渲染共用构图和文字；每镜停稳状态与最长字幕，不证明语音或运动质量。'});
+      await writeLifeStoryboard(draft, opt('--out'));
       return 0;
     }
-    if (!draft.xhs_cards) throw new Error('排版需有五页独立 xhs_cards');
+    const cards = draft.xhs_cards;
+    if (!cards) throw new Error('排版需有五页独立 xhs_cards');
     const scenes = prepareLifeScenes(draft.scenes, 'zh-CN');
     json({
       id: draft.id,
@@ -163,7 +178,7 @@ export async function lifeMain(args: string[]): Promise<number> {
         scene: i + 1, headline: scene.headline, detail: scene.detail,
         captions: scene.captionLines, visual: scene.visual,
       })),
-      note: prepareLifeNote(draft.xhs_cards),
+      note: prepareLifeNote(cards),
     });
     return 0;
   }

@@ -48,8 +48,11 @@ export interface LifeScene {
 }
 
 export const LIFE_NOTE_ROLES = ['cover', 'compare', 'explain', 'example', 'action'] as const;
+export const LIFE_NOTE_COVER_LAYOUTS = ['headline-first', 'illustration-first'] as const;
+export type LifeNoteCoverLayout = typeof LIFE_NOTE_COVER_LAYOUTS[number];
 export interface LifeNoteCard {
   role: typeof LIFE_NOTE_ROLES[number];
+  cover_layout?: LifeNoteCoverLayout;
   headline: string;
   detail: string;
   items: { label: string; text: string }[];
@@ -263,8 +266,13 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
   for (const claim of claims) if (!referenced.has(claim.id)) fail('scenes', `缺少对事实 ${claim.id} 的场景引用`);
   const xhs_cards = row.xhs_cards === undefined ? undefined : multi(row.xhs_cards, 'xhs_cards', 5, 5).map((raw, index): LifeNoteCard => {
     const path = `xhs_cards[${index}]`;
-    const card = object(raw, path, ['role', 'headline', 'detail', 'items', 'claim_ids']);
+    const fields = ['role', 'headline', 'detail', 'items', 'claim_ids'];
+    const card = index === 0
+      ? object(raw, path, [...fields, 'cover_layout'], ['cover_layout'])
+      : object(raw, path, fields);
     const role = oneOf(card.role, [LIFE_NOTE_ROLES[index]!], `${path}.role`);
+    const cover_layout = card.cover_layout === undefined ? undefined
+      : oneOf(card.cover_layout, LIFE_NOTE_COVER_LAYOUTS, `${path}.cover_layout`);
     const text = (raw: unknown, field: string, min: number, max: number) =>
       zhText(string(raw, `${path}.${field}`, min, max, true), `${path}.${field}`);
     const headline = text(card.headline, 'headline', 4, 24);
@@ -280,7 +288,7 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
       return percentTokens(claim.zh);
     }));
     checkPercents([headline, detail, ...items.flatMap(i => [i.label, i.text])].join('\n'), supported, path);
-    return {role, headline, detail, items, claim_ids};
+    return {role, headline, detail, items, claim_ids, ...(cover_layout ? {cover_layout} : {})};
   });
   if (xhs_cards) distinct(xhs_cards.map(card => skeletonText(card.headline)), 'xhs_cards.headline');
 

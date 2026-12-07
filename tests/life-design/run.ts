@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {mkdir, mkdtemp, readFile, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, readdir, stat, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {projectRoot} from '../../src/lib/fsx.ts';
 import {renderLifeVideo} from '../../src/life/media.ts';
+import {LIFE_NOTE_FILES, renderLifeNote} from '../../src/life/note.ts';
 
 const cwd = projectRoot();
 await mkdir(join(cwd, '.scratch'), {recursive: true});
@@ -43,6 +44,8 @@ try {
     ['unknown-field', (d: any) => { d.scenes[0].visual.panels[0].zoom = 2; }, /未知字段/],
     ['public-copy', (d: any) => { d.scenes[0].visual.panels[0].lines[0] = '我亲测有效'; }, /revise_writing/],
     ['claim-scope', (d: any) => { d.scenes[0].visual.panels[0].lines[0] = '提升50%'; }, /没有对应有据事实/],
+    ['unknown-cover-layout', (d: any) => { d.xhs_cards[0].cover_layout = 'grid'; }, /xhs_cards\[0\]\.cover_layout/],
+    ['cover-layout-on-inner-page', (d: any) => { d.xhs_cards[1].cover_layout = 'illustration-first'; }, /xhs_cards\[1\]\.cover_layout.*未知字段/],
   ] as const) {
     const invalid = structuredClone(draft);
     change(invalid);
@@ -56,10 +59,20 @@ try {
   const out = join(dir, 'storyboard');
   const rendered = await cli('storyboard', '--episode', episode, '--out', out);
   assert.equal(rendered.status, 0, rendered.stderr);
-  const images: string[] = JSON.parse(rendered.stdout).images;
+  const {images, note} = JSON.parse(rendered.stdout) as {
+    images: string[];
+    note: { images: string[]; coverLayout: string; alternateCover: { layout: string; image: string } };
+  };
   assert.equal(images.length, draft.scenes.length);
+  assert.equal(note.coverLayout, 'headline-first');
+  assert.equal(note.alternateCover.layout, 'illustration-first');
+  const noteDir = join(out, '小红书');
+  assert.deepEqual(note.images, LIFE_NOTE_FILES.map(name => join(noteDir, name)));
+  assert.deepEqual((await readdir(noteDir)).sort(), [...LIFE_NOTE_FILES, '封面备选-illustration-first.jpg'].sort());
+  const proofs = [...images, ...note.images, note.alternateCover.image];
   const hash = async (path: string) => createHash('sha256').update(await readFile(path)).digest('hex');
-  const before = await Promise.all(images.map(hash));
+  const before = await Promise.all(proofs.map(hash));
+  assert.notEqual(await hash(note.images[0]!), await hash(note.alternateCover.image));
   for (const image of images) {
     const data = await readFile(image);
     assert.equal(data.readUInt32BE(16), 1080);
@@ -67,7 +80,40 @@ try {
   }
   const duplicate = await cli('storyboard', '--episode', episode, '--out', out);
   assert.notEqual(duplicate.status, 0);
-  assert.deepEqual(await Promise.all(images.map(hash)), before, 'existing storyboard must remain byte-identical');
+  assert.deepEqual(await Promise.all(proofs.map(hash)), before, 'existing storyboard must remain byte-identical');
+
+  const {xhs_cards, ...legacy} = draft;
+  const legacyEpisode = join(dir, 'legacy-episode.json');
+  await writeFile(legacyEpisode, JSON.stringify(legacy));
+  const legacyProof = await cli('storyboard', '--episode', legacyEpisode, '--out', join(dir, 'legacy-storyboard'));
+  assert.equal(legacyProof.status, 0, legacyProof.stderr);
+  assert.equal(JSON.parse(legacyProof.stdout).note, undefined);
+  assert.deepEqual(await Promise.all((JSON.parse(legacyProof.stdout).images as string[]).map(hash)), before.slice(0, images.length));
+
+  const invalidNote = structuredClone(draft);
+  invalidNote.xhs_cards[0].headline = '打开原图核对日期地点门牌，，并记录';
+  const invalidEpisode = join(dir, 'invalid-note.json');
+  const failedProof = join(dir, 'failed-storyboard');
+  await writeFile(invalidEpisode, JSON.stringify(invalidNote));
+  const rolledBack = await cli('storyboard', '--episode', invalidEpisode, '--out', failedProof);
+  assert.notEqual(rolledBack.status, 0);
+  assert.match(rolledBack.stderr, /标点断行/);
+  await assert.rejects(stat(failedProof), {code: 'ENOENT'});
+
+  xhs_cards[0].cover_layout = note.alternateCover.layout;
+  await writeFile(episode, JSON.stringify(draft));
+  const chosenLayout = await cli('layout', '--episode', episode);
+  assert.equal(chosenLayout.status, 0, chosenLayout.stderr);
+  assert.deepEqual(JSON.parse(chosenLayout.stdout).note[0], {
+    ...JSON.parse(layout.stdout).note[0], cover_layout: 'illustration-first',
+  });
+  const deliveryNote = join(dir, 'delivery-note');
+  const selected = await renderLifeNote({cards: draft.xhs_cards, prop: draft.scenes[0].visual.prop,
+    outputDir: deliveryNote, fontFile: join(cwd, 'assets/fonts/NotoSansSC-VF.ttf')});
+  assert.deepEqual((await readdir(deliveryNote)).sort(), [...LIFE_NOTE_FILES].sort());
+  assert.deepEqual(await Promise.all(selected.images.map(hash)),
+    await Promise.all([note.alternateCover.image, ...note.images.slice(1)].map(hash)),
+    'the delivered note must match the chosen proof and four unchanged pages');
 
   const video = await renderLifeVideo({language: 'zh-CN', scenes: draft.scenes, outputDir: join(dir, 'media'),
     fontFile: join(cwd, 'assets/fonts/NotoSansSC-VF.ttf'),
@@ -104,7 +150,7 @@ try {
 } finally {
   await writeFile(join(dir, 'report.json'), JSON.stringify({
     command: 'npm run test:life:design', cwd, passed, runs,
-    scope: 'CLI validation, static PNGs, overwrite refusal, real FFmpeg MP4 encode/decode with fixture audio; no TTS quality claim',
+    scope: 'CLI validation, dual-platform static proofs, cover selection and byte parity, legacy drafts, overwrite refusal and rollback, real FFmpeg MP4 encode/decode with fixture audio',
   }, null, 2));
   console.log(JSON.stringify({passed, report: join(dir, 'report.json')}));
 }
