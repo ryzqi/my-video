@@ -11,6 +11,7 @@ const practice: Practice = JSON.parse(await readFile(new URL('./board.example.js
 test('public instructions can stand on their own without printing the lab result or source label', () => {
   assert.deepEqual(practiceDraftProblems(practice, draft), []);
   assert.deepEqual(reviewLifeWriting(draft).issues, []);
+  assert.ok(practice.test, 'fixture includes a local test');
   assert.equal(JSON.stringify(draft).includes(practice.test.visible_result), false);
   assert.equal(JSON.stringify(draft.copy).includes('Reddit 原帖'), false);
   const changed = structuredClone(draft);

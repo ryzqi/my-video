@@ -5,7 +5,7 @@ import { PRACTICE_CATEGORIES, PRACTICE_ROUTES } from './practice.ts';
 
 export const LIFE_TOPIC_SOURCES = {
   board_version: LIFE_TOPIC_BOARD_VERSION,
-  positioning: '普通人的 AI 实操：分享实测 AI 工具、Skill 和开源项目，先解决问题，再介绍产品。',
+  positioning: '普通人的 AI 实操：从近期公开原帖提炼 AI 工具、Skill 和开源项目的实用方法，先解决问题，再介绍产品。',
   scope: '只从公开社交平台和技术论坛找题；不读取个人经历、私有素材、账号或聊天记录。先查近 14 日公开原帖。',
   order: PRACTICE_ROUTES,
   categories: PRACTICE_CATEGORIES,
@@ -13,7 +13,7 @@ export const LIFE_TOPIC_SOURCES = {
     platforms: COMMUNITY_PLATFORMS,
     window_days: 14,
     ideas: ['新工具或更新解决了原本费事的任务', '现有工具有一招好用的具体技巧', '已有软件存在意外踩坑，需要判断、修正或替代'],
-    research: '默认搜公开原帖；按具体场景找原作者的实操条件、预期与实际，再用安全样本复现。搜索索引只作入口，须打开原文。英文原帖不代替国内需求；搜索不到或不能复现就记缺口。',
+    research: '默认搜近 14 日公开原帖；打开原文记录作者、条件、报告结果和时间。一条可读原帖即可作为选题依据，不要求本机复现、独立中文需求或第二条同题内容。区分原帖报告、官方说明与可选本机测试；未测试不称亲测。',
     feeds: [
       { platform:'x', entry:'https://help.x.com/en/using-x/x-advanced-search', query:'site:x.com 任务名 + "I tried" / "not working" / "workaround"，再按实际日期和原帖核对' },
       { platform:'reddit', entry:'https://support.reddithelp.com/hc/en-us/articles/19696541895316-Available-search-features', query:'在贴合任务的 subreddit 搜 "I tried"、"expected"、"how I fixed"，按 New/日期筛选，定位 r/…/comments/…' },
@@ -25,14 +25,14 @@ export const LIFE_TOPIC_SOURCES = {
   },
   routes: [
     { role: 'audience_case', market: 'zh', sources: ['抖音、小红书公开原问；B站、知乎的原问题'],
-      use: '只取能定位的原问，保留时间、任务、代价；自己的帖子、转载和产品宣传不当独立需求。' },
+      use: '这是可选的补充信号，可记录时间、任务与代价；自己的帖子、转载和产品宣传不得冒充独立来源，也不作为入围必需证据。' },
     { role: 'reported_case', market: 'zh', sources: ['署名记者的原创直接采访，或可定位的独立访谈'],
-      use: '仅在受众任务相同、原文可查时计作需求，不把 AI 产品荐文当亲历。' },
+      use: '这是可选的补充信号，原文可查时才记录；不把 AI 产品荐文当亲历，也不要求它作为入围条件。' },
     { role: 'audience_intent', market: 'zh', sources: ['抖音、小红书、百度实际检索记录'],
-      use: '记时间、语种、自然任务词和具体结果；不填写工具网站估计的绝对流量。' },
+      use: '这是可选的排序线索，记时间、语种、自然任务词和具体结果；不填写工具网站估计的绝对流量，也不作为入围条件。' },
     { role: 'fact_only', market: 'global', sources: ['项目 Releases/说明、LICENSE、官方 Skill 兼容入口、费用与隐私原页', 'https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests'],
-      use: '核对版本、系统、授权、费用、登录、数据去向；用公开样例或合成输入自己做对照。Issue 是具体问题，不自动代表大众。' },
-    { role: 'discovery', market: 'global', sources: ['https://www.douyin.com/hot', 'https://creator.xiaohongshu.com/', 'https://github.com/trending'],
-      use: '仅无合格社区复现题时，先找公开 AI 博主原视频，再查 AI 垂类热点看板。保留同周期、同任务词与原页时间；看板不等同大众需求，不可访问记缺口，不虚构热度、不代登录。' },
+      use: '核对版本、系统、授权、费用、登录与数据去向；官方说明用于确认适用条件，不把原帖报告升级为本机实测。' },
+    { role: 'discovery', market: 'global', sources: ['公开同行原作，如 B 站视频与公开帖子', 'https://www.douyin.com/hot', 'https://creator.xiaohongshu.com/', 'https://github.com/trending'],
+      use: '仅无可用社区原帖时才走备用路线；一条近 14 日可读的公开同行原作即可作为依据，热榜或第二个独立需求来源不是必需条件。保留原页和观察时间；不虚构热度、不代登录、不照搬表达或素材。' },
   ],
 } as const;

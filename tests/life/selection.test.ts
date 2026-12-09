@@ -33,9 +33,11 @@ test('rank and observations cannot imply reach; popular awareness does not beat 
   const better = { ...example, id: 'b-direct', premise_key: 'direct-need', topic: '比较包装后的具体决定', clarity: 2, visual: 2 };
   const shallower = { ...example, id: 'a-curious', premise_key: 'thin-curiosity', topic: '只有一个真正的问题', clarity: 3, visual: 3,
     observations: [{ ...decision, kind: 'board', intent: 'curiosity', likes: 9_000_000 }, query] };
-  assert.deepEqual(select([shallower, better]).shortlist.map(x => x.id), ['b-direct']);
+  assert.deepEqual(select([shallower, better]).shortlist.map(x => x.id), ['b-direct', 'a-curious']);
   const boards = [{ ...decision, kind: 'board' }, { ...query, kind: 'board' }];
-  assert.equal(select([{ ...example, observations: boards }]).shortlist.length, 0);
+  const withOnlyDiscovery = select([{ ...example, observations: boards }]);
+  assert.equal(withOnlyDiscovery.shortlist.length, 1);
+  assert.equal(withOnlyDiscovery.shortlist[0]?.score_parts.demand, 0);
 });
 test('does not count mirrors marked with the same origin, platform, copied quote or canonical linked page', () => {
   const base = { ...decision, url: 'https://www.xiaohongshu.com/explore/test-note?source=test' };
@@ -47,7 +49,7 @@ test('does not count mirrors marked with the same origin, platform, copied quote
   ]) {
     const r = select([{ ...example, observations: [base, other] }]).rows[0]!;
     assert.equal(r.independent, 1);
-    assert.equal(r.eligible, false);
+    assert.equal(r.eligible, true);
   }
 });
 test('re-opening an old thread cannot turn it into a fresh signal, and future dates are excluded', () => {
@@ -57,19 +59,23 @@ test('re-opening an old thread cannot turn it into a fresh signal, and future da
   assert.throws(() => select([{ ...example, observations: [{ ...decision, signal_at: '2026-02-30T13:00:00Z' }] }]), /signal_at/);
   assert.throws(() => select([{ ...example, observations: [{ ...decision, signal_at: '2026-12-04T13:00:00Z' }] }]), /晚于/);
 });
-test('event requires independent first-party corroboration', () => {
+test('event evidence affects freshness scoring but does not gate selection', () => {
   const archive = { ...query, provenance: 'archive' };
-  assert.equal(select([{ ...example, track: 'event', observations: [decision, archive] }]).shortlist.length, 0);
+  const stale = select([{ ...example, track: 'event', observations: [
+    { ...decision, signal_at: '2026-11-29T13:00:00Z' }, { ...archive, signal_at: '2026-11-29T13:00:00Z' },
+  ] }]);
+  assert.equal(stale.shortlist.length, 1);
+  assert.equal(stale.shortlist[0]?.score_parts.demand, 0);
   assert.equal(select([{ ...example, track: 'event', observations: [decision, query] }]).shortlist.length, 1);
 });
-test('requires an observed content gap and distinct story beats, not one sentence repeated under many labels', () => {
+test('requires an original angle and distinct story beats without a minimum comparison count', () => {
   const [a, b] = example.gap.references;
   const repeat = { ...example.angle, stakes: example.angle.mechanism + '。' };
   const sameAnswer = { ...example.gap, new_angle: example.gap.common_answer + '。' };
   const samePage = { ...example.gap, references: [a, { ...b, url: a.url + '?utm_source=mirror' }] };
   assert.equal(select([{ ...example, angle: repeat }]).shortlist.length, 0);
   assert.equal(select([{ ...example, gap: sameAnswer }]).shortlist.length, 0);
-  assert.equal(select([{ ...example, gap: samePage }]).shortlist.length, 0);
+  assert.equal(select([{ ...example, gap: samePage }]).shortlist[0]?.id, example.id);
   assert.throws(() => select([{ ...example, angle: { ...example.angle, counterpoint: '无' } }]), /counterpoint/);
 });
 test('published premise survives aliases and duplicate history does not fill mix quotas', () => {
@@ -96,7 +102,7 @@ test('bad IDs, example domains in production, private URLs and legacy score-only
     { ...example, observations: [{ ...decision, url }] }
   ])]) assert.throws(() => select(topics));
   assert.throws(() => selectLifeTopics({ ...fixture, fixture: false }, now), /示例域名/);
-  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0','5.1.0','5.2.0','5.3.0','6.0.0','6.1.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
+  for (const schema_version of ['1.0.0','2.0.0','3.0.0','4.0.0','5.0.0','5.1.0','5.2.0','5.3.0','6.0.0','6.1.0','6.2.0']) assert.throws(() => selectLifeTopics({ ...fixture, schema_version }, now), /重新采集需求板/);
 });
 
 test('rejects the reported USB-C checklist even with two valid signals and a filled decision form', () => {
@@ -109,11 +115,11 @@ test('rejects the reported USB-C checklist even with two valid signals and a fil
     assert.match(result.rows[0]!.reasons.join(), /基础排查/);
   }
 });
-test('Chinese evidence, an independent cost case, separate facts and a genuine A/B reversal are required', () => {
+test('demand evidence is optional while separate facts and a genuine A/B reversal remain required', () => {
+  const noDemand = { ...publicExample, observations: [], decision: { ...publicExample.decision, case_id: undefined },
+    practice: { ...publicExample.practice, test: undefined, reach: { ...publicExample.practice.reach, contexts: [] } } };
+  assert.equal(select([noDemand]).shortlist[0]?.id, noDemand.id);
   const cases = [
-    { row: { ...example, observations: [{...decision, market:'global'}, query] }, failure: /中文受众需求证据/ },
-    { row: { ...example, observations: [{ ...decision, consequence: undefined }, query] }, failure: /具体现实代价/ },
-    { row: { ...example, decision: {...example.decision, case_id:query.id} }, failure: /具体现实代价/ },
     { row: { ...example, decision: {...example.decision, fact_basis: [{...example.decision.fact_basis[0],url:decision.url}]} }, failure: /事实依据/ },
     { row: { ...example, decision: {...example.decision, options: [example.decision.options[0], {...example.decision.options[1], action:example.decision.options[0].action}]} }, failure: /改变选择和结果/ },
   ];
@@ -123,22 +129,24 @@ test('Chinese evidence, an independent cost case, separate facts and a genuine A
     assert.match(result.rows[0]!.reasons.join(), failure);
   }
 });
-test('multiple discovery signals never displace independently sourced audience intent', () => {
+test('discovery signals do not add demand weight or block selection', () => {
   const clue = { ...query, id: 'large-trend', platform: 'douyin', kind: 'board', role: 'discovery', market: 'zh', origin: 'one-chart',
     url: 'https://example.org/trend-list', excerpt: '只在榜单看到热词，不知道观众为什么点开', likes: 100_000_000 };
   const same = select([{ ...example, observations: [clue, decision, query] }]);
   assert.deepEqual(same.shortlist[0]?.corroborated_by, ['fixture-query','fixture-question']);
   assert.equal(same.shortlist[0]?.score, select().shortlist[0]?.score);
-  assert.equal(select([{ ...example, observations: [clue, decision] }]).shortlist.length, 0);
+  const oneAudienceSignal = select([{ ...example, observations: [clue, decision] }]);
+  assert.equal(oneAudienceSignal.shortlist.length, 1);
+  assert.deepEqual(oneAudienceSignal.shortlist[0]?.corroborated_by, ['fixture-question']);
 });
 
-test('trend dashboards and help articles cannot masquerade as a first-person demand source', () => {
+test('reference pages do not count as audience cases but do not block a shortlist', () => {
   for (const url of ['https://www.dell.com/support/kbdoc/zh-cn/000217958/',
     'https://support.apple.com/zh-cn/118223',
     'https://trends.google.com/trends/explore?q=usb-c']) {
     const result = select([{ ...example, observations: [{ ...decision, url }, query] }]);
     assert.equal(result.rows[0]?.independent, 1);
-    assert.equal(result.shortlist.length, 0);
+    assert.equal(result.shortlist[0]?.id, example.id);
   }
   const a = {...decision, url:'https://global.v2ex.co/t/1261160'};
   const b = {...query, url:'https://www.v2ex.com/t/1261160?utm_source=copied'};
@@ -187,7 +195,7 @@ test('risk is separated from ready stories, including reused risk marker detecti
   }
 });
 
-test('original interviews require a locator, real case and independent outlet, not two mirrors', () => {
+test('original interviews need direct locator and separate outlet only to count as independent signals', () => {
   const reported = (source: typeof decision, url: string) => ({ ...source, url,
     platform: 'reporting', kind: 'interview', provenance: 'original_reporting', role: 'reported_case',
     locator: '模拟署名记者，第二段首次记录到当事人的具体收支',
@@ -198,7 +206,7 @@ test('original interviews require a locator, real case and independent outlet, n
   assert.equal(select([{ ...example, observations: [a, b] }]).shortlist[0]?.independent, 2);
   for (const other of [{ ...b, url:'https://m.example.com/other-report' }, { ...b, locator:undefined },
     { ...b, provenance:'archive' }, { ...b, origin:a.origin }, { ...b, role:'audience_case', kind:'post' }]) {
-    assert.equal(select([{ ...example, observations:[a, other] }]).shortlist.length, 0);
+    assert.equal(select([{ ...example, observations:[a, other] }]).rows[0]?.independent, 1);
   }
 });
 
@@ -251,21 +259,27 @@ test('requires practical actions and verified external recommendations, but not 
   assert.equal(select([{ ...example, practice, solution: { ...base, kind:'method', resource: undefined } }]).shortlist[0]?.solution.kind, 'method');
 });
 
-test('qualified fresh community reproduction takes precedence over a higher-scoring trend', () => {
+test('a recent community original post takes precedence over a higher-scoring trend', () => {
   const source = { ...publicExample, observations: [decision], gap: { ...publicExample.gap, references: [publicExample.gap.references[0]] }};
   const trending = { ...example, id: 'trend-lane', premise_key: 'fallback-lane', topic: '另一个题：同事发来的通知小图怎么识字' };
   const r = select([trending, source]);
   assert.deepEqual(r.shortlist.map(x => x.id), [source.id]);
   assert.ok(r.rows[0]!.score < r.rows[1]!.score);
-  assert.equal(select([trending, { ...source, observations: [] }]).shortlist[0]?.id, trending.id);
+  assert.equal(select([trending, { ...source, observations: [] }]).shortlist[0]?.id, source.id);
 });
-test('rejects peer-only discovery, stale replay and a fake broad audience', () => {
+test('fallback needs one recent peer post, not a second demand source or fresh local test', () => {
   const p = publicExample.practice;
   assert.match(select([{ ...example, practice: { ...example.practice, peer: undefined } }]).rows[0]!.reasons.join(), /备用路线/);
-  assert.match(select([{ ...publicExample, practice: { ...p, test: { ...p.test, tested_at:'2026-11-03T12:00:00Z' } } }]).rows[0]!.reasons.join(), /最近 14 日/);
-  assert.match(select([{ ...publicExample, practice: { ...p, reach: { ...p.reach, contexts:[p.reach.contexts[0], p.reach.contexts[0] + '。'] } } }]).rows[0]!.reasons.join(), /两个普通人/);
+  const { trend_url: _trendUrl, trend_term: _trendTerm, ...singlePeer } = example.practice.peer!;
+  const peerWithoutTest = { ...example, practice: { ...example.practice, test: undefined } };
+  assert.equal(select([{ ...peerWithoutTest, practice: { ...peerWithoutTest.practice, peer: singlePeer } }]).shortlist[0]?.id, example.id);
+  assert.equal(select([{ ...publicExample, practice: { ...p, test: { ...p.test, tested_at:'2026-11-03T12:00:00Z' } } }]).shortlist[0]?.id, publicExample.id);
+  assert.equal(select([{ ...publicExample, practice: { ...p, reach: { ...p.reach, contexts:[] } } }]).shortlist[0]?.id, publicExample.id);
   assert.match(select([{ ...publicExample, practice: { ...p, test: { ...p.test, after: p.test.before } } }]).rows[0]!.reasons.join(), /实际结果/);
-  assert.equal(select([{ ...publicExample, observations: [{...decision, origin:'creator-self'}, query] }]).shortlist.length, 0);
+  const oneAudienceSignal = select([{ ...publicExample, observations: [{...decision, origin:'creator-self'}, query] }]);
+  assert.equal(oneAudienceSignal.rows[0]?.independent, 1);
+  assert.deepEqual(oneAudienceSignal.rows[0]?.corroborated_by, [query.id]);
+  assert.equal(oneAudienceSignal.shortlist[0]?.id, publicExample.id);
 });
 
 const communityPost = {
@@ -277,27 +291,26 @@ const communityPost = {
 };
 const communityExample = {
   ...publicExample, id:'community-example', premise_key:'community-example',
-  practice:{ ...publicExample.practice, route:'community-original', community:communityPost,
-    test:{...publicExample.practice.test, by:'agent'} },
+  practice:{ ...publicExample.practice, route:'community-original', community:communityPost, test:undefined },
 };
-test('accepts independently reproduced public experience above trends without creator notes', () => {
+test('accepts one readable recent public post without demand signals or local test', () => {
   const trend = {...example, id:'trend-fallback', premise_key:'trend-fallback', topic:'热点的另一种测试角度'};
-  const row = {...communityExample, observations:[decision]};
+  const row = {...communityExample, observations:[], gap:{...communityExample.gap, references:[communityExample.gap.references[0]]}};
   assert.deepEqual(select([trend, row]).shortlist.map(t => t.id), ['community-example']);
-  assert.equal(select([{...row, observations:[query]}]).shortlist.length, 0);
-  assert.equal(select([{...row, observations:[{...decision, url:'https://old.reddit.com/comments/example/?ref=mirror'}]}]).shortlist.length, 0);
-  assert.equal(select([{ ...row, observations:[{...decision, origin:communityPost.origin}] }]).shortlist.length, 0);
+  assert.equal(select([row]).shortlist[0]?.practice.test, undefined);
+  assert.equal(select([{ ...row, observations:[{...decision, url:'https://old.reddit.com/comments/example/?ref=mirror'}]}]).rows[0]?.independent, 0);
+  assert.equal(select([{ ...row, observations:[{...decision, origin:communityPost.origin}] }]).rows[0]?.independent, 0);
   const sameAlsoFact = {...row, decision:{...row.decision, fact_basis:[...row.decision.fact_basis,{url:communityPost.url,
     finding:'模拟：发帖者自述结果并不当作一手机制来源'}]}};
   assert.match(select([sameAlsoFact]).rows[0]!.reasons.join(), /事实依据/);
 });
-test('requires a timely original and a test after reading it', () => {
+test('requires a timely readable original with its report time after publication', () => {
   const p = communityExample.practice;
   for (const [patch, expected] of [
     [{url:'https://www.reddit.com/search/?q=ocr'}, /平台原帖/],
     [{url:'https://twitter.com/account/status/12345678'}, /平台原帖/],
     [{published_at:'2026-11-14T11:00:00Z'}, /原发不得超过/],
-    [{observed_at:'2026-12-03T12:15:00Z'}, /再用独立样本复现/],
+    [{observed_at:'2026-12-03T09:00:00Z'}, /社区原帖原发/],
     [{published_at:'2026-12-03T12:00:00Z'}, /社区原帖原发/],
   ] as const) {
     const r = select([{...communityExample, practice:{...p, community:{...communityPost, ...patch}}}]);
@@ -306,7 +319,7 @@ test('requires a timely original and a test after reading it', () => {
   }
 });
 
-test('private experience routes, inputs and receipt authors cannot be used in a V6.2 board', () => {
+test('private experience routes and invalid receipt authors cannot be used in a V6.3 board', () => {
   for (const route of ['recent-learning', 'recent-pitfall']) {
     assert.throws(() => select([{...publicExample, practice:{...publicExample.practice, route}}]), /practice.route/);
   }

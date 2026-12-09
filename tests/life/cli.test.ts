@@ -35,6 +35,44 @@ test('provides no direct live publication command', () => {
   }
 });
 
+test('one public post without audience evidence or a test receipt passes select and production preflight', async () => {
+  const area = join(cwd, '.scratch');
+  await mkdir(area, { recursive: true });
+  const temp = await mkdtemp(join(area, 'life-source-only-test-'));
+  try {
+    const board = JSON.parse(await readFile(join(cwd, 'tests/life/board.example.json'), 'utf8'));
+    const topic = board.topics[0];
+    const now = new Date().toISOString();
+    topic.observations = [];
+    topic.gap.references = [];
+    topic.practice.reach.contexts = [];
+    topic.practice.community.published_at = topic.practice.community.observed_at = now;
+    delete topic.decision.case_id;
+    delete topic.practice.test;
+    const boardPath = join(temp, 'board.json');
+    const configPath = join(temp, 'invalid-config.json');
+    await writeFile(boardPath, JSON.stringify(board));
+    await writeFile(configPath, JSON.stringify({ schema_version: '1.0.0' }));
+    const selected = cli('select', '--board', boardPath);
+    assert.equal(selected.status, 0, selected.stderr);
+    const chosen = JSON.parse(selected.stdout).shortlist[0];
+    assert.equal(chosen.id, topic.id);
+    assert.equal(chosen.practice.test, undefined);
+    assert.deepEqual(chosen.observations, []);
+
+    for (const mode of ['preview', 'run']) {
+      board.fixture = mode === 'preview';
+      await writeFile(boardPath, JSON.stringify(board));
+      const result = cli(mode, '--board', boardPath,
+        '--episode', 'tests/life-editorial/screenshot-ocr.json', '--config', configPath);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /制作配置须使用现行 2\.0\.0 单路中文配音配置/);
+    }
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
 test('preview CLI exports video and verified note pages without a motion review artifact', { timeout: 120_000 }, async () => {
   const area = join(cwd, '.scratch');
   await mkdir(area, { recursive: true });
@@ -249,11 +287,11 @@ test('preview CLI exports video and verified note pages without a motion review 
   }
 });
 
-test('exposes Chinese demand, discovery and fact collection routes', () => {
+test('exposes public-source, discovery and fact collection routes', () => {
   const result = cli('sources');
   assert.equal(result.status, 0, result.stderr);
   const {board_version, order, routes, inbox} = JSON.parse(result.stdout);
-  assert.equal(board_version, '6.2.0');
+  assert.equal(board_version, '6.3.0');
   assert.equal(inbox, undefined);
   assert.deepEqual(order, ['community-original','peer-trend']);
   assert.ok(routes.some((x: {role: string}) => x.role === 'reported_case'));

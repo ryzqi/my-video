@@ -1,4 +1,4 @@
-/** Required editorial evidence for the AI practice desk. Names and scores do not prove real reach. */
+/** Source notes and optional test evidence for the AI practice desk. Names and scores do not prove real reach. */
 import { communityPostIdentity, type CommunityExperience } from './community.ts';
 import { attentionKey } from './attention.ts';
 import type { LifeEditorial } from './editorial.ts';
@@ -12,14 +12,14 @@ export type Practice = {
   subject: string;
   task: string;
   reach: { contexts: string[]; search: string; barrier: string };
-  test: {
+  test?: {
     tested_at: string; by: 'agent'; environment: string; input: string;
     before: string; after: string; boundary: string; visible_result: string;
     receipt: string; sha256: string;
   };
   community?: CommunityExperience;
-  peer?: { url: string; source_title: string; hook: string; rhythm: string; observed_metric: string; original_delta: string;
-    trend_url: string; trend_term: string; observed_at: string };
+  peer?: { url: string; source_title: string; hook: string; rhythm: string; observed_metric?: string; original_delta: string;
+    trend_url?: string; trend_term?: string; observed_at: string };
 };
 
 const target = (a: string | undefined, b: string) => attentionKey(a ?? '').includes(attentionKey(b));
@@ -27,8 +27,7 @@ const target = (a: string | undefined, b: string) => attentionKey(a ?? '').inclu
 export function practiceProblems(practice: Practice, solution: LifeSolution, now: number): string[] {
   const { test, reach, peer, route, category, subject } = practice;
   const problems: string[] = [];
-  const age = now - Date.parse(test.tested_at);
-  if (age < 0 || age > 14 * 86_400_000) problems.push('实测必须为最近 14 日的真实记录；何时做的不能用整理日期替代');
+  if (test && Date.parse(test.tested_at) > now) problems.push('实测记录时间不能晚于当前时间');
   if (route === 'community-original') {
     const post = practice.community;
     if (!post || communityPostIdentity(post.url)?.platform !== post.platform) {
@@ -38,34 +37,28 @@ export function practiceProblems(practice: Practice, solution: LifeSolution, now
       if (published > observed || observed > now || now - published > 14 * 86_400_000) {
         problems.push('社区原帖原发不得超过 14 日；重新看到旧帖不算新发现');
       }
-      if (Date.parse(test.tested_at) < observed) problems.push('先核对社区原帖，再用独立样本复现');
       if (attentionKey(post.condition) === attentionKey(post.observation)) problems.push('分开记录原作者的触发条件与观察结果');
     }
   } else if (practice.community) {
     problems.push('已录入社区原帖时使用 community-original 路线，不能降成热点复写');
   }
   if (route === 'peer-trend') {
-    if (!peer) problems.push('备用路线须查同业原作和独立热点来源，并写出独立切入点与复现');
+    if (!peer) problems.push('备用路线须记录一条可读的同行原作和自己的任务化切入点');
     else {
       const age = now - Date.parse(peer.observed_at);
-      const host = (url: string) => new URL(url).hostname.replace(/^(?:www|m)\./u, '');
-      if (age < 0 || age > 7 * 86_400_000 || host(peer.url) === host(peer.trend_url)) {
-        problems.push('同行原作、热点工具须为两个独立入口，近 7 天实际观察');
+      if (age < 0 || age > 14 * 86_400_000) {
+        problems.push('同行原作须为近 14 天内观察到的公开内容');
       }
       if (new Set([peer.hook, peer.rhythm, peer.original_delta].map(attentionKey)).size !== 3) {
         problems.push('拆解别人的切入、兑现次序和自己的新增价值必须分开');
       }
     }
   }
-  const contexts = reach.contexts.map(attentionKey);
-  if (new Set(contexts).size < 2 || contexts.some(a => contexts.some(b => a !== b && a.includes(b)))) {
-    problems.push('受众覆盖至少两个普通人在同一任务中的具体场景，不能用同义标签凑数');
-  }
   if (attentionKey(reach.search).length < 3 || target(reach.search, subject) || !target(practice.task, reach.search)) {
     problems.push('大众搜索词须是任务语言，并出现在用户任务里，不用产品名充当需求');
   }
-  if (new Set([test.input, test.before, test.after, test.boundary].map(attentionKey)).size !== 4
-    || !target(test.after, test.visible_result) || target(test.before, test.visible_result)) {
+  if (test && (new Set([test.input, test.before, test.after, test.boundary].map(attentionKey)).size !== 4
+    || !target(test.after, test.visible_result) || target(test.before, test.visible_result))) {
     problems.push('同一输入要有不同的起点与实际结果，并分开记录失败边界；可见结果须来自实测结果而非旧状态');
   }
   if (category !== 'ai-workflow' && solution.kind !== category) problems.push('明确推荐工具、Skill 或开源项目时，解法类型须对应');
@@ -77,7 +70,9 @@ export function practiceProblems(practice: Practice, solution: LifeSolution, now
 
 /** Compare the local receipt to all test claims. Do not read or archive private raw/example inputs. */
 export function assertPracticeReceipt(selected: {practice: Practice}, received: unknown): void {
-  const { receipt: _receipt, sha256: _hash, ...expected } = selected.practice.test;
+  const test = selected.practice.test;
+  if (!test) return;
+  const { receipt: _receipt, sha256: _hash, ...expected } = test;
   const document = received as Record<string, unknown> | null;
   if (!document || document.schema_version !== '1.0.0' || document.subject !== selected.practice.subject
     || Object.entries(expected).some(([key, value]) => document[key] !== value)) {

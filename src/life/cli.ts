@@ -79,8 +79,10 @@ async function practiceReceipt(raw: string) {
   return { hash: createHash('sha256').update(bytes).digest('hex'), document: JSON.parse(bytes.toString('utf8')) as unknown };
 }
 async function verifyPractice(chosen: {practice: Practice}) {
-  const { hash, document } = await practiceReceipt(chosen.practice.test.receipt);
-  if (hash !== chosen.practice.test.sha256) throw new Error('实测回执 SHA-256 不匹配，不能用改写过的回执制作');
+  const test = chosen.practice.test;
+  if (!test) return;
+  const { hash, document } = await practiceReceipt(test.receipt);
+  if (hash !== test.sha256) throw new Error('实测回执 SHA-256 不匹配，不能用改写过的回执制作');
   assertPracticeReceipt(chosen, document);
 }
 const readJson = async (path: string): Promise<unknown> => JSON.parse(await readFile(path, 'utf8'));
