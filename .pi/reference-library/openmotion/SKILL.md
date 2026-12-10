@@ -9,7 +9,7 @@ description: 按选题任务、受众与可用证据选择视频主题，安排�
 
 ## 先读什么
 
-**先区分入口。** 默认 AI 实操由 [life-video-pipeline](../../skills/life-video-pipeline/SKILL.md) 调度，按[生活入口主题路由](../../skills/life-video-pipeline/references/theme-routing.md)读取选中的 `DESIGN.md`，输入为本期需求板、`episode.json`、实测依据及设计记录。将风格落到 `visual.layout/prop/labels/panels`，只使用生活入口的渲染能力及静态样张检查，不加载下述旧专项链。主题选择明确时直接执行，不新增审批。
+**先区分入口。** 默认 AI 实操由 [life-video-pipeline](../../skills/life-video-pipeline/SKILL.md) 调度，按[生活入口主题路由](../../skills/life-video-pipeline/references/theme-routing.md)读取选中的 `DESIGN.md`，输入为本期需求板、`episode.json`、实测依据及设计记录。将风格落到 `video_look`、`xhs_cards[0].cover_layout` 与 `visual.layout/prop/labels/panels`，只使用生活入口的渲染能力及静态样张检查，不加载下述旧专项链。主题选择明确时直接执行，不新增审批。
 
 以下 `facts.json`、`template/tone`、Remotion 与工作流交接要求仅适用于明确调用 `tool-video-pipeline` 的专项任务。
 

@@ -51,7 +51,9 @@
     "design:metrics": "node scripts/ui-metrics.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --experimental-strip-types src/db/migrate.ts",
-    "s3:init": "node --experimental-strip-types scripts/init-s3.ts"
+    "s3:init": "node --experimental-strip-types scripts/init-s3.ts",
+    "openapi:generate": "node scripts/generate-openapi.ts",
+    "openapi:check": "node scripts/generate-openapi.ts --check"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.782.0",
@@ -65,7 +67,7 @@
     "@hyperframes/shader-transitions": "0.9.7",
     "@hyperframes/studio-server": "0.9.7",
     "@modelcontextprotocol/server": "2.4.0",
-    "@powerformer/tracert": "0.6.0",
+    "@powerformer/tracert": "0.8.0",
     "@zumer/snapdom": "^3.8.1",
     "acorn": "8.19.0",
     "bullmq": "^5.48.0",

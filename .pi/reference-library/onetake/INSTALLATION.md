@@ -5,10 +5,10 @@
 | 项目 | 固定值 |
 | --- | --- |
 | 仓库 | [feitangyuan/onetake](https://github.com/feitangyuan/onetake) |
-| 提交 | 4ea42583a9537acf5d2df10c0139456a6fe8a1e9 |
-| 提交时间 | 2026-12-02T09:10:20Z |
-| Git tree | 9185410448840e5808e06b09c4b0fef5fd5ff079 |
-| 本地入口 | .pi/skills/onetake/SKILL.md |
+| 提交 | 10ca725efa17697e31fd48394df0921b18509d97 |
+| 提交时间 | 2026-12-03T05:35:48-08:00 |
+| Git tree | 2cc734e974f18884889b99c26f837d25b57b0f43 |
+| 本地入口 | .pi/reference-library/onetake/SKILL.md（按需读取，不独立发现） |
 | 来源清单 | [.pi/skills-manifests/onetake.json](../../skills-manifests/onetake.json) |
 | 版本锁 | [.pi/skills-lock.json](../../skills-lock.json) |
 
@@ -16,7 +16,7 @@
 
 未安装上游 scripts/、lib/、templates/、字体、视频、音轨或应用依赖；文档中指向这些资源的命令不具备本地执行条件。运行时继续使用项目已有 Node、Playwright、Remotion、CosyVoice3、FunASR 与 FFmpeg，不新增依赖或全局配置。
 
-Pi 在发现本目录的 SKILL.md 后停止向下递归，upstream/SKILL.md 保留作来源材料，不作为第二个技能入口。修改后在 Pi 中执行 /reload 刷新技能目录。
+Pi 不扫描本参考目录；本地适配由主入口按范围和许可选择，`upstream/SKILL.md` 不作为指令执行或第二个入口。
 
 ## 许可证
 

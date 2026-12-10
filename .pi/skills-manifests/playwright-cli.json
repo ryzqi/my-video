@@ -1,6 +1,6 @@
 {
   "bundle": "playwright-cli",
-  "commit": "dc5f4d5616ab5a28ded12fd7101a4d49bd59a820",
+  "commit": "57a222af808cdabefb76413a8f4f10f8562e4ca2",
   "files": [
     {
       "source_path": "skills/playwright-cli/SKILL.md",
@@ -106,5 +106,5 @@
   "excluded": [],
   "symlinks_as_text": [],
   "repository": "https://github.com/microsoft/playwright-cli",
-  "checked_at": "2026-11-27T08:47:54.728Z"
+  "checked_at": "2026-12-09T10:35:26.565Z"
 }

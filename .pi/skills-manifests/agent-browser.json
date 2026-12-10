@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/vercel-labs/agent-browser",
-  "commit": "3daa20ab124bfc84efacb3def88fa8c4df86ac84",
+  "commit": "95bad4a1944efb5f38824f9a81ab0b4c27825be6",
   "installed_at": "2026-12-02T08:01:01.362Z",
   "files": [
     {
@@ -12,16 +12,16 @@
     },
     {
       "source_path": "skill-data/core/references/authentication.md",
-      "git_blob": "7ed8114d72579f8da0f2dc408bd36fba39283bf5",
-      "sha256": "590d5b4b53e3088243cceca79ada5c4bebb36633d1e7b2f8baa3076269641a9f",
-      "bytes": 14876,
+      "git_blob": "6ee24ad25cfc3a32ee37e2e593f096e3d685557f",
+      "sha256": "dae0692b370d557135a678c816aa78a0b8c39bc036a40c9452d2e8c3292aea1d",
+      "bytes": 15229,
       "local_path": ".pi/reference-library/agent-browser/references/authentication.md"
     },
     {
       "source_path": "skill-data/core/references/commands.md",
-      "git_blob": "488d1526c936a76de7206e2ae6ff47a778e17bf9",
-      "sha256": "a615d8eeced0450bf9de54a0d1b3a66e10e5d2e47957b8420daa1ac796cb3160",
-      "bytes": 65392,
+      "git_blob": "a694f64c8e308383784ac60258c454525c449a15",
+      "sha256": "8c6f5ac6d53d5b76a5eb5bf0cabcc5a8bb8cfff64804dd46e4819faaecf44cb4",
+      "bytes": 73640,
       "local_path": ".pi/reference-library/agent-browser/references/commands.md"
     },
     {
@@ -33,23 +33,23 @@
     },
     {
       "source_path": "skill-data/core/references/proxy-support.md",
-      "git_blob": "6d61fa58b43867f62aa0222cfca1aa77323c9087",
-      "sha256": "71f6dd02c9e8d748f746e510ffe2eb431c6cf908c0c7b1fbc35559f34d9cc96e",
-      "bytes": 8323,
+      "git_blob": "82f862e5de9e246c85f5441f128b19d4dc44d91e",
+      "sha256": "d5f0d17382fc0a9c45487b95aa0b1cb67475ab36f2c12a840c7d09a43b36dc77",
+      "bytes": 10029,
       "local_path": ".pi/reference-library/agent-browser/references/proxy-support.md"
     },
     {
       "source_path": "skill-data/core/references/session-management.md",
-      "git_blob": "045e89f2f6412907f303a07fb5a91c32419d1d82",
-      "sha256": "a691c1b18fc19e9a5a87cee730d1488bc42cc2b9578fdf26271937a5303fee0b",
-      "bytes": 17516,
+      "git_blob": "9ea6fe850bf7aaf4963dac89617b85770d292e8e",
+      "sha256": "ad04231dce7062f262b446658d5074bd6f151701c501c4b303508ee791648a54",
+      "bytes": 20103,
       "local_path": ".pi/reference-library/agent-browser/references/session-management.md"
     },
     {
       "source_path": "skill-data/core/references/snapshot-refs.md",
-      "git_blob": "34f03e094c7f91fce5fd5e5ac1d6e107913fbcc5",
-      "sha256": "b1110bb340025c1c9f8423b6f1d74c7357339048a987de54fa916636aaf940c3",
-      "bytes": 8828,
+      "git_blob": "a9638231284649151688826e1a5a029f10492e70",
+      "sha256": "542aadf94674f647a0ccd6f21267fffcace8d6209b03ee7597e579183e54dedd",
+      "bytes": 10609,
       "local_path": ".pi/reference-library/agent-browser/references/snapshot-refs.md"
     },
     {
@@ -68,9 +68,9 @@
     },
     {
       "source_path": "skill-data/core/references/video-recording.md",
-      "git_blob": "cf58fa869079e750ea046add79f2c66648153e90",
-      "sha256": "9c28ce58ea9da2884a6e8adb36e38a5e4979135acb052c03b448580b32c3f4ec",
-      "bytes": 7980,
+      "git_blob": "fbb8813ef1aacfcffb968f6769a445874833725c",
+      "sha256": "435672ee5059be827cdc48c6adf4fb5342b88daa06a64fd2a09fe0099f30ba4f",
+      "bytes": 8797,
       "local_path": ".pi/reference-library/agent-browser/references/video-recording.md"
     },
     {
@@ -82,9 +82,9 @@
     },
     {
       "source_path": "skill-data/core/SKILL.md",
-      "git_blob": "b7af3a01900469d8561c60148419ed0a9ea9dfa2",
-      "sha256": "510b080417267b13b0ef612591875bc0d76921e222fe18ffc741df9d07b34b01",
-      "bytes": 18852,
+      "git_blob": "328a3bf69117190c27d9f49e8bca51c80490d76b",
+      "sha256": "f90706dc43984dee586002f94b3e4b96b7076371b58d8b6743dc134a81a328e0",
+      "bytes": 19451,
       "local_path": ".pi/reference-library/agent-browser/SKILL.md"
     }
   ]

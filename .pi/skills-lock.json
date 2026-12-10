@@ -9,17 +9,17 @@
     {
       "bundle": "remotion-skills",
       "repository": "https://github.com/remotion-dev/skills",
-      "commit": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
       "path": ".pi/reference-library/remotion-skills",
       "role": "video templates, layout and animation markup, captions, render, media and Studio",
       "source_profile": "保留 6 个独立技能和必要资源，共 212 个文件；被移除的独立入口不影响 best-practices 中固定版本的同主题参考。项目运行时仍为 4.0.539。",
       "runtime_requirements": "使用本项目既有 Node.js、Remotion 4.0.539 与项目内 Chromium。技能中的 create-video@latest、升级、额外包和云服务不属于本次更新。",
-      "checked_at": "2026-11-27T08:47:54.809Z",
-      "commit_date": "2026-11-24T17:19:17Z",
+      "checked_at": "2026-12-09T10:35:26.565Z",
+      "commit_date": "2026-12-07T11:56:42+01:00",
       "updated_at": "2026-11-27T09:09:14.902840+00:00",
       "local_constraints": "技能 4.0.547 与本地 Remotion 4.0.539 分开锁定；新 API、matting/motion blur/elements/license 内容使用前核对本地包与版本对应官方文档。升级、create-video、依赖安装、上传与云渲染建议不自动执行；本项目成片仍走既有 src/stages/render.ts 和 QA。",
       "integrity_manifest": ".pi/skills-manifests/remotion-skills.json",
-      "integrity_manifest_sha256": "20b24bc3629c34eb3f9873450e117ded0344508775cd8d1141d4d027e955c17a",
+      "integrity_manifest_sha256": "896b5898f4aa3f4fb321515b4a6c8c5a7447b3b415dca65a687a67f72597393b",
       "references": [
         "remotion-best-practices",
         "remotion-markup",
@@ -32,17 +32,17 @@
     {
       "bundle": "playwright-cli",
       "repository": "https://github.com/microsoft/playwright-cli",
-      "commit": "dc5f4d5616ab5a28ded12fd7101a4d49bd59a820",
+      "commit": "57a222af808cdabefb76413a8f4f10f8562e4ca2",
       "path": ".pi/reference-library/playwright-cli",
       "role": "open public pages, inspect elements, capture screenshots, record evidence",
       "runtime_requirements": "使用项目本地 npm run pw；Chromium 在 node_modules/playwright-core/.local-browsers/，PLAYWRIGHT_BROWSERS_PATH=0；不要求全局安装。",
-      "checked_at": "2026-11-27T08:47:54.728Z",
-      "commit_date": "2026-11-24T20:31:21Z",
+      "checked_at": "2026-12-09T10:35:26.565Z",
+      "commit_date": "2026-12-07T14:20:41-08:00",
       "updated_at": "2026-11-27T09:09:14.902840+00:00",
       "source_profile": "仅保留 skills/playwright-cli 的 11 个文件。更新会话、attach、raw 输出与相关操作文档；未安装上游开发技能或升级 CLI。",
       "local_constraints": "运行时仍为 @playwright/cli 0.1.22；新增 attach、会话和 raw 参数使用前查本地帮助。页面采集仍走项目浏览器配置；不全局安装、不接管私人浏览器、不全局清理会话。",
       "integrity_manifest": ".pi/skills-manifests/playwright-cli.json",
-      "integrity_manifest_sha256": "ea147b04d7d3b343dcaa72f05d44199556ab1bf4a39ef56f63f0d1a06a59da3c",
+      "integrity_manifest_sha256": "6b9364ccf99de049aa2a32594b7af368628e090a637ec6453372c60b932f698a",
       "references": [
         "playwright-cli"
       ]
@@ -69,17 +69,17 @@
     {
       "bundle": "openmotion",
       "repository": "https://github.com/nexu-io/openmotion",
-      "commit": "05fc0d6b9bac7f1cefec5e481d399dd0a47fc834",
-      "commit_date": "2026-12-01T14:03:51Z",
+      "commit": "12596a351176a3b7fd5232977911c62e6164004c",
+      "commit_date": "2026-12-09T17:31:24+08:00",
       "path": ".pi/reference-library/openmotion",
       "installed_at": "2026-12-01T16:22:16.262Z",
       "role": "按工具日常任务、受众与真实界面选择视觉风格；动作脚本与既有决定延续，许可适用时交接 onetake 补承接与节奏，再由本地美术/分镜/素材落地",
       "source_profile": "本地 Pi 入口为明确标记的适配文件；upstream/ 保留固定提交的四组完整技能树、LICENSE、五份官方文档与 package.json，另选 clean/editorial/dashboard/friendly/creative/professional/mono/energetic 八份 DESIGN.md，共 47 个原样文件。其余应用、模板和媒体库未安装。Pi 在根 SKILL.md 停止递归，只发现 openmotion 一个入口。",
       "local_constraints": "只采用导演与设计工艺，按 references/style-routing.md 映射到现有模板、tone 与真实素材；上游字体、色值、网页交互时长不直接导入。云 MCP/OAuth、Studio、生成媒体、外部声音、游戏、模板下载、云导出和发布不接入。保留项目事实、字幕、字体、选题与本地交付规则。",
       "runtime_requirements": "纯技能与 Markdown 参考，无新增依赖；沿用项目既有 Node、Remotion、Playwright、配音与 QA。没有配置 OpenMotion 云服务或完整应用。",
-      "checked_at": "2026-12-01T16:22:16.262Z",
+      "checked_at": "2026-12-09T10:35:26.565Z",
       "integrity_manifest": ".pi/skills-manifests/openmotion.json",
-      "integrity_manifest_sha256": "8fcb609b662996bdf27f428bc8cf74a5732510657baccac46fd2e64570f9cfbb",
+      "integrity_manifest_sha256": "e48caaf5794822eb6a0a3575e14b7d2416fd95bdd1455ba9e4f89e72e16c4dc4",
       "references": [
         "openmotion"
       ]
@@ -87,8 +87,8 @@
     {
       "bundle": "onetake",
       "repository": "https://github.com/feitangyuan/onetake",
-      "commit": "4ea42583a9537acf5d2df10c0139456a6fe8a1e9",
-      "commit_date": "2026-12-02T09:10:20Z",
+      "commit": "10ca725efa17697e31fd48394df0921b18509d97",
+      "commit_date": "2026-12-03T05:35:48-08:00",
       "path": ".pi/reference-library/onetake",
       "installed_at": "2026-12-03T12:30:57.527Z",
       "role": "OpenMotion 风格决定后安排多场景镜头承接、快慢与阅读窗口，共用 visual-direction.md，交给本地美术/分镜/真实素材；仅许可范围内使用",
@@ -97,9 +97,9 @@
       "source_profile": "本地 Pi 入口为明确标记的适配文件；upstream/ 原样保留固定提交的 LICENSE、README.md、SKILL.md 与八份 references，共 11 份文档。逐文件校验 Git tree、blob、模式、字节数与 SHA-256；根 SKILL.md 阻止递归发现 upstream/SKILL.md。",
       "local_constraints": "仅在非商用或另有有效商业许可时采用；商用或用途未明且无商业许可时沿用本地美术/分镜及 vidmoat 工艺。只借鉴承接、节奏与可读性，不承诺跨场对象或一镜到底，不新增 carry score/still share 检查。上游 UI replica、脚本/库/模板、独立配音/渲染、音乐下载、字体、4K60、审批/审片和发布流程不接入。",
       "runtime_requirements": "纯技能与 Markdown 参考，无新增依赖；沿用项目既有 Remotion、Playwright、CosyVoice3、FunASR、FFmpeg 与自动 QA/交付。",
-      "checked_at": "2026-12-03T12:26:58.119Z",
+      "checked_at": "2026-12-09T10:35:26.565Z",
       "integrity_manifest": ".pi/skills-manifests/onetake.json",
-      "integrity_manifest_sha256": "4606f6d100fad895c7e75f759d47a6c01ff9b63576e25150c1a1f8f8a3c0ad30",
+      "integrity_manifest_sha256": "3ebb422d51fbc44858d996690ddc9d6b31e253e4f2c9e14744ee40fdd685a696",
       "references": [
         "onetake"
       ]
@@ -114,7 +114,7 @@
       "stage_map": "life-video-pipeline 单入口：学习内置参考、完成真实选题和中文稿件，执行 life select/check/run/verify；仅本地制作和核验",
       "runtime_requirements": "生活流程使用 Node、FFmpeg/FFprobe、单路中文 TTS；不需要外部分发服务或账号登录。旧工具流程使用原 Chromium/Remotion/配音和对齐环境。",
       "integrity_manifest": ".pi/skills-manifests/pipeline-skills.json",
-      "integrity_manifest_sha256": "85acd014326edcadbcc1740eb86c96965c94bb621e09c52b7261f669b5d95f8d",
+      "integrity_manifest_sha256": "41b6717357acfa1ac09846833dee9c47ebbaabdd131b4e9a35b55a8b7a303985",
       "references": [
         "source-radar",
         "topic-screen",
@@ -170,10 +170,10 @@
     {
       "bundle": "agent-browser",
       "repository": "https://github.com/vercel-labs/agent-browser",
-      "commit": "3daa20ab124bfc84efacb3def88fa8c4df86ac84",
+      "commit": "95bad4a1944efb5f38824f9a81ab0b4c27825be6",
       "path": ".pi/reference-library/agent-browser",
       "integrity_manifest": ".pi/skills-manifests/agent-browser.json",
-      "integrity_manifest_sha256": "fc365bf3c70fa1baee2073f5747e960b48d3880f4f67c0a53687dd636f425b29",
+      "integrity_manifest_sha256": "a2d0c305beb30ccb6ae0c5bf4e6f065bf8c13b5953cf9d43b0e089a5381eb2d7",
       "local_constraints": "Read-only craft guidance. No upstream scripts, automatic publication, generated visuals, external TTS, runtime/global installation or dependency upgrade. Project contracts and factual evidence take priority.",
       "references": [
         "agent-browser"
@@ -182,10 +182,10 @@
     {
       "bundle": "video-agent-skills",
       "repository": "https://github.com/Melvynx/video-agent-skills",
-      "commit": "a14ea2d00d86cf18e1e4727f4206d6454545a625",
+      "commit": "e431aef86b707e88045fa6f3c83fd028992e60be",
       "path": ".pi/reference-library/video-agent-skills",
       "integrity_manifest": ".pi/skills-manifests/video-agent-skills.json",
-      "integrity_manifest_sha256": "9ac218e3526416cec26671920556de653852251c4f17d548676dfd0996f4ab31",
+      "integrity_manifest_sha256": "3561875fb5fbef34412957b2e48a4dd782a7cc8dcca9e4f389d75ccd649922c9",
       "local_adaptations": "studio-script/SKILL.md retains the existing description-only Pi adaptation (1084 to 997 characters); the manifest records both upstream and installed hashes. The body is unchanged.",
       "local_constraints": "Read-only craft guidance. No upstream scripts, automatic publication, generated visuals, external TTS, runtime/global installation or dependency upgrade. Project contracts and factual evidence take priority.",
       "references": [
@@ -226,10 +226,10 @@
     {
       "bundle": "marketingskills",
       "repository": "https://github.com/coreyhaines31/marketingskills",
-      "commit": "68882ca594fc09dccb6385118df4b06ded66a26e",
+      "commit": "911ac974ec2f6891e99622f6fa4b5233fde86878",
       "path": ".pi/reference-library/marketingskills",
       "integrity_manifest": ".pi/skills-manifests/marketingskills.json",
-      "integrity_manifest_sha256": "34303d3645babe541a234a77140360d7d0117ba65f5333bc2a7d197bbd90833c",
+      "integrity_manifest_sha256": "b99147a3e2e71fdf697b2b0a95b65973673f71f239a3c3ecbb6224270106dd23",
       "local_constraints": "Read-only craft guidance. No upstream scripts, automatic publication, generated visuals, external TTS, runtime/global installation or dependency upgrade. Project contracts and factual evidence take priority.",
       "references": [
         "content-strategy",
@@ -247,7 +247,7 @@
     "image_generation": "禁用；只用真实截图、Remotion/HTML/确定性 SVG。",
     "verification": "npm test；完整视频链路 node src/cli.ts selftest。夹具不作为正式工具交付。"
   },
-  "updated_at": "2026-12-01T16:22:16.262Z",
+  "updated_at": "2026-12-09T10:35:26.565Z",
   "update_record": "docs/production-workflow.md",
   "entrypoints": [
     "life-video-pipeline",

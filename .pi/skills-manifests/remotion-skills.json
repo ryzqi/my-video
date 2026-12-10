@@ -1,13 +1,13 @@
 {
   "bundle": "remotion-skills",
-  "commit": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
+  "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
   "files": [
     {
       "source_path": "skills/remotion-best-practices/SKILL.md",
       "local_path": "skills/remotion-best-practices/SKILL.md",
-      "git_blob": "aa6ef26d00c82acb828383d3e2239cedb2e8211c",
-      "sha256": "b65ec262485151a7d105dd73e4ecea9e27e058c2d2d97be0f68531fbda75cb29",
-      "bytes": 4391,
+      "git_blob": "7a6609b04990a00902f25584e95c60e26afc18a1",
+      "sha256": "e5ca100fe59e22be63a8504c6dbf7952d5cce8fba4c6fa3eb3e105b3f31c6765",
+      "bytes": 4787,
       "mode": "100644",
       "change": "changed"
     },
@@ -32,8 +32,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-captions/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-captions/REFERENCE.md",
-      "git_blob": "bf6b8b5ecc073f7b8d4cb56d59c60e1060f20b0a",
-      "sha256": "e91ccc755e5068a59e1ffd637d921e51bc49e7333c78ba003e0e1d6f496fc74c",
+      "git_blob": "8a9f9bb8de460411d86ba9b37c5f1ac2d541eb56",
+      "sha256": "70006204d32c260eb7d7f25810d74d6166571921186648a3cf0ad4d4df3a5583",
       "bytes": 1153,
       "mode": "100644",
       "change": "changed"
@@ -59,9 +59,9 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-captions/display-captions.md",
       "local_path": "skills/remotion-best-practices/remotion-captions/display-captions.md",
-      "git_blob": "84223bc4bc6eff3e9b73fbc9647a4ce3d7e266ab",
-      "sha256": "97b9df5de1649bac9db15feb407c353028ff889581c8306bdbf0dcb25cd13f13",
-      "bytes": 6531,
+      "git_blob": "15326d17852e753ee408f5d033b3cd2017bcbf1d",
+      "sha256": "be6ef79b29164119083960875a9e7a2f40f7424163964f5bcd9996af6b8a9f3c",
+      "bytes": 4738,
       "mode": "100644",
       "change": "changed"
     },
@@ -77,17 +77,17 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-captions/transcribe-captions.md",
       "local_path": "skills/remotion-best-practices/remotion-captions/transcribe-captions.md",
-      "git_blob": "1818b7446282f53aa6157d1560b275b86c2bf32e",
-      "sha256": "0830184ed1f634a6912536768a3aabc0092313db22796c4455e8b46dad874803",
-      "bytes": 5533,
+      "git_blob": "21faa8c0689f9b14880046e762455b11003ff77b",
+      "sha256": "1556f582a9447e8d80eeadea1f42d44159e70cd5a73486f1b2c3e280de0490d3",
+      "bytes": 6646,
       "mode": "100644",
-      "change": "unchanged"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-best-practices/remotion-create/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-create/REFERENCE.md",
-      "git_blob": "d8e4ec288e093f7f78d6b2ae85bf0ef6b2072385",
-      "sha256": "fdd18e418b0bca14c67869b6ce06989840d1d1566bde605a5ac4af7458f37d2a",
+      "git_blob": "073aae8b90986109fbc4fbd44bbd7a353559c514",
+      "sha256": "baf9f56d943cffdd77c499b05dd70e8e1338ec7456b40978ded715770253b7c0",
       "bytes": 3023,
       "mode": "100644",
       "change": "changed"
@@ -131,8 +131,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-docs/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-docs/REFERENCE.md",
-      "git_blob": "2776bc298fc6aa6d856821841df68cac35e68bc0",
-      "sha256": "1949949d20c8de64f73adb5a5451bfe5b32c398f846cfba450002dd8c59dc431",
+      "git_blob": "6b56b9200216a121b43adc49db7d8c272331abfc",
+      "sha256": "e5a95808b9fb458bb7482f2183580373cf4a3533a47e0647f0cb0cc5713c7ad0",
       "bytes": 1355,
       "mode": "100644",
       "change": "changed"
@@ -158,11 +158,11 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-elements/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-elements/REFERENCE.md",
-      "git_blob": "192297363512b6f02adfa127ce564f835e4f739b",
-      "sha256": "94600ce0bbbf6fccdaf5d1a40c0cb690aeb435f76c864e419e50bd21a8cea246",
+      "git_blob": "8ee96aad7b8ab19d864586b67d0e0ff505fa3bbb",
+      "sha256": "aac04beb06cd803775d8f7ae9a17c5ea303179e1a80bcc50ad8e3eb177371457",
       "bytes": 5466,
       "mode": "100644",
-      "change": "added"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-best-practices/remotion-elements/agents/openai.yaml",
@@ -185,8 +185,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-interactivity/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-interactivity/REFERENCE.md",
-      "git_blob": "3475f1ae283d21027c3279ec4145f48098abee4e",
-      "sha256": "60462fc1ea3b722379b2511db4113ff20579c02a952928c2b9fb313c0a4f6710",
+      "git_blob": "4561af711f5062a26c7f079e20d49be9a443bcbc",
+      "sha256": "c3f586d89ea451d7d2f30350701c441405ab05866067e41268b1a5291b541d56",
       "bytes": 14500,
       "mode": "100644",
       "change": "changed"
@@ -230,20 +230,20 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-license/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-license/REFERENCE.md",
-      "git_blob": "0af20ebb43a166ea6569169769dd0eb9ab2127ce",
-      "sha256": "8a8cd18d2c8f2d25cdecdbdef85caf4c450f5f0b2a55e39e92beaa50bb7d6dd0",
-      "bytes": 498,
+      "git_blob": "ac83b707ed693224da1c43ad4f8841762bdd116d",
+      "sha256": "40c4c9216507f302fd6571013355df625d9a3fa7f16465f8679be45ee24af41c",
+      "bytes": 2713,
       "mode": "100644",
-      "change": "added"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-best-practices/remotion-license/agents/openai.yaml",
       "local_path": "skills/remotion-best-practices/remotion-license/agents/openai.yaml",
-      "git_blob": "e84fecbd8b3af7906e909062c471e9ac71331744",
-      "sha256": "4dee64ca8039a03b64a64ec3430c2520990976391390be2779659489c5aec499",
-      "bytes": 300,
+      "git_blob": "2c0396589d2e670c8fc5bd82708ae37808869636",
+      "sha256": "76cdd809ef2d254d683038df9471755803d799a5d521e6b718b4b7956b61795d",
+      "bytes": 325,
       "mode": "100644",
-      "change": "added"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-best-practices/remotion-license/assets/remotion-icon.svg",
@@ -257,8 +257,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-maps/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-maps/REFERENCE.md",
-      "git_blob": "088dac0038620c4612eaed308efbb9854fa687a7",
-      "sha256": "c2f762df21cf0fab80412138aa1918ddfcb4216dc7ef14c8c47d605a6bf19475",
+      "git_blob": "86d62c8645ec1a3dd0b69436f46235f7264955ca",
+      "sha256": "6bf7b8825c81f86c73dee4bcfefd35b75eddf3a81cd40ab10067d9da115572d0",
       "bytes": 1030,
       "mode": "100644",
       "change": "changed"
@@ -383,38 +383,20 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-maps/techniques/mapbox/TECHNIQUE.md",
       "local_path": "skills/remotion-best-practices/remotion-maps/techniques/mapbox/TECHNIQUE.md",
-      "git_blob": "18b2dc5041b5146e604848c6adf72fedd1f35f38",
-      "sha256": "d16c8e0445e4da4511d728d764c25f2818fb16f8952c138f01490206be278268",
-      "bytes": 12981,
+      "git_blob": "5e705936df0eb94b5a264ce21add3f28056ca6f6",
+      "sha256": "5fa90cc6c61bfe649eaa5fb48558d688afbf17bb26043f766651b93b77f652da",
+      "bytes": 12993,
       "mode": "100644",
       "change": "changed"
     },
     {
-      "source_path": "skills/remotion-best-practices/remotion-maps/techniques/mapbox/references/render-stability.md",
-      "local_path": "skills/remotion-best-practices/remotion-maps/techniques/mapbox/references/render-stability.md",
-      "git_blob": "fc40033139c9cf5baa8160a436d379fd8c606933",
-      "sha256": "96650329df3a870743b6255123e93dba866a37eb1ab1d07c8275efff0d4dead9",
-      "bytes": 3639,
-      "mode": "100644",
-      "change": "unchanged"
-    },
-    {
       "source_path": "skills/remotion-best-practices/remotion-maps/techniques/maplibre/TECHNIQUE.md",
       "local_path": "skills/remotion-best-practices/remotion-maps/techniques/maplibre/TECHNIQUE.md",
-      "git_blob": "38977cce4b9f171bea0ee47e9bffa63a6c681285",
-      "sha256": "8a13debcd2abfce415b5c8b7f323420ec77092d81ceb935853171ca9697b902c",
-      "bytes": 13843,
+      "git_blob": "579996d6af0156f1ba59beb26d7e5567ba973093",
+      "sha256": "671d666481e73209fc6dac09fff75cecaecc967c57900c57613dad6034b8e6aa",
+      "bytes": 13855,
       "mode": "100644",
-      "change": "unchanged"
-    },
-    {
-      "source_path": "skills/remotion-best-practices/remotion-maps/techniques/maplibre/references/render-stability.md",
-      "local_path": "skills/remotion-best-practices/remotion-maps/techniques/maplibre/references/render-stability.md",
-      "git_blob": "fc40033139c9cf5baa8160a436d379fd8c606933",
-      "sha256": "96650329df3a870743b6255123e93dba866a37eb1ab1d07c8275efff0d4dead9",
-      "bytes": 3639,
-      "mode": "100644",
-      "change": "unchanged"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-best-practices/remotion-maps/techniques/maptiler/TECHNIQUE.md",
@@ -473,8 +455,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-markup/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-markup/REFERENCE.md",
-      "git_blob": "2273a840b1f7d90d142ceba3f2c1285c70372506",
-      "sha256": "0e0c16d29661b0fb78a756ff371e6c86955534d6821194546d6ab32b0347cfa9",
+      "git_blob": "4011d0a84fd49484dece4cea60c932a83dfc235b",
+      "sha256": "b8d9678223d1e3d9375c0f8910e28197dfa82fa66829cf0eaa3d0c9c69978246",
       "bytes": 13766,
       "mode": "100644",
       "change": "changed"
@@ -536,11 +518,11 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-markup/color-correction.md",
       "local_path": "skills/remotion-best-practices/remotion-markup/color-correction.md",
-      "git_blob": "1d8719367cf7e564034b262b6df010927e061d15",
-      "sha256": "d3cf205d54a75b8f484746b5049dd13461c1a6bad5afb15aaa0464402ba24b9d",
-      "bytes": 7476,
+      "git_blob": "72bb96bb6534b70f9397e5bafe6a8c0ab40a9dc3",
+      "sha256": "387bcf3bfd109d4e836fb13070d4732b2e516314746abd1991e2293e84a3d779",
+      "bytes": 7456,
       "mode": "100644",
-      "change": "unchanged"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-best-practices/remotion-markup/compositions.md",
@@ -572,11 +554,11 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-markup/effects.md",
       "local_path": "skills/remotion-best-practices/remotion-markup/effects.md",
-      "git_blob": "3c234120e3ab8f85febfa57993619eb58dfee1b5",
-      "sha256": "02ba183684b9acecc6e48cae47c2e69c28ba132b3e2a1d0bc8716970f3f7fea7",
-      "bytes": 10900,
+      "git_blob": "8d4fc9d099aabb5a27b2f81a462aae7efe7ab8dc",
+      "sha256": "b209d5c5403f920b766e2f22d2292a87e4a34d309b58678cfa2479dcc2db5322",
+      "bytes": 11446,
       "mode": "100644",
-      "change": "unchanged"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-best-practices/remotion-markup/embedding-videos.md",
@@ -707,8 +689,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-markup/remotion-maps/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-markup/remotion-maps/REFERENCE.md",
-      "git_blob": "088dac0038620c4612eaed308efbb9854fa687a7",
-      "sha256": "c2f762df21cf0fab80412138aa1918ddfcb4216dc7ef14c8c47d605a6bf19475",
+      "git_blob": "86d62c8645ec1a3dd0b69436f46235f7264955ca",
+      "sha256": "6bf7b8825c81f86c73dee4bcfefd35b75eddf3a81cd40ab10067d9da115572d0",
       "bytes": 1030,
       "mode": "100644",
       "change": "changed"
@@ -833,38 +815,20 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/mapbox/TECHNIQUE.md",
       "local_path": "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/mapbox/TECHNIQUE.md",
-      "git_blob": "18b2dc5041b5146e604848c6adf72fedd1f35f38",
-      "sha256": "d16c8e0445e4da4511d728d764c25f2818fb16f8952c138f01490206be278268",
-      "bytes": 12981,
+      "git_blob": "5e705936df0eb94b5a264ce21add3f28056ca6f6",
+      "sha256": "5fa90cc6c61bfe649eaa5fb48558d688afbf17bb26043f766651b93b77f652da",
+      "bytes": 12993,
       "mode": "100644",
       "change": "changed"
     },
     {
-      "source_path": "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/mapbox/references/render-stability.md",
-      "local_path": "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/mapbox/references/render-stability.md",
-      "git_blob": "fc40033139c9cf5baa8160a436d379fd8c606933",
-      "sha256": "96650329df3a870743b6255123e93dba866a37eb1ab1d07c8275efff0d4dead9",
-      "bytes": 3639,
-      "mode": "100644",
-      "change": "unchanged"
-    },
-    {
       "source_path": "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/maplibre/TECHNIQUE.md",
       "local_path": "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/maplibre/TECHNIQUE.md",
-      "git_blob": "38977cce4b9f171bea0ee47e9bffa63a6c681285",
-      "sha256": "8a13debcd2abfce415b5c8b7f323420ec77092d81ceb935853171ca9697b902c",
-      "bytes": 13843,
+      "git_blob": "579996d6af0156f1ba59beb26d7e5567ba973093",
+      "sha256": "671d666481e73209fc6dac09fff75cecaecc967c57900c57613dad6034b8e6aa",
+      "bytes": 13855,
       "mode": "100644",
-      "change": "unchanged"
-    },
-    {
-      "source_path": "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/maplibre/references/render-stability.md",
-      "local_path": "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/maplibre/references/render-stability.md",
-      "git_blob": "fc40033139c9cf5baa8160a436d379fd8c606933",
-      "sha256": "96650329df3a870743b6255123e93dba866a37eb1ab1d07c8275efff0d4dead9",
-      "bytes": 3639,
-      "mode": "100644",
-      "change": "unchanged"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/maptiler/TECHNIQUE.md",
@@ -977,8 +941,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-markup/video-editing.md",
       "local_path": "skills/remotion-best-practices/remotion-markup/video-editing.md",
-      "git_blob": "36312ba9c906201e3ddb4b2bdd49776b127070e1",
-      "sha256": "0a53c43004570fb9727f6092b9ee39cc77c9c76690975bff94d078cddea29a58",
+      "git_blob": "46906e4f1c5d2a5ed24f09cac370044345f24301",
+      "sha256": "527fe9398283713bf0897d32368d92f6033227e4e13a355f439870b14d707210",
       "bytes": 5739,
       "mode": "100644",
       "change": "changed"
@@ -995,8 +959,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-multimedia/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-multimedia/REFERENCE.md",
-      "git_blob": "ee12d59543d2f77c9959d9418965bf7d20e28acc",
-      "sha256": "dc195ee6e8cbcb6aff814248709d4331038db1a713cd2ee611a6e5689343cc9e",
+      "git_blob": "4b9dce11432a3253a3651c3a4ee75c90cca1ef3a",
+      "sha256": "64d988e0ae63e897ae3c128ee82b9c65a26f2d220b6fd75a0e624b243772f659",
       "bytes": 705,
       "mode": "100644",
       "change": "changed"
@@ -1049,8 +1013,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-render/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-render/REFERENCE.md",
-      "git_blob": "4b1af24c0bad0db93020db19bdb39357b55c98ad",
-      "sha256": "8bc3359748edfeb27c7a04700f4d85ce046e666af20cc73b60e5e69e1e43127a",
+      "git_blob": "63f929fd4527e8f025fed546c630ab9d3e4dc331",
+      "sha256": "b249065de939e21abdc93b7c632591eb569ef58f7a76f9c4b3eacf9ff20a0470",
       "bytes": 3014,
       "mode": "100644",
       "change": "changed"
@@ -1094,8 +1058,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-saas/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-saas/REFERENCE.md",
-      "git_blob": "b839d5391517150935397fd589818ec56660fe84",
-      "sha256": "c8ab1de21645e4068a29ac679ae2f409dc0ff6511957765510c191e3c699b49a",
+      "git_blob": "7d65dec4170f04ffec7c0fc435d14dc7314c81c6",
+      "sha256": "b18b1896ae306d2fc79e26d2343f6805ab0dd2bfdb53f6a8a1315da136a1b356",
       "bytes": 1053,
       "mode": "100644",
       "change": "changed"
@@ -1148,8 +1112,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-studio/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-studio/REFERENCE.md",
-      "git_blob": "5d3f77960494d63c5120c6ee7f7e4f0fbfc95170",
-      "sha256": "b6ffe3b9b7266f2fb1136db4ef37a11b512964e1333a4199d336ecba874b45ef",
+      "git_blob": "f1df0333188468c429ae434e4c618ec44afd01fa",
+      "sha256": "6ba810ec7d438aaecad904275b2c3c516a09b1547604017b43ac9563578951a4",
       "bytes": 1537,
       "mode": "100644",
       "change": "changed"
@@ -1175,8 +1139,8 @@
     {
       "source_path": "skills/remotion-best-practices/remotion-upgrade/REFERENCE.md",
       "local_path": "skills/remotion-best-practices/remotion-upgrade/REFERENCE.md",
-      "git_blob": "6b1763379d833222bea3fdc2cdda065a2b20b8f3",
-      "sha256": "0b72207a71a90000fc88ed4f38397e9e013305a8c441eeea5a391412581a1ca4",
+      "git_blob": "e6333945775094c97ad5721861983b3840fa380d",
+      "sha256": "a2b98c0fd13e989347c2c0c82b8fbef8b6fa7a0d772bd1b60e732700d6547d25",
       "bytes": 1965,
       "mode": "100644",
       "change": "changed"
@@ -1202,8 +1166,8 @@
     {
       "source_path": "skills/remotion-captions/SKILL.md",
       "local_path": "skills/remotion-captions/SKILL.md",
-      "git_blob": "07307d9b4bebbe3063c991fd3c97eaf80f8be78e",
-      "sha256": "38bd2166f3f1317929ec4d19b30fdc409283c0a44bfe123e42ed5ad87ee959ac",
+      "git_blob": "682180162f8f716c957d1bcab96b5e676e269953",
+      "sha256": "04b16789eeb6e74418af19b2381ee5aa76f115a914a5f38458c211e4b089b245",
       "bytes": 1172,
       "mode": "100644",
       "change": "changed"
@@ -1229,9 +1193,9 @@
     {
       "source_path": "skills/remotion-captions/display-captions.md",
       "local_path": "skills/remotion-captions/display-captions.md",
-      "git_blob": "84223bc4bc6eff3e9b73fbc9647a4ce3d7e266ab",
-      "sha256": "97b9df5de1649bac9db15feb407c353028ff889581c8306bdbf0dcb25cd13f13",
-      "bytes": 6531,
+      "git_blob": "563f415e94c8708091c33320899b9f7282373d9b",
+      "sha256": "721c459a75f0a06f5e5361d4afb47a49a23e60b33a0add11d227a80c78264615",
+      "bytes": 4751,
       "mode": "100644",
       "change": "changed"
     },
@@ -1247,11 +1211,11 @@
     {
       "source_path": "skills/remotion-captions/transcribe-captions.md",
       "local_path": "skills/remotion-captions/transcribe-captions.md",
-      "git_blob": "1818b7446282f53aa6157d1560b275b86c2bf32e",
-      "sha256": "0830184ed1f634a6912536768a3aabc0092313db22796c4455e8b46dad874803",
-      "bytes": 5533,
+      "git_blob": "21faa8c0689f9b14880046e762455b11003ff77b",
+      "sha256": "1556f582a9447e8d80eeadea1f42d44159e70cd5a73486f1b2c3e280de0490d3",
+      "bytes": 6646,
       "mode": "100644",
-      "change": "unchanged"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-markup/3d.md",
@@ -1265,8 +1229,8 @@
     {
       "source_path": "skills/remotion-markup/SKILL.md",
       "local_path": "skills/remotion-markup/SKILL.md",
-      "git_blob": "18cf242f02bf006371671f81472a598a1c7a39c8",
-      "sha256": "0e263dcfa0c194eac05d7923c4bbca4c0f70af3823f922ecab942ade5ca97fa0",
+      "git_blob": "46501f3b7d88c4b20ee12a34db68009b0d7fe940",
+      "sha256": "3e492254e6114d954faf14d65e08e86088f7bf29952241fbfff84543e32ae67d",
       "bytes": 13762,
       "mode": "100644",
       "change": "changed"
@@ -1328,11 +1292,11 @@
     {
       "source_path": "skills/remotion-markup/color-correction.md",
       "local_path": "skills/remotion-markup/color-correction.md",
-      "git_blob": "1d8719367cf7e564034b262b6df010927e061d15",
-      "sha256": "d3cf205d54a75b8f484746b5049dd13461c1a6bad5afb15aaa0464402ba24b9d",
-      "bytes": 7476,
+      "git_blob": "72bb96bb6534b70f9397e5bafe6a8c0ab40a9dc3",
+      "sha256": "387bcf3bfd109d4e836fb13070d4732b2e516314746abd1991e2293e84a3d779",
+      "bytes": 7456,
       "mode": "100644",
-      "change": "unchanged"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-markup/compositions.md",
@@ -1364,11 +1328,11 @@
     {
       "source_path": "skills/remotion-markup/effects.md",
       "local_path": "skills/remotion-markup/effects.md",
-      "git_blob": "3c234120e3ab8f85febfa57993619eb58dfee1b5",
-      "sha256": "02ba183684b9acecc6e48cae47c2e69c28ba132b3e2a1d0bc8716970f3f7fea7",
-      "bytes": 10900,
+      "git_blob": "8d4fc9d099aabb5a27b2f81a462aae7efe7ab8dc",
+      "sha256": "b209d5c5403f920b766e2f22d2292a87e4a34d309b58678cfa2479dcc2db5322",
+      "bytes": 11446,
       "mode": "100644",
-      "change": "unchanged"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-markup/embedding-videos.md",
@@ -1499,8 +1463,8 @@
     {
       "source_path": "skills/remotion-markup/remotion-maps/REFERENCE.md",
       "local_path": "skills/remotion-markup/remotion-maps/REFERENCE.md",
-      "git_blob": "088dac0038620c4612eaed308efbb9854fa687a7",
-      "sha256": "c2f762df21cf0fab80412138aa1918ddfcb4216dc7ef14c8c47d605a6bf19475",
+      "git_blob": "86d62c8645ec1a3dd0b69436f46235f7264955ca",
+      "sha256": "6bf7b8825c81f86c73dee4bcfefd35b75eddf3a81cd40ab10067d9da115572d0",
       "bytes": 1030,
       "mode": "100644",
       "change": "changed"
@@ -1625,38 +1589,20 @@
     {
       "source_path": "skills/remotion-markup/remotion-maps/techniques/mapbox/TECHNIQUE.md",
       "local_path": "skills/remotion-markup/remotion-maps/techniques/mapbox/TECHNIQUE.md",
-      "git_blob": "18b2dc5041b5146e604848c6adf72fedd1f35f38",
-      "sha256": "d16c8e0445e4da4511d728d764c25f2818fb16f8952c138f01490206be278268",
-      "bytes": 12981,
+      "git_blob": "5e705936df0eb94b5a264ce21add3f28056ca6f6",
+      "sha256": "5fa90cc6c61bfe649eaa5fb48558d688afbf17bb26043f766651b93b77f652da",
+      "bytes": 12993,
       "mode": "100644",
       "change": "changed"
     },
     {
-      "source_path": "skills/remotion-markup/remotion-maps/techniques/mapbox/references/render-stability.md",
-      "local_path": "skills/remotion-markup/remotion-maps/techniques/mapbox/references/render-stability.md",
-      "git_blob": "fc40033139c9cf5baa8160a436d379fd8c606933",
-      "sha256": "96650329df3a870743b6255123e93dba866a37eb1ab1d07c8275efff0d4dead9",
-      "bytes": 3639,
-      "mode": "100644",
-      "change": "unchanged"
-    },
-    {
       "source_path": "skills/remotion-markup/remotion-maps/techniques/maplibre/TECHNIQUE.md",
       "local_path": "skills/remotion-markup/remotion-maps/techniques/maplibre/TECHNIQUE.md",
-      "git_blob": "38977cce4b9f171bea0ee47e9bffa63a6c681285",
-      "sha256": "8a13debcd2abfce415b5c8b7f323420ec77092d81ceb935853171ca9697b902c",
-      "bytes": 13843,
+      "git_blob": "579996d6af0156f1ba59beb26d7e5567ba973093",
+      "sha256": "671d666481e73209fc6dac09fff75cecaecc967c57900c57613dad6034b8e6aa",
+      "bytes": 13855,
       "mode": "100644",
-      "change": "unchanged"
-    },
-    {
-      "source_path": "skills/remotion-markup/remotion-maps/techniques/maplibre/references/render-stability.md",
-      "local_path": "skills/remotion-markup/remotion-maps/techniques/maplibre/references/render-stability.md",
-      "git_blob": "fc40033139c9cf5baa8160a436d379fd8c606933",
-      "sha256": "96650329df3a870743b6255123e93dba866a37eb1ab1d07c8275efff0d4dead9",
-      "bytes": 3639,
-      "mode": "100644",
-      "change": "unchanged"
+      "change": "changed"
     },
     {
       "source_path": "skills/remotion-markup/remotion-maps/techniques/maptiler/TECHNIQUE.md",
@@ -1769,9 +1715,9 @@
     {
       "source_path": "skills/remotion-markup/video-editing.md",
       "local_path": "skills/remotion-markup/video-editing.md",
-      "git_blob": "257e992458cedf6f7f1c04e01832660212b296f2",
-      "sha256": "005fef729e21dfccc4de0eb605b460b546f002fd6973306af8333cc47f47d3a7",
-      "bytes": 5734,
+      "git_blob": "dc28f400fdb66ccbb33a6557ace453eda3ce3b55",
+      "sha256": "40f760a251b771be3096ce6d19bcde00c1459d96199bc97dac9cb17cf1f51171",
+      "bytes": 5743,
       "mode": "100644",
       "change": "changed"
     },
@@ -1787,8 +1733,8 @@
     {
       "source_path": "skills/remotion-multimedia/SKILL.md",
       "local_path": "skills/remotion-multimedia/SKILL.md",
-      "git_blob": "ee12d59543d2f77c9959d9418965bf7d20e28acc",
-      "sha256": "dc195ee6e8cbcb6aff814248709d4331038db1a713cd2ee611a6e5689343cc9e",
+      "git_blob": "4b9dce11432a3253a3651c3a4ee75c90cca1ef3a",
+      "sha256": "64d988e0ae63e897ae3c128ee82b9c65a26f2d220b6fd75a0e624b243772f659",
       "bytes": 705,
       "mode": "100644",
       "change": "changed"
@@ -1841,8 +1787,8 @@
     {
       "source_path": "skills/remotion-render/SKILL.md",
       "local_path": "skills/remotion-render/SKILL.md",
-      "git_blob": "7ecab7626dee4151ea273f132a258ee4b5591f08",
-      "sha256": "304a35da98a3498ea72b74b500cbff36f3fa449d767a11fa2796b4fe0e24f0b1",
+      "git_blob": "27cd87ca8700f373881856785c013881980ff74d",
+      "sha256": "22ebba4643e55a3b7712304ba8588e21dbd659c674a2c0af29f122d80b3fd7ef",
       "bytes": 3005,
       "mode": "100644",
       "change": "changed"
@@ -1886,8 +1832,8 @@
     {
       "source_path": "skills/remotion-studio/SKILL.md",
       "local_path": "skills/remotion-studio/SKILL.md",
-      "git_blob": "5d3f77960494d63c5120c6ee7f7e4f0fbfc95170",
-      "sha256": "b6ffe3b9b7266f2fb1136db4ef37a11b512964e1333a4199d336ecba874b45ef",
+      "git_blob": "f1df0333188468c429ae434e4c618ec44afd01fa",
+      "sha256": "6ba810ec7d438aaecad904275b2c3c516a09b1547604017b43ac9563578951a4",
       "bytes": 1537,
       "mode": "100644",
       "change": "changed"
@@ -1912,6 +1858,8 @@
     }
   ],
   "removed": [
+    "skills/remotion-best-practices/remotion-maps/techniques/mapbox/references/render-stability.md",
+    "skills/remotion-best-practices/remotion-maps/techniques/maplibre/references/render-stability.md",
     "skills/remotion-best-practices/remotion-maps/techniques/maptiler/assets/CountryLabel.tsx",
     "skills/remotion-best-practices/remotion-maps/techniques/maptiler/assets/RiverReveal.tsx",
     "skills/remotion-best-practices/remotion-maps/techniques/maptiler/assets/example-Root.tsx",
@@ -1921,6 +1869,8 @@
     "skills/remotion-best-practices/remotion-maps/techniques/maptiler/references/map-explainer-architecture.md",
     "skills/remotion-best-practices/remotion-maps/techniques/maptiler/references/map-geo-prep.md",
     "skills/remotion-best-practices/remotion-maps/techniques/maptiler/scripts/prep-geo.mjs",
+    "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/mapbox/references/render-stability.md",
+    "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/maplibre/references/render-stability.md",
     "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/maptiler/assets/CountryLabel.tsx",
     "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/maptiler/assets/RiverReveal.tsx",
     "skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/maptiler/assets/example-Root.tsx",
@@ -1940,6 +1890,8 @@
     "skills/remotion-maps/techniques/maptiler/references/map-explainer-architecture.md",
     "skills/remotion-maps/techniques/maptiler/references/map-geo-prep.md",
     "skills/remotion-maps/techniques/maptiler/scripts/prep-geo.mjs",
+    "skills/remotion-markup/remotion-maps/techniques/mapbox/references/render-stability.md",
+    "skills/remotion-markup/remotion-maps/techniques/maplibre/references/render-stability.md",
     "skills/remotion-markup/remotion-maps/techniques/maptiler/assets/CountryLabel.tsx",
     "skills/remotion-markup/remotion-maps/techniques/maptiler/assets/RiverReveal.tsx",
     "skills/remotion-markup/remotion-maps/techniques/maptiler/assets/example-Root.tsx",
@@ -1954,5 +1906,5 @@
   "excluded": [],
   "symlinks_as_text": [],
   "repository": "https://github.com/remotion-dev/skills",
-  "checked_at": "2026-11-27T08:47:54.809Z"
+  "checked_at": "2026-12-09T10:35:26.565Z"
 }

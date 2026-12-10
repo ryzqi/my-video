@@ -1,9 +1,9 @@
 {
   "bundle": "openmotion",
   "repository": "https://github.com/nexu-io/openmotion",
-  "commit": "05fc0d6b9bac7f1cefec5e481d399dd0a47fc834",
-  "commit_date": "2026-12-01T14:03:51Z",
-  "upstream_tree": "9135954fc626a10b1863fd0eae965f2c730d6c92",
+  "commit": "12596a351176a3b7fd5232977911c62e6164004c",
+  "commit_date": "2026-12-09T17:31:24+08:00",
+  "upstream_tree": "8e67b0cf738e404390cb80d46bae5bd568f48e61",
   "installed_at": "2026-12-01T16:22:16.262Z",
   "source_profile": "Four complete skill trees and required source docs plus eight selected DESIGN.md references; raw upstream is nested beneath a local Pi entry.",
   "files": [
@@ -50,11 +50,11 @@
     {
       "source_path": "docs/install.md",
       "local_path": ".pi/reference-library/openmotion/upstream/docs/install.md",
-      "git_blob": "7489dbfeed40ca7f3630e4aa46f5ba7850e15ea3",
-      "sha256": "7b64ad33cfbc49e946cf20cd61331dfeacfa5330832f2c7ebc7b8dbb0fd7a5ae",
-      "bytes": 34096,
+      "git_blob": "35c360e3c0f2537425b646628432b6868cece5fe",
+      "sha256": "30a14c57cdacbc18086cf02958b80020b3b21eb735179db28436e80dc63ac59f",
+      "bytes": 35681,
       "mode": "100644",
-      "change": "added",
+      "change": "changed",
       "normalization": "none"
     },
     {
@@ -150,11 +150,11 @@
     {
       "source_path": "package.json",
       "local_path": ".pi/reference-library/openmotion/upstream/package.json",
-      "git_blob": "8868ce655eb974823e16baa814e424b8d5b89bcb",
-      "sha256": "0102f070f2d8fdf092cc8d0b4761d08dc096c00124264729405e085023307f82",
-      "bytes": 6280,
+      "git_blob": "b814acdd7246469108e91eb7c00312b3a26317e3",
+      "sha256": "08a7b48d88c5b3a515401fc0a1b63fe95cb531d0bc38361bc3c32b3d93146a13",
+      "bytes": 6405,
       "mode": "100644",
-      "change": "added",
+      "change": "changed",
       "normalization": "none"
     },
     {
@@ -470,25 +470,25 @@
     {
       "source_path": "skills/openmotion/SKILL.md",
       "local_path": ".pi/reference-library/openmotion/upstream/skills/openmotion/SKILL.md",
-      "git_blob": "c3a29b39304f2b7d04def05f95154fb1c4bf8d75",
-      "sha256": "567f7b911b8e3fb4b2b1e3475ce9cbd7842a0d38fffbc2274c05166951b60817",
+      "git_blob": "20fee4a1dee67dce13bba065f588c7eff47f8e64",
+      "sha256": "bda51f6bbe82aa1c3827326077293cd7d57005a1c27e0646ba3aeca81e46363c",
       "bytes": 7579,
       "mode": "100644",
-      "change": "added",
+      "change": "changed",
       "normalization": "none"
     }
   ],
   "adapter_files": [
     {
       "local_path": ".pi/reference-library/openmotion/SKILL.md",
-      "sha256": "2b6a1c406148848970baa5f3edd6b45365c3adb98997afe6c3d8e424443b480c",
-      "bytes": 5151,
+      "sha256": "3a4d8b90f04608832239a6f0ab51fa01e22fcf1e41f3d4adb3493b3a2099ff2f",
+      "bytes": 5198,
       "origin": "project-local Pi adapter; not upstream original"
     },
     {
       "local_path": ".pi/reference-library/openmotion/INSTALLATION.md",
-      "sha256": "f8946bcbaa40f68438142cd13a1e18ba851334e66350b88667a28df01eb131a5",
-      "bytes": 2121,
+      "sha256": "44ab144a9d13e0a7475224ae07a6a4bbda542129a35b1b58313dc5e80643bfbd",
+      "bytes": 1757,
       "origin": "project-local Pi adapter; not upstream original"
     },
     {

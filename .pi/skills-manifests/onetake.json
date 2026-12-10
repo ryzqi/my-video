@@ -1,9 +1,9 @@
 {
   "bundle": "onetake",
   "repository": "https://github.com/feitangyuan/onetake",
-  "commit": "4ea42583a9537acf5d2df10c0139456a6fe8a1e9",
-  "commit_date": "2026-12-02T09:10:20Z",
-  "upstream_tree": "9185410448840e5808e06b09c4b0fef5fd5ff079",
+  "commit": "10ca725efa17697e31fd48394df0921b18509d97",
+  "commit_date": "2026-12-03T05:35:48-08:00",
+  "upstream_tree": "2cc734e974f18884889b99c26f837d25b57b0f43",
   "installed_at": "2026-12-03T12:30:57.527Z",
   "source_profile": "Eleven immutable upstream documents beneath a project-local Pi entry; no scripts, libraries, templates, fonts or media installed.",
   "license": {
@@ -94,13 +94,13 @@
     },
     {
       "source_path": "references/rhythm.md",
-      "git_blob": "bfce1a6d1461c2e872faea67935ec0acff6066a9",
-      "sha256": "4850ddea9dc6f1865e81ae57d63fccf18456489e4093ff920909ebe6331f7004",
-      "bytes": 13353,
+      "git_blob": "c3ce36f77232f10e18dc34074762c43c02aff694",
+      "sha256": "2f8eff583636c9635ff76a75385e184e2bc09b01cad0ae1997272ee7ecbf6e11",
+      "bytes": 10983,
       "mode": "100644",
       "normalization": "none",
       "local_path": ".pi/reference-library/onetake/upstream/references/rhythm.md",
-      "change": "added"
+      "change": "changed"
     },
     {
       "source_path": "references/sound.md",
@@ -132,8 +132,8 @@
     },
     {
       "local_path": ".pi/reference-library/onetake/INSTALLATION.md",
-      "sha256": "0b7e75c1c9a9a8b9157da79f19f178c403bd74e7a62903d63f6ec459ac4670cf",
-      "bytes": 2357,
+      "sha256": "d287c056462577307e8e4b6b78bf2667555612f73a56ad8501faf355d05f1847",
+      "bytes": 2364,
       "origin": "project-local Pi adapter; not upstream original"
     },
     {
