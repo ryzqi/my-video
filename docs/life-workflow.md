@@ -47,18 +47,19 @@ npm run life -- verify --id <id>
 
 每期先按[选题与主题路由](../.pi/skills/life-video-pipeline/references/theme-routing.md)选择视觉方向：文件操作可用 clean，文字核对用 editorial，数字整理用 dashboard，创作用 creative，入门步骤用 friendly；以本期任务和阅读难点决定，不由工具名称或 AI 标签决定。主 Skill 自行读取 OpenMotion、motion-design-skill，以及适用且许可满足时的 onetake，分别落实主题、焦点与承接。选择理由、实际参考及镜头字段记入本轮 `visual-direction.md` 或已有设计记录，配音前对照样张核对；主题名称不是新增渲染预设。
 
-用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。画质、排版或工具界面需要看清具体细节时，可在面板引用经过哈希核验的[同尺度本地 PNG 裁片](../.pi/skills/life-video-pipeline/references/visual-recipes.md#需要看见真实差异时用本地证据裁片)；样张和视频共用该画面。`storyboard` 使用交付用的版式和字体，在配音前输出抖音停稳分镜 PNG（含每镜最长字幕），以及 `小红书/` 下的五页 JPG 和一张备选封面。预览目录须为项目内的新目录。比较两张封面后，在 `xhs_cards[0].cover_layout` 选择 `headline-first`（默认）或 `illustration-first`，交付时按所选版式渲染。旧稿若暂缺 `xhs_cards`，仍可查看抖音样张。详见[图文样张检查](../.pi/skills/life-video-pipeline/references/image-note.md#配音前看五页样张)。
+用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。画质、排版或工具界面需要看清具体细节时，可在面板引用经过哈希核验的[同尺度本地 PNG 裁片](../.pi/skills/life-video-pipeline/references/visual-recipes.md#需要看见真实差异时用本地证据裁片)；样张和视频共用该画面。`storyboard` 使用交付用的版式和字体，在配音前输出抖音停稳分镜 PNG（含每镜最长字幕），以及 `小红书/` 下的五页 JPG 和一张备选封面。预览目录须为项目内的新目录。比较两张封面并在稿件锁定 `video_look` 与 `xhs_cards[0].cover_layout`。常见选择包括并列对照、档案、字体海报和接触表；旧稿的两种布局仍支持。开稿前用 `life direction --board <topics.json> --id <ID>` 取两端开头备选和最近四条生产记录。旧稿若暂缺 `xhs_cards`，仍可查看抖音样张。详见[图文样张检查](../.pi/skills/life-video-pipeline/references/image-note.md#配音前看五页样张)。
 
 - 使用仓库现有 Node.js、含 `drawtext` 的 FFmpeg、FFprobe、项目字体和上述已确认配音配置。
 - 可信本地 TTS 适配器支持两种调用：参数单独传入 `{language}`、UTF-8 `{textFile}` 与 `{output}`，或只传一个 `{jobFile}` 批量合成；不能混用或重复占位符。批量 JSON 为 `{schema_version:"1.0.0", language, segments:[{id,text,output}]}`，适配器必须逐项生成 PCM WAV，缺失、静音或超长仍会阻断。配置不是外部稿件，不能来自不可信内容，也不把旁白拼入命令。
 - 抖音为 1080×1920（9:16）中文 H.264/AAC 视频，继续使用[手机安全区](life-mobile-layout.md)；小红书为独立的 1080×1440（3:4）五页 JPG 图文。只复用主题、事实与视觉语言，不复用成片。见[调研与落地](life-platform-formats.md)。
 
     output/YYYY-MM-DD/<id>/抖音/成片.mp4
+    output/YYYY-MM-DD/<id>/抖音/封面.jpg
     output/YYYY-MM-DD/<id>/抖音/发布素材.md
     output/YYYY-MM-DD/<id>/小红书/01-封面.jpg ... 05-行动.jpg
     output/YYYY-MM-DD/<id>/小红书/笔记.md
 
-life verify 按日期定位并校验 7.0.0 本地回执。旧版文件照常使用，不转换或覆盖；如需核验旧凭证，请使用导出时的仓库版本。未交付旧稿需按现行规则补齐来源记录和五页图文；本机实测仅在确实做过时记录，不重置原始证据时间。preview 同样出两种格式但不可登记。
+life verify 按日期定位并校验 8.0.0 本地回执（含抖音封面），并继续支持无封面的 7.0.0 回执；更早版本保持原样。未交付旧稿需按现行规则补齐来源记录和五页图文；本机实测仅在确实做过时记录，不重置原始证据时间。preview 同样出两种格式但不可登记。
 
 ## 发布与复盘
 

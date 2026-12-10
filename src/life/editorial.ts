@@ -1,6 +1,8 @@
 /** Input contract for the Chinese 普通人的 AI 实操 workflow.
  * Validation checks structure and editorial invariants, not source authenticity or claim entailment.
  */
+import { DOUYIN_HOOK_LENSES, XHS_HOOK_LENSES, type LifeHookPair } from './attention.ts';
+import { LIFE_VIDEO_LOOKS, type LifeVideoLook } from './creative-direction.ts';
 import { LIFE_LAYOUTS as LIFE_VISUAL_LAYOUTS, LIFE_PROPS as LIFE_VISUAL_PROPS } from './visual-contract.ts';
 import { parseLifePanels, type LifePanel } from './visual-contract.ts';
 export { LIFE_LAYOUTS as LIFE_VISUAL_LAYOUTS, LIFE_PROPS as LIFE_VISUAL_PROPS } from './visual-contract.ts';
@@ -48,7 +50,7 @@ export interface LifeScene {
 }
 
 export const LIFE_NOTE_ROLES = ['cover', 'compare', 'explain', 'example', 'action'] as const;
-export const LIFE_NOTE_COVER_LAYOUTS = ['headline-first', 'illustration-first'] as const;
+export const LIFE_NOTE_COVER_LAYOUTS = ['headline-first', 'illustration-first', 'split-proof', 'field-guide', 'type-poster', 'contact-sheet'] as const;
 export type LifeNoteCoverLayout = typeof LIFE_NOTE_COVER_LAYOUTS[number];
 export interface LifeNoteCard {
   role: typeof LIFE_NOTE_ROLES[number];
@@ -69,6 +71,8 @@ export interface LifeEditorial {
   sources: LifeSource[];
   claims: LifeClaim[];
   scenes: LifeScene[];
+  video_look?: LifeVideoLook;
+  hook_lenses?: LifeHookPair;
   xhs_cards?: LifeNoteCard[];
   copy: {
     douyin: { title: string; body: string; topics: string[] };
@@ -215,7 +219,10 @@ const tagList = (raw: unknown, label: string, max: number): string[] => {
 };
 
 export function validateLifeEditorial(raw: unknown): LifeEditorial {
-  const row = object(raw, 'episode', ['schema_version', 'id', 'pillar', 'topic', 'risk', 'risk_factors', 'sources', 'claims', 'scenes', 'copy', 'xhs_cards'], ['xhs_cards']);
+  const row = object(raw, 'episode', ['schema_version', 'id', 'pillar', 'topic', 'risk', 'risk_factors', 'sources', 'claims', 'scenes', 'copy', 'xhs_cards', 'video_look', 'hook_lenses'], ['xhs_cards', 'video_look', 'hook_lenses']);
+  const video_look = row.video_look === undefined ? undefined : oneOf(row.video_look, LIFE_VIDEO_LOOKS, 'video_look');
+  const lens = row.hook_lenses === undefined ? undefined : object(row.hook_lenses, 'hook_lenses', ['douyin', 'xhs']);
+  const hook_lenses = lens && { douyin: oneOf(lens.douyin, DOUYIN_HOOK_LENSES, 'hook_lenses.douyin'), xhs: oneOf(lens.xhs, XHS_HOOK_LENSES, 'hook_lenses.xhs') };
   const schema_version = oneOf(row.schema_version, ['2.0.0'] as const, 'schema_version');
   const pillar = oneOf(row.pillar, LIFE_PILLARS, 'pillar');
   const topic = zhText(string(row.topic, 'topic', 3, 100, true), 'topic');
@@ -320,7 +327,7 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
   for (const factor of detectLifeRiskMarkers(publicText)) if (!risk_factors.includes(factor)) {
     fail('risk_factors', `内容命中风险标记 ${factor}，不能按未标记内容入队`);
   }
-  return { schema_version, id: id(row.id, 'id'), pillar, topic, risk, risk_factors, sources, claims, scenes, copy, ...(xhs_cards ? {xhs_cards} : {}) };
+  return { schema_version, id: id(row.id, 'id'), pillar, topic, risk, risk_factors, sources, claims, scenes, copy, ...(video_look ? {video_look} : {}), ...(hook_lenses ? {hook_lenses} : {}), ...(xhs_cards ? {xhs_cards} : {}) };
 }
 
 const layoutByBeat: Readonly<Record<LifeSceneBeat, readonly LifeVisualBrief['layout'][]>> = {

@@ -12,7 +12,7 @@ const date = '2026-12-04';
 
 async function assembly(root: string, id: string) {
   const assembled = join(root, id);
-  for (const file of ['editorial.json','selection.json','video/video.mp4','video/captions.srt','video/copy.md',
+  for (const file of ['editorial.json','selection.json','video/video.mp4','video/cover.jpg','video/captions.srt','video/copy.md',
     ...[...LIFE_NOTE_FILES,'笔记.md'].map(name => `note/${name}`)]) {
     const target = join(assembled, file);
     await mkdir(dirname(target), { recursive: true });
@@ -31,11 +31,11 @@ test('local receipt covers exactly two platform folders, original facts and inte
     const dir = await exportLifeDelivery({ assembled, outputDir, id, date, state });
     const delivery = await verifyLifeDelivery(outputDir, id, state);
     assert.deepEqual(delivery.hashes, { ...await lifeInventory(assembled) });
-    assert.equal(Object.keys(delivery.hashes).length, 11);
+    assert.equal(Object.keys(delivery.hashes).length, 12);
     const meta = join(dir, '.life', id);
     assert.deepEqual((await readdir(meta)).sort(), ['editorial.json','receipt.json','selection.json','zh-subtitles.srt']);
-    assert.equal(JSON.parse(await readFile(join(meta,'receipt.json'),'utf8')).schema_version,'7.0.0');
-    assert.deepEqual((await readdir(join(dir,id,'抖音'))).sort(), ['发布素材.md','成片.mp4'].sort());
+    assert.equal(JSON.parse(await readFile(join(meta,'receipt.json'),'utf8')).schema_version,'8.0.0');
+    assert.deepEqual((await readdir(join(dir,id,'抖音'))).sort(), ['发布素材.md','成片.mp4','封面.jpg'].sort());
     assert.deepEqual((await readdir(join(dir,id,'小红书'))).sort(), [...LIFE_NOTE_FILES,'笔记.md'].sort());
     await assert.rejects(verifyLifeDelivery(outputDir, id, 'preview_not_publishable'), /凭证/);
 
@@ -55,6 +55,17 @@ test('local receipt covers exactly two platform folders, original facts and inte
     await writeFile(join(dir,id,'抖音','成片.mp4'),'tampered');
     await assert.rejects(verifyLifeDelivery(outputDir,id,state), /哈希/);
     await verifyLifeDelivery(outputDir,second,state);
+
+    // Authentic v7 shape remains readable without regenerating a cover.
+    const oldReceipt = join(dir, '.life', second, 'receipt.json');
+    const v7 = JSON.parse(await readFile(oldReceipt, 'utf8'));
+    v7.schema_version = '7.0.0';
+    delete v7.paths['video/cover.jpg'];
+    delete v7.hashes['video/cover.jpg'];
+    await rm(join(dir, second, '抖音', '封面.jpg'));
+    await writeFile(oldReceipt, JSON.stringify(v7));
+    assert.equal(Object.keys((await verifyLifeDelivery(outputDir, second, state)).hashes).length, 11);
+
   } finally { await rm(root,{ recursive: true,force:true }); }
 });
 

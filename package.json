@@ -35,7 +35,8 @@
     "life": "node src/life/cli.ts",
     "test:life": "node --test tests/life/*.test.ts tests/life-editorial/run.ts",
     "test:life:media": "node tests/life-media/run.ts",
-    "test:life:design": "node tests/life-design/run.ts"
+    "test:life:design": "node tests/life-design/run.ts",
+    "test:life:variety": "node tests/life-variety/run.ts"
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",

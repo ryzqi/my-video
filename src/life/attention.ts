@@ -10,6 +10,8 @@ export const audienceFirstLine = (text: string): string => text.split(/[。！�
 
 export function emptyAttentionLead(value: string): boolean {
   const lead = value.trim().normalize('NFKC').replace(/^[\p{P}\p{Z}]+/u, '');
+  // “还在后期逐字改字幕？” is specific; asking a question or naming an AI tool is not itself a defect.
+  if (/^(?:(?:今天|这期)(?:给(?:你们?|大家)|来给大家)(?:分享|推荐|安利)(?:一[个款])?(?:宝藏|超强|超好用|超实用|超火|绝了的)(?:的)?(?:AI)?(?:工具|神器|软件|插件|网站)|(?:这个|这款)(?:AI)?(?:工具|神器|软件)(?:太强了|也太强了|真的绝了|直接封神|效率直接起飞)|(?:一个视频|这条视频)(?:彻底)?(?:颠覆|刷新)你(?:的)?认知)/iu.test(lead)) return true;
   return /^(?:大家好|哈喽大家好|欢迎(?:来到|收看)|今天(?:我们|给大家|要来)聊|一定要看到最后|看到最后你就懂|不看(?:你就|真的)?亏大了|看完颠覆你的认知|建议反复观看|这条视频一定要收藏|\d{2,3}%的人都不知道|别再交智商税了|后悔没早知道|震惊[！!：:]|再不看就晚了)/u.test(lead);
 }
 
@@ -54,4 +56,91 @@ export function entryDraftProblems(entry: LifeEntryPlan, draft: LifeEditorial): 
     ...(!(page2 && [page2.headline, page2.detail, ...page2.items.map(item => item.text)].some(text => includes(text, x.page2_payoff)))
       ? ['小红书第二页没兑现 entry.xhs.page2_payoff 的可用对照'] : []),
   ];
+}
+
+/** These IDs describe the job of a hook, not words to insert. Public copy is written
+ * from checked facts; a recommendation alone is not evidence of a lens actually used. */
+export const DOUYIN_HOOK_LENSES = ['tool-in-use', 'one-move', 'two-conditions', 'symptom-remedy', 'same-input', 'stop-rule'] as const;
+export const XHS_HOOK_LENSES = ['pocket-steps', 'decision-table', 'result-check', 'repair-card', 'input-pair'] as const;
+export type LifeHookPair = { douyin: typeof DOUYIN_HOOK_LENSES[number]; xhs: typeof XHS_HOOK_LENSES[number] };
+type HookMode = 'share' | 'pitfall';
+type HookTopic = {
+  format: string;
+  practice: { subject: string; community?: { kind: 'discovery' | 'pitfall' }; test?: {input: string; before: string; after: string} };
+  entry: LifeEntryPlan;
+  depth: { explanation: { proof_kind: string; discriminator: string } };
+  angle: { moment: string; tension: string; reveal: string };
+  solution: { first_step: string; fit: string; limit: string; fallback: string };
+  decision: { hinge: string; model: string; options: { when: string; action: string; outcome: string }[] };
+};
+type HookBrief<Id extends string> = {
+  id: Id; ask: string; anchors: string[]; payoff: string; skill: string;
+};
+type Candidate<Id extends string> = HookBrief<Id> & { fit: number };
+const studio = 'video-agent-skills/skills/studio-script';
+const humanizer = 'humanizer-zh/skills/humanizer-zh';
+const diagram = 'baoyu-skills/skills/baoyu-diagram';
+const search = 'marketingskills/skills/content-strategy';
+const byLens = <Id extends string>(id: Id, fit: number, ask: string, anchors: string[], payoff: string, skill: string): Candidate<Id> =>
+  ({id, fit, ask, anchors, payoff, skill});
+
+function rankLenses<Id extends string>(choices: Candidate<Id>[], previous: (string | undefined)[]): HookBrief<Id>[] {
+  // Newest first. Stay inside the feasible pool: no comparison is invented for novelty.
+  const score = ({id, fit}: Candidate<Id>) => fit - previous.slice(0, 3).reduce((penalty, item, i) =>
+    penalty + (item === id ? [5, 2, 1][i]! : 0), 0);
+  return [...choices].sort((a, b) => score(b) - score(a)).map(({fit: _, ...brief}) => brief);
+}
+
+/** Board → two distinct writing options per surface. No model, file reads or external
+ * calls. These are questions and internal fact anchors, never ready-to-post claims. */
+export function planLifeHooks(topic: HookTopic, recent: readonly {douyin?: string; xhs?: string}[] = [], peerMode?: HookMode) {
+  const {angle: a, decision, depth: {explanation}, entry, format, practice, solution: s} = topic;
+  // For a peer-derived item only, the editor may supply its actual intent. Do not
+  // infer an original author's life story, or turn a share into a pitfall for variety.
+  const mode: HookMode = practice.community ? (practice.community.kind === 'pitfall' ? 'pitfall' : 'share') :
+    peerMode ?? (/认错|乱码|错位|报错|卡住|失效|打不开|丢字|漏掉|对不上|不一致/u.test(entry.douyin.opening) ? 'pitfall' : 'share');
+  const compare = explanation.proof_kind === 'recorded-contrast';
+  // A documented contrast between two different jobs does not imply a before/after
+  // on the same input. A real paired sample can be reported in a public source; a
+  // local test receipt is neither required nor sufficient for any causal claim.
+  const heldInput = compare && (Boolean(practice.test?.input && practice.test.before && practice.test.after)
+    || /(?:同一(?:份|张|行|条|段|组|个|页|批)|同样的|相同的)(?:[^。！？；]{0,12})(?:输入|样本|原图|原件|文字|通知|文件|文本|表格|照片|图片|记录|数据|字幕|录音|材料|视频|片段|任务)|同一输入/u
+      .test(decision.model + '。' + explanation.discriminator));
+  const dy: Candidate<LifeHookPair['douyin']>[] = [];
+  const xhs: Candidate<LifeHookPair['xhs']>[] = [];
+  if (mode === 'share') {
+    dy.push(byLens('tool-in-use', format === 'scenario' ? 10 : 8, '工具把哪件东西变成了能直接用的什么？首句点名工具和产物，第二句说明少做哪件事。',
+      [practice.subject, a.reveal, a.tension], entry.douyin.early_payoff, studio),
+      byLens('one-move', format === 'demo' || format === 'checklist' ? 10 : 7, '哪一个动作最能说明工具的用途？工具名和用途先到，画面做一次动作，紧接给适用场景。',
+        [practice.subject, s.first_step, a.moment], entry.douyin.early_payoff, studio));
+    xhs.push(byLens('pocket-steps', ['demo', 'checklist'].includes(format) ? 10 : 8, '下次遇到这个任务，读者要查哪个入口？首图写工具和用途，第二页给能照做的入口与条件。',
+      [entry.xhs.search_term, practice.subject, s.first_step], entry.xhs.page2_payoff, search));
+  } else {
+    dy.push(byLens('symptom-remedy', format === 'scenario' ? 10 : 9, '观众会在哪儿看见哪一个错？先说症状，下一句给第一步；只有证据支持才断言根因。',
+      [a.moment, a.tension, s.first_step], entry.douyin.early_payoff, studio),
+      byLens('stop-rule', explanation.proof_kind === 'documented-rule' ? 10 : 7, '出现什么症状就该停下、换一条路？先点坑，再说可核对的界限和替代动作。',
+        [a.tension, s.limit, s.fallback], entry.douyin.early_payoff, humanizer));
+    xhs.push(byLens('repair-card', 9, '图文能否当一次故障排查卡？首图写症状，第二页给第一步和修好后看哪里。',
+      [entry.xhs.search_term, a.tension, s.first_step], entry.xhs.page2_payoff, search));
+    if (heldInput) dy.push(byLens('same-input', 11, '同一份内容在哪个条件下出了错？让观众指出一个差别，紧接给可用办法。没有实测，不说亲测。',
+      [a.tension, explanation.discriminator, s.first_step], entry.douyin.early_payoff, studio));
+  }
+  // Do not convert a hypothetical or an observed association to before/after proof.
+  if (compare) xhs.push(byLens('input-pair', 11, '哪两项结果值得并排留存？第二页标出各自输入与条件；输入不同时只作对照，不冒充前后测试。',
+    [entry.xhs.search_term, explanation.discriminator, a.reveal], entry.xhs.page2_payoff, diagram));
+  if (decision.options.length === 2 && attentionKey(decision.options[0]!.action) !== attentionKey(decision.options[1]!.action)) {
+    const options = decision.options.map(o => o.when + ' → ' + o.action);
+    dy.push(byLens('two-conditions', ['calculation', 'diagram'].includes(format) ? 11 : 7,
+      mode === 'share' ? '工具有哪两种正确用法？点清工具和任务，再用一个条件分流，两条路不混讲。' :
+        '同一个症状什么条件下要换处理办法？先点坑，随即给两种条件各自的第一步。',
+      [practice.subject, decision.hinge, ...options], entry.douyin.early_payoff, studio));
+    xhs.push(byLens('decision-table', ['calculation', 'diagram'].includes(format) ? 12 : 7,
+      '这张图截下来能做哪一次选择？标题用任务词，第二页并排列两种条件及对应动作，不做排名。',
+      [entry.xhs.search_term, ...options], entry.xhs.page2_payoff, diagram));
+  }
+  xhs.push(byLens('result-check', 7, '读者操作后如何确认没弄错？首图交代本期用途或症状，第二页给一个具体检查点，再给不适用条件。',
+    [entry.xhs.search_term, explanation.discriminator, s.limit], entry.xhs.page2_payoff, humanizer));
+  const video = rankLenses(dy, recent.map(r => r.douyin)), note = rankLenses(xhs, recent.map(r => r.xhs));
+  return {mode, douyin: video.slice(0, 2), xhs: note.slice(0, 2),
+    eligible: {douyin: video.map(v => v.id), xhs: note.map(v => v.id)}};
 }

@@ -5,6 +5,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { projectRoot } from '../lib/fsx.ts';
 import { bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, lifePaletteFor, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
 import { LIFE_MOBILE } from './mobile-layout.ts';
+import type { LifeVideoLook } from './creative-direction.ts';
 import { prepareProofImages } from './proof-images.ts';
 import { layoutUnits, parseLifePanels } from './visual-contract.ts';
 export { layoutUnits } from './visual-contract.ts';
@@ -13,6 +14,7 @@ export type { LifeVisual } from './motion.ts';
 export type LifeLanguage = 'zh-CN';
 export interface LifeMediaScene { narration: string; headline: string; detail?: string; visual?: LifeVisual }
 export interface LifeMediaInput {
+  look?: LifeVideoLook;
   language: LifeLanguage;
   scenes: LifeMediaScene[];
   outputDir: string;
@@ -24,7 +26,7 @@ export interface LifeMediaInput {
   ttsArgs?: string[];
   fontFile?: string;
 }
-export interface LifeMediaResult { videoPath: string; subtitlePath: string; durationSeconds: number; motion: { renderer: typeof LIFE_MOTION_RENDERER; matched: number; handoffs: number } }
+export interface LifeMediaResult { videoPath: string; coverPath: string; subtitlePath: string; durationSeconds: number; motion: { renderer: typeof LIFE_MOTION_RENDERER; matched: number; handoffs: number } }
 
 const { width, height, safe, caption } = LIFE_MOBILE;
 const FPS = 30;
@@ -234,15 +236,24 @@ async function prepareSceneText(work: string, prefix: string, scene: ReturnType<
   const labels = await writeTextLines(work, `${prefix}-label`, scene.visual.labels ?? []);
   const panels = await writeTextLines(work, `${prefix}-panel-text`, plan.textSlots.map(slot => slot.text));
   const [folio] = await writeTextLines(work, `${prefix}-folio`, [`${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`]);
-  const p = plan.palette, titleSize = index === 0 || index === total - 1 ? 72 : 62;
-  return (clock: string, enterAt: (beat: number, settle?: number) => number, lastBeat: number): string[] => {
+  const p = plan.palette;
+  const titleSize = index === 0 || index === total - 1 ? 72 : plan.look === 'kinetic-type' ? 69 : 62;
+  const headlineY = plan.look === 'studio' ? 873 : 343;
+  const headlineX = (row: number) => plan.look === 'proof-board' ? '486-text_w/2'
+    : plan.look === 'workflow' || (plan.look === 'kinetic-type' && row % 2 === 1) ? '852-text_w' : '120';
+  return (clock: string, enterAt: (beat: number, settle?: number) => number, lastBeat: number, cover = false): string[] => {
     const titleMove = eased(clock, .10, .42);
     const reveal = eased(clock, enterAt(lastBeat), .30);
     return [
       draw('brand.txt', 28, 153, '246-text_h/2', p.soft, 0, `:borderw=1:bordercolor=0x${p.soft}`),
-      draw(folio!, 27, '852-text_w', '246-text_h/2', p.soft, 0, `:borderw=1:bordercolor=0x${p.soft}`),
-      ...headline.map((file, row) => draw(file, titleSize, 120, `${343 + row * (titleSize + 10)}-text_h/2${index ? `+12*${titleMove}` : ''}`, p.ink, 0,
-        `:borderw=3:bordercolor=0x${p.ink}${index ? `:alpha='1-${titleMove}'` : ''}`)),
+      ...(cover ? [] : [draw(folio!, 27, '852-text_w', '246-text_h/2', p.soft, 0, `:borderw=1:bordercolor=0x${p.soft}`)]),
+      ...headline.map((file, row) => {
+        const x = headlineX(row);
+        const title = draw(file, titleSize, index && plan.look === 'kinetic-type' ? `${x}+${row%2 ? 18:-18}*${titleMove}` : x,
+          `${headlineY + row * (titleSize+10)}-text_h/2${index && plan.look !== 'kinetic-type' ? `+12*${titleMove}` : ''}`,
+          p.ink, 0, `:borderw=${plan.look === 'documentary' ? 1 : 3}:bordercolor=0x${p.ink}${index ? `:alpha='1-${titleMove}'` : ''}`);
+        return plan.look === 'documentary' ? title.replace('fontfile=font.bin','fontfile=headline.bin') : title;
+      }),
       ...panels.map((file, i) => {
         const slot = plan.textSlots[i]!;
         const alpha = slot.beat === undefined ? '' : `:alpha='1-${eased(clock, enterAt(slot.beat), .15)}'`;
@@ -255,7 +266,7 @@ async function prepareSceneText(work: string, prefix: string, scene: ReturnType<
         return draw(file, 34, `${x}-text_w/2`, `${y}-text_h/2+7*${ease}`, p.ink, 0,
           `:borderw=1:bordercolor=0x${p.ink}:alpha='1-${ease}'`);
       }),
-      ...detail.map((file, row) => draw(file, 32, 120, `${1102 + row * 37}-text_h/2+17*${reveal}`, p.soft, 0, `:alpha='1-${reveal}'`)),
+      ...(cover ? [] : detail).map((file, row) => draw(file, 32, 120, `${1102 + row * 37}-text_h/2+17*${reveal}`, p.soft, 0, `:alpha='1-${reveal}'`)),
     ];
   };
 }
@@ -266,31 +277,47 @@ function captionFilters(files: string[], white: string): string[] {
     white, 0, `:borderw=1:bordercolor=0x${white}`));
 }
 
+/** Reuse the full-bleed plate outside the content window; decorative marks may extend there, foreground may not. */
+function safePictureGraph(overlays: string[], lastLayer: number, text: string) {
+  const crop = `crop=${safe.right-safe.left}:${safe.bottom-safe.top}:${safe.left}:${safe.top}`;
+  return `[0:v]format=yuv420p,split[stage][paper];${overlays.join(';')};[layer${lastLayer}]${text},${crop}[safe];` +
+    `[paper][safe]overlay=${safe.left}:${safe.top},setsar=1[picture]`;
+}
+
+/** Render with final, registered object and text positions. The cover is not a random frame from a moving shot. */
+async function composeStill(ffmpeg: string, work: string, background: string, plan: LifeMotion, text: string[], file: string) {
+  const overlays = plan.layers.map((layer, i) =>
+    `[${i === 0 ? 'stage' : `layer${i}`}][${i+1}:v]overlay=${layer.x}:${layer.y}:format=yuv420[layer${i+1}]`);
+  const graph = safePictureGraph(overlays,plan.layers.length,text.join(','));
+  await command(ffmpeg,['-v','error','-n','-filter_complex_threads','2','-i',background,
+    ...plan.layers.flatMap(layer=>['-i',layer.file]),'-filter_complex',graph,'-map','[picture]','-frames:v','1',
+    ...(file.endsWith('.jpg')?['-q:v','2']:[]),'-threads','1',file],work);
+}
+
+async function prepareFonts(work: string, font: string, look?: LifeVideoLook) {
+  await copyFile(font,join(work,'font.bin'));
+  if (look === 'documentary') await copyFile(join(projectRoot(),'assets/fonts/NotoSerifSC-VF.ttf'),join(work,'headline.bin'));
+}
+
 /** Static final poses only: no TTS, timing estimate, motion review or production receipt. */
-export async function renderLifeStoryboard(input: Pick<LifeMediaInput, 'scenes' | 'outputDir' | 'fontFile' | 'ffmpeg'>): Promise<string[]> {
+export async function renderLifeStoryboard(input: Pick<LifeMediaInput, 'scenes' | 'outputDir' | 'fontFile' | 'ffmpeg' | 'look'>): Promise<string[]> {
   const parsed = prepareLifeScenes(input.scenes, 'zh-CN');
   const output = await projectOutput(input.outputDir);
   const work = await mkdtemp(join(output, '.storyboard-'));
   const committed: string[] = [];
   try {
-    await copyFile(await chooseFont('zh-CN', input.fontFile), join(work, 'font.bin'));
+    await prepareFonts(work,await chooseFont('zh-CN', input.fontFile),input.look);
     await writeFile(join(work, 'brand.txt'), '普通人的 AI 实操');
-    const palette = lifePaletteFor(parsed[0]!.visual.prop);
-    const background = await prepareLifeBackdrop(work, palette);
+    const palette = lifePaletteFor(parsed[0]!.visual.prop,input.look);
+    const background = await prepareLifeBackdrop(work,palette,input.look);
     const verified = await prepareProofImages(work, parsed.map(s => s.visual), input.ffmpeg ?? 'ffmpeg', command);
     for (const [i, scene] of parsed.entries()) {
       const prefix = `scene-${String(i + 1).padStart(2, '0')}`;
-      const plan = await prepareMotion(work, prefix, scene.visual, palette, background, i === 0, verified);
+      const plan = await prepareMotion(work, prefix, scene.visual, palette, background, i === 0, verified,input.look);
       const text = await prepareSceneText(work, prefix, scene, plan, i, parsed.length);
       const longest = scene.captionLines.reduce((a, b) => a.join('').length >= b.join('').length ? a : b);
       const subtitle = await writeTextLines(work, `${prefix}-caption`, longest);
-      const overlays = plan.layers.map((layer, n) =>
-        `[${n === 0 ? '0:v' : `layer${n}`}][${n + 1}:v]overlay=${layer.x}:${layer.y}:format=yuv420[layer${n + 1}]`);
-      const filter = [...text('10', () => 0, 0), ...captionFilters(subtitle, palette.white)].join(',');
-      const graph = `${overlays.join(';')};[layer${plan.layers.length}]${filter},setsar=1[picture]`;
-      await command(input.ffmpeg ?? 'ffmpeg', ['-v', 'error', '-n', '-filter_complex_threads', '2', '-i', background,
-        ...plan.layers.flatMap(layer => ['-i', layer.file]), '-filter_complex', graph, '-map', '[picture]',
-        '-frames:v', '1', '-threads', '1', `${prefix}.png`], work);
+      await composeStill(input.ffmpeg ?? 'ffmpeg',work,background,plan,[...text('10',()=>0,0),...captionFilters(subtitle,palette.white)],`${prefix}.png`);
       const target = join(output, `${prefix}.png`);
       await copyFile(join(work, `${prefix}.png`), target, constants.COPYFILE_EXCL);
       committed.push(target);
@@ -318,9 +345,10 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
   const work = await mkdtemp(join(output, '.life-media-'));
   const videoPath = join(output, 'video.mp4');
   const subtitlePath = join(output, 'captions.srt');
+  const coverPath = join(output,'cover.jpg');
   const committed: string[] = [];
   try {
-    await copyFile(font, join(work, 'font.bin'));
+    await prepareFonts(work,font,input.look);
     await writeFile(join(work, 'brand.txt'), '普通人的 AI 实操');
     const verified = await prepareProofImages(work, parsed.map(s => s.visual), ffmpeg, command);
     if (ttsMode === 'batch') {
@@ -333,14 +361,22 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     }
     const clips: string[] = [], wavs: string[] = [], captions: string[] = [];
     let frames = 0;
-    const palette = lifePaletteFor(parsed[0]!.visual.prop);
-    const background = await prepareLifeBackdrop(work, palette);
+    const palette = lifePaletteFor(parsed[0]!.visual.prop,input.look);
+    const background = await prepareLifeBackdrop(work,palette,input.look);
     let previous: { plan: LifeMotion; pose: [number, number] } | undefined;
     const motion: LifeMediaResult['motion'] = { renderer: LIFE_MOTION_RENDERER, matched: 0, handoffs: 0 };
     for (const [index, scene] of parsed.entries()) {
       const scenePrefix = `s${index}`;
-      const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, background, index === 0, verified);
+      const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, background, index === 0, verified,input.look);
       const sceneText = await prepareSceneText(work, scenePrefix, scene, plan, index, parsed.length);
+      if (index === 0) {
+        const plate = await prepareLifeBackdrop(work,palette,input.look,false);
+        await composeStill(ffmpeg,work,plate,plan,sceneText('10',()=>0,0,true),'cover.jpg');
+        const decoded = JSON.parse(await command(ffprobe,['-v','error','-show_entries','stream=codec_name,width,height','-of','json','cover.jpg'],work));
+        const [cover] = Array.isArray(decoded?.streams) ? decoded.streams : [];
+        if (decoded?.streams?.length !== 1 || cover?.codec_name !== 'mjpeg' || cover.width !== width || cover.height !== height)
+          throw new Error('抖音封面须为 1080×1920 的独立 JPEG');
+      }
       const bridge = previous && !previous.plan.fixedSurface && !plan.fixedSurface ? bridgeHero(previous.plan, plan, previous.pose) : undefined;
       if (bridge) motion[bridge.kind === 'match' ? 'matched' : 'handoffs']++;
       const audioCues: {prefix: string; audio: string; cueFrames: number}[] = [];
@@ -393,6 +429,13 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
             const ease = bridgeEase(clock);
             x = `${layer.x}+(${bridge.from[0] - layer.x})*${ease}`;
             y = `${layer.y}+(${bridge.from[1] - layer.y})*${ease}`;
+          } else if (layer.track?.length) {
+            const stops = layer.track;
+            const axis = (k: 'x' | 'y') => stops.slice(1).reduce((expr,stop,i) => {
+              const span = Math.max(1/FPS,Math.min(.34,enterAt(stop.beat)-enterAt(stops[i]!.beat)));
+              return `${expr}+(${stop[k]-stops[i]![k]})*(1-${eased(clock,enterAt(stop.beat),span)})`;
+            },String(stops[0]![k]));
+            x = axis('x'); y = axis('y');
           } else {
             const delay = layer.beat === undefined ? layer.delay : enterAt(layer.beat, layer.delay);
             const ease = eased(clock, delay, layer.length);
@@ -419,9 +462,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         ].join(',');
         // Recompose only the interactive foreground window on the same full-bleed backdrop.
         // Even when the hero enters/exits or moves between layouts, it cannot leak into app chrome.
-        const crop = `crop=${safe.right - safe.left}:${safe.bottom - safe.top}:${safe.left}:${safe.top}`;
-        const graph = `[0:v]format=yuv420p,split[stage][paper];${overlays.join(';')};[layer${layers.length}]${filter},${crop}[safe];` +
-          `[paper][safe]overlay=${safe.left}:${safe.top},setsar=1[picture]`;
+        const graph = safePictureGraph(overlays,layers.length,filter);
         await command(ffmpeg, ['-v', 'error', '-y', '-filter_complex_threads', '2',
           '-loop', '1', '-framerate', String(FPS), '-i', plan.background, ...layers.flatMap(layer => ['-i', layer.file]),
           '-filter_complex', graph, '-map', '[picture]', '-an', '-frames:v', String(cueFrames), '-c:v', 'libx264', '-threads', '2',
@@ -450,11 +491,11 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       || Math.abs(rendered.duration - duration) > 0.12 || audio?.codec_name !== 'aac' || audio.sample_rate !== String(HZ)) throw new Error('成片未通过视频规格、音轨或时长检查');
     await assertFaststart(join(work, 'video.mp4'));
     await command(ffmpeg, ['-v', 'error', '-xerror', '-i', 'video.mp4', '-f', 'null', '-'], work);
-    for (const [name, path] of [['video.mp4', videoPath], ['captions.srt', subtitlePath]] as const) {
+    for (const [name, path] of [['video.mp4',videoPath], ['captions.srt',subtitlePath], ['cover.jpg',coverPath]] as const) {
       await copyFile(join(work, name), path, constants.COPYFILE_EXCL);
       committed.push(path);
     }
-    return { videoPath, subtitlePath, durationSeconds: rendered.duration, motion };
+    return { videoPath, coverPath, subtitlePath, durationSeconds: rendered.duration, motion };
   } catch (error) {
     await Promise.all(committed.map(path => rm(path, { force: true })));
     throw error;

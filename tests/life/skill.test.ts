@@ -27,7 +27,7 @@ test('Pi discovers only canonical entrypoints; workflow references resolve', asy
   }
   await checkLinks(new URL('references/routing.md', tool));
   let last = 0;
-  for (const step of ['select --board', 'check --episode', 'layout --episode', 'run --board', 'verify --id']) {
+  for (const step of ['select --board', 'direction --board', 'check --episode', 'layout --episode', 'run --board', 'verify --id']) {
     const next = text.indexOf(`npm run life -- ${step}`, last);
     assert.ok(next >= last, `missing or out-of-order step: ${step}`);
     last = next + step.length;

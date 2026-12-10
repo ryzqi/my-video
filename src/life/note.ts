@@ -4,6 +4,8 @@ import { join, resolve } from 'node:path';
 import type { LifeNoteCard, LifeNoteCoverLayout } from './editorial.ts';
 import { command, projectOutput, chooseFont, draw, writeTextLines, wrap, layoutUnits } from './media.ts';
 import { lifePaletteFor, prepareCoverArt, type LifeVisual } from './motion.ts';
+import { alternateNoteCover, preparePrintCover } from './note-cover.ts';
+import { prepareProofImages } from './proof-images.ts';
 
 export const LIFE_NOTE_FILES = ['01-封面.jpg', '02-对照.jpg', '03-机制.jpg', '04-例子.jpg', '05-行动.jpg'] as const;
 const width = 1080, height = 1440;
@@ -12,9 +14,9 @@ const section = ['要解决什么', '先看条件', '为什么', '照着做', '�
 const coverPositions = {
   'headline-first': { titleY: 281, detailY: 404, artY: 716 },
   'illustration-first': { titleY: 805, detailY: 928, artY: 260 },
-} satisfies Record<LifeNoteCoverLayout, {titleY: number; detailY: number; artY: number}>;
+} as const;
 
-export function prepareLifeNote(cards: LifeNoteCard[]) {
+export function prepareLifeNote(cards: LifeNoteCard[], routedCover?: LifeNoteCoverLayout) {
   if (!Array.isArray(cards) || cards.length !== LIFE_NOTE_FILES.length) throw new Error('需要独立的 5 页小红书图文 xhs_cards，不从视频自动截图');
   return cards.map(({role, headline, detail, items, cover_layout}, index) => {
     const split = (text: string, units: number, rows: number, field: string) => {
@@ -34,7 +36,7 @@ export function prepareLifeNote(cards: LifeNoteCard[]) {
       return lines;
     };
     return {
-      role, ...(role === 'cover' ? {cover_layout: cover_layout ?? 'headline-first'} : {}),
+      role, ...(role === 'cover' ? {cover_layout: cover_layout ?? routedCover ?? 'headline-first'} : {}),
       headline: split(headline, index === 0 ? 12 : 15, 2, '标题'), detail: split(detail, 24, 3, '说明'),
       items: items.map(item => ({label: split(item.label, 13, 1, '对照标签'), text: split(item.text, 21, 3, '对照说明')})),
     };
@@ -44,11 +46,11 @@ export function prepareLifeNote(cards: LifeNoteCard[]) {
 /** Static paper edition. Authored card text only; no video frames, TTS or browser. */
 export async function renderLifeNote(input: {
   cards: LifeNoteCard[]; prop: LifeVisual['prop']; outputDir: string; fontFile?: string; ffmpeg?: string; ffprobe?: string;
-  compareCovers?: boolean;
+  compareCovers?: boolean; coverLayout?: LifeNoteCoverLayout; coverVisual?: LifeVisual;
 }) {
-  const cards = prepareLifeNote(input.cards);
+  const cards = prepareLifeNote(input.cards, input.coverLayout);
   const coverLayout = cards[0]!.cover_layout ?? 'headline-first';
-  const alternateLayout = coverLayout === 'headline-first' ? 'illustration-first' : 'headline-first';
+  const alternateLayout = alternateNoteCover(coverLayout);
   const alternateName = `封面备选-${alternateLayout}.jpg`;
   const pages = cards.map((page, index) => ({page, index, name: String(LIFE_NOTE_FILES[index]!)}));
   if (input.compareCovers) {
@@ -63,40 +65,49 @@ export async function renderLifeNote(input: {
     const ffmpeg = tool(input.ffmpeg, 'ffmpeg'), ffprobe = tool(input.ffprobe, 'ffprobe');
     const p = lifePaletteFor(input.prop);
     await prepareCoverArt(join(work, 'prop.pam'), input.prop, p);
+    const needsCrops = pages.some(({page}) => page.cover_layout === 'split-proof' || page.cover_layout === 'contact-sheet');
+    const files = needsCrops && input.coverVisual ? await prepareProofImages(work, [input.coverVisual], ffmpeg, command) : new Map<string,string>();
     const [brand] = await writeTextLines(work, 'brand', ['普通人的 AI 实操']);
     const box = (x: number, y: number, w: number, h: number, fill: string) =>
       `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=0x${fill}:t=fill`;
     for (const [renderIndex, {page, index, name}] of pages.entries()) {
-      const cover = page.cover_layout ? coverPositions[page.cover_layout] : undefined;
-      const tagColor = index === 0 || index === 4 ? p.accent : p.punch;
-      const prefix = `n${renderIndex}`;
-      const labels = await writeTextLines(work, `${prefix}-labels`, [section[index]!, `0${index + 1} / 05`]);
-      const title = await writeTextLines(work, `${prefix}-title`, page.headline);
-      const deck = await writeTextLines(work, `${prefix}-deck`, page.detail);
-      const filters = [
-        box(85, 101, 13, 42, tagColor), box(85, 158, 909, 2, p.line), box(85, 1294, 909, 2, p.line),
-        draw(brand!, 29, 120, 109, p.soft), draw(labels[0]!, 30, 86, 204, p.soft),
-        draw(labels[1]!, 29, 878, 1328, p.soft),
-        ...title.map((file, row) => draw(file, cover ? 72 : 59, 85, (cover?.titleY ?? 281) + row * 90, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)),
-        ...deck.map((file, row) => draw(file, 39, 89, (cover?.detailY ?? 404) + (title.length - 1) * 80 + row * 52, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)),
-      ];
-      for (const [j, item] of page.items.entries()) {
-        const y = 702 + j * 272;
-        const label = (await writeTextLines(work, `${prefix}-i${j}-label`, item.label))[0]!;
-        const rows = await writeTextLines(work, `${prefix}-i${j}-body`, item.text);
-        const filled = page.role === 'compare' || page.role === 'action';
-        const fill = j === 0 ? p.field : p.white;
-        filters.push(...(filled ? [box(86, y, 908, 243, fill)] : [box(86, y, 908, 2, p.line)]),
-          box(106, y + 31, 9, 35, j === 0 ? p.accent : p.punch),
-          draw(label, 39, 137, y + 29, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`),
-          ...rows.map((file, n) => draw(file, 40, 139, y + 94 + n * 49, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)));
+      let inputArgs: string[], graph: string;
+      const layout = page.cover_layout;
+      if (layout && layout !== 'headline-first' && layout !== 'illustration-first') {
+        ({inputArgs, graph} = await preparePrintCover({layout, work, prefix: `n${renderIndex}`, page,
+          compare: input.cards[1]!, example: input.cards[3]!, visual: needsCrops && (layout === 'split-proof' || layout === 'contact-sheet') ? input.coverVisual : undefined, files, propFile: 'prop.pam'}));
+      } else {
+        const cover = layout ? coverPositions[layout] : undefined;
+        const tagColor = index === 0 || index === 4 ? p.accent : p.punch;
+        const prefix = `n${renderIndex}`;
+        const labels = await writeTextLines(work, `${prefix}-labels`, [section[index]!, `0${index + 1} / 05`]);
+        const title = await writeTextLines(work, `${prefix}-title`, page.headline);
+        const deck = await writeTextLines(work, `${prefix}-deck`, page.detail);
+        const filters = [
+          box(85, 101, 13, 42, tagColor), box(85, 158, 909, 2, p.line), box(85, 1294, 909, 2, p.line),
+          draw(brand!, 29, 120, 109, p.soft), draw(labels[0]!, 30, 86, 204, p.soft),
+          draw(labels[1]!, 29, 878, 1328, p.soft),
+          ...title.map((file, row) => draw(file, cover ? 72 : 59, 85, (cover?.titleY ?? 281) + row * 90, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)),
+          ...deck.map((file, row) => draw(file, 39, 89, (cover?.detailY ?? 404) + (title.length - 1) * 80 + row * 52, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)),
+        ];
+        for (const [j, item] of page.items.entries()) {
+          const y = 702 + j * 272;
+          const label = (await writeTextLines(work, `${prefix}-i${j}-label`, item.label))[0]!;
+          const rows = await writeTextLines(work, `${prefix}-i${j}-body`, item.text);
+          const filled = page.role === 'compare' || page.role === 'action';
+          const fill = j === 0 ? p.field : p.white;
+          filters.push(...(filled ? [box(86, y, 908, 243, fill)] : [box(86, y, 908, 2, p.line)]),
+            box(106, y + 31, 9, 35, j === 0 ? p.accent : p.punch),
+            draw(label, 39, 137, y + 29, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`),
+            ...rows.map((file, n) => draw(file, 40, 139, y + 94 + n * 49, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)));
+        }
+        if (cover) filters.push(box(85, cover.artY, 909, 515, p.field));
+        graph = cover
+          ? `[0:v]${filters.join(',')}[base];[1:v]scale=485:485[prop];[base][prop]overlay=298:${cover.artY + 14}[out]`
+          : `[0:v]${filters.join(',')}[out]`;
+        inputArgs = ['-f', 'lavfi', '-i', `color=c=0x${p.paper}:s=${width}x${height}`, ...(cover ? ['-i','prop.pam'] : [])];
       }
-      if (cover) filters.push(box(85, cover.artY, 909, 515, p.field));
-      const graph = cover
-        ? `[0:v]${filters.join(',')}[base];[1:v]scale=485:485[prop];[base][prop]overlay=298:${cover.artY + 14}[out]`
-        : `[0:v]${filters.join(',')}[out]`;
-      await command(ffmpeg, ['-v', 'error', '-filter_complex_threads', '1', '-f', 'lavfi', '-i', `color=c=0x${p.paper}:s=${width}x${height}`,
-        ...(cover ? ['-i', 'prop.pam'] : []), '-filter_complex', graph, '-map', '[out]', '-frames:v', '1',
+      await command(ffmpeg, ['-v', 'error', '-filter_complex_threads', '1', ...inputArgs, '-filter_complex', graph, '-map', '[out]', '-frames:v', '1',
         '-c:v', 'mjpeg', '-threads', '1', '-q:v', '2', name], work);
       const output = JSON.parse(await command(ffprobe, ['-v','error','-select_streams','v:0','-show_entries',
         'stream=codec_name,width,height','-of','json', name], work)) as { streams?: {codec_name: string; width: number; height: number}[] };

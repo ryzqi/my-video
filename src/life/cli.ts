@@ -6,7 +6,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lifeEvidenceKey, selectLifeTopics } from './selection.ts';
 import { LIFE_TOPIC_SOURCES } from './topic-sources.ts';
-import { entryDraftProblems } from './attention.ts';
+import { audienceFirstLine, entryDraftProblems, planLifeHooks } from './attention.ts';
 import { solutionDraftProblems } from './solution.ts';
 import { lifeTtsMode, prepareLifeScenes, projectOutput, renderLifeStoryboard } from './media.ts';
 import { prepareLifeNote, renderLifeNote } from './note.ts';
@@ -15,6 +15,8 @@ import { reviewLifeWriting } from './writing.ts';
 import { exportLifeDelivery, lifeDeliveryDate, locateLifeDelivery, verifyLifeDelivery } from './delivery.ts';
 import { appendLifeMetricRecord, buildLifeMetricsReport, renderLifeMetricsMarkdown, validateLifeMetricHistory, validateLifeMetricRecord, type LifeMetricHistory } from './metrics.ts';
 import { validateLifeEditorial, type LifeEditorial } from './editorial.ts';
+import { chooseLifeCreativeDirection, LIFE_LOOK_PLAYBOOK, openingEcho, readRecentLifeDirections,
+  type LifeCreativeDirection } from './creative-direction.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -23,6 +25,7 @@ const usage = `普通人的 AI 实操
   npm run life -- sources
   npm run life -- practice-proof --receipt <input/life/practice/记录.json>
   npm run life -- select --board <项目内 JSON>
+  npm run life -- direction --board <项目内 JSON> --id <已入围选题 ID>
   npm run life -- check --episode <项目内 JSON>
   npm run life -- layout --episode <项目内 JSON>
   npm run life -- storyboard --episode <项目内 JSON> --out <项目内新目录>
@@ -119,19 +122,27 @@ function config(value: unknown): Config {
   return { voice: voice(), ffmpeg: media(c.ffmpeg, 'ffmpeg'), ffprobe: media(c.ffprobe, 'ffprobe') };
 }
 
-async function writeLifeStoryboard(draft: LifeEditorial, destination: string): Promise<void> {
+const directionFor = async (draft: LifeEditorial) => chooseLifeCreativeDirection(draft, await readRecentLifeDirections(join(root, 'output'), draft.id));
+const firstLine = (draft: LifeEditorial) => audienceFirstLine(draft.scenes[0]?.narration ?? '');
+const coverEvidence = (draft: LifeEditorial) => {
+  const visuals = draft.scenes.flatMap(scene => scene.visual ? [scene.visual] : []);
+  // Candidate and final covers must use the same factual input when layout alone is changed.
+  return visuals.find(visual => visual.layout === 'compare' && visual.panels?.filter(panel => panel.image_sha256).length === 2)
+    ?? visuals.find(visual => visual.panels?.some(panel => panel.image_sha256));
+};
+async function writeLifeStoryboard(draft: LifeEditorial, destination: string, direction: LifeCreativeDirection): Promise<void> {
   const blockers = reviewLifeWriting(draft).issues.filter(issue => issue.level === 'error');
   if (blockers.length) throw new Error(`先改公开文案：${JSON.stringify(blockers)}`);
   const c = config(await input('config/life.cosyvoice.example.json'));
   const outputDir = await projectOutput(destination, {createNew: true});
   try {
-    const images = await renderLifeStoryboard({scenes: draft.scenes, outputDir,
+    const images = await renderLifeStoryboard({scenes: draft.scenes, outputDir, look: direction.videoLook,
       fontFile: c.voice.fontFile, ffmpeg: c.ffmpeg});
     const cards = draft.xhs_cards;
     const note = cards && await renderLifeNote({cards, prop: draft.scenes[0]!.visual!.prop,
       outputDir: join(outputDir, '小红书'), fontFile: c.voice.fontFile, ffmpeg: c.ffmpeg, ffprobe: c.ffprobe,
-      compareCovers: true});
-    json({id: draft.id, status: 'static_layout_only', images, ...(note ? {note} : {}),
+      compareCovers: true, coverLayout: direction.noteCover, coverVisual: coverEvidence(draft)});
+    json({id: draft.id, status: 'static_layout_only', direction, images, ...(note ? {note} : {}),
       scope: note ? '抖音停稳分镜与最长字幕、小红书五页及备选封面，均为配音前排版样张。'
         : '与正式渲染共用构图和文字；每镜停稳状态与最长字幕，不证明语音或运动质量。'});
   } catch (error) {
@@ -162,25 +173,36 @@ export async function lifeMain(args: string[]): Promise<number> {
     json(result);
     return result.shortlist.length ? 0 : 2;
   }
+  if (command === 'direction') {
+    const opt = flags(tail, ['--board', '--id']);
+    const id = opt('--id');
+    const chosen = selectLifeTopics(await input(opt('--board')), new Date().toISOString()).shortlist.find(row => row.id === id);
+    if (!chosen) throw new Error('创意策划只接受已入围选题（shortlist）');
+    await verifyPractice(chosen);
+    const recent = await readRecentLifeDirections(join(root, 'output'), id);
+    json({id, looks: LIFE_LOOK_PLAYBOOK, recent, hooks: planLifeHooks(chosen, recent.flatMap(row => row.hooks ? [row.hooks] : []))});
+    return 0;
+  }
   if (command === 'layout' || command === 'storyboard') {
     const opt = flags(tail, command === 'layout' ? ['--episode'] : ['--episode', '--out']);
     const { assertLifeNarrativeReady, assertLifePublicationAllowed } = await import('./editorial.ts');
     const draft = assertLifeNarrativeReady(await input(opt('--episode')));
     assertLifePublicationAllowed(draft);
+    const direction = await directionFor(draft);
     if (command === 'storyboard') {
-      await writeLifeStoryboard(draft, opt('--out'));
+      await writeLifeStoryboard(draft, opt('--out'), direction);
       return 0;
     }
     const cards = draft.xhs_cards;
     if (!cards) throw new Error('排版需有五页独立 xhs_cards');
     const scenes = prepareLifeScenes(draft.scenes, 'zh-CN');
     json({
-      id: draft.id,
+      id: draft.id, direction,
       scenes: scenes.map((scene, i) => ({
         scene: i + 1, headline: scene.headline, detail: scene.detail,
         captions: scene.captionLines, visual: scene.visual,
       })),
-      note: prepareLifeNote(cards),
+      note: prepareLifeNote(cards, direction.noteCover),
     });
     return 0;
   }
@@ -190,14 +212,16 @@ export async function lifeMain(args: string[]): Promise<number> {
     const draft = assertLifeNarrativeReady(await input(opt('--episode')));
     const cards = draft.xhs_cards;
     if (!cards) throw new Error('当前工作流需要 xhs_cards（5 页独立小红书图文）；旧稿补齐后再制作');
-    if (draft.risk === 'low') prepareLifeNote(cards);
+    const direction = await directionFor(draft);
+    if (draft.risk === 'low') prepareLifeNote(cards, direction.noteCover);
+    const repeatsOpeningOf = openingEcho(firstLine(draft), direction.recent);
     const writing = reviewLifeWriting(draft);
     const blockers = writing.issues.filter(issue => issue.level === 'error');
     if (command === 'check') {
       if (draft.risk === 'low') {
         prepareLifeScenes(draft.scenes, 'zh-CN');
       }
-      json({ id: draft.id, risk: draft.risk, sources: draft.sources.length, claims: draft.claims.length, xhs_pages: cards.length,
+      json({ id: draft.id, risk: draft.risk, sources: draft.sources.length, claims: draft.claims.length, xhs_pages: cards.length, direction, ...(repeatsOpeningOf ? {repeats_opening_of: repeatsOpeningOf} : {}),
         decision: draft.risk !== 'low' ? 'human_review_required' : blockers.length ? 'revise_writing' : 'structure_checked', writing });
       return draft.risk === 'low' && !blockers.length ? 0 : 2;
     }
@@ -214,6 +238,14 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
     const entryProblems = entryDraftProblems(chosen.entry, draft);
     if (entryProblems.length) throw new Error(`双端入口未兑现：
 ${entryProblems.join('\n')}`);
+    const hooks = draft.hook_lenses;
+    if (hooks) {
+      const mode = chosen.practice.community ? [planLifeHooks(chosen)]
+        : [planLifeHooks(chosen, [], 'share'), planLifeHooks(chosen, [], 'pitfall')];
+      if (!mode.some(({eligible}) => eligible.douyin.includes(hooks.douyin) && eligible.xhs.includes(hooks.xhs))) {
+        throw new Error('开头思路与入围选题类型或现有证据不匹配；重新运行 life direction，或省略未采用的 hook_lenses');
+      }
+    }
     const explanationAnchor = lifeEvidenceKey(chosen.depth.explanation.fact_url);
     const matchedSources = new Set(draft.sources.filter(source =>
       source.kind === 'primary' && lifeEvidenceKey(source.url) === explanationAnchor).map(source => source.id));
@@ -249,13 +281,17 @@ ${practiceProblems.join('\n')}`);
       const common = { ffmpeg: c.ffmpeg, ffprobe: c.ffprobe };
       const assembled = join(lock, 'assembled');
       const note = join(assembled, 'note');
-      await renderLifeNote({ ...common, fontFile: c.voice.fontFile, cards, prop: draft.scenes[0]!.visual!.prop, outputDir: note });
+      await renderLifeNote({ ...common, fontFile: c.voice.fontFile, cards, prop: draft.scenes[0]!.visual!.prop, outputDir: note,
+        coverLayout: direction.noteCover, coverVisual: coverEvidence(draft) });
       await writeFile(join(note, '笔记.md'), formatLifePublishingCopy('xhs', draft.copy.xhs), { flag: 'wx' });
       const videoDir = join(assembled, 'video');
-      await renderLifeVideo({ ...common, ...c.voice, language: 'zh-CN', scenes: draft.scenes, outputDir: videoDir });
+      await renderLifeVideo({ ...common, ...c.voice, language: 'zh-CN', scenes: draft.scenes, outputDir: videoDir, look: direction.videoLook });
       await writeFile(join(videoDir, 'copy.md'), formatLifePublishingCopy('douyin', draft.copy.douyin), { flag: 'wx' });
       await write(join(assembled, 'editorial.json'), draft);
-      await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of });
+      await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of, creative_direction: {
+        videoLook: direction.videoLook, noteCover: direction.noteCover, source: direction.source, firstLine: firstLine(draft),
+        ...(draft.hook_lenses ? {hooks: draft.hook_lenses} : {}),
+      } });
       const dest = await exportLifeDelivery({ assembled, outputDir: output, id: draft.id, date, state: status });
       json({ id: draft.id, status, path: relative(root, join(dest, draft.id)), formats: {douyin: 'video', xhs: 'image_note'} });
       return 0;

@@ -79,11 +79,11 @@ try {
     note: { images: string[]; coverLayout: string; alternateCover: { layout: string; image: string } };
   };
   assert.equal(images.length, draft.scenes.length);
-  assert.equal(note.coverLayout, 'headline-first');
-  assert.equal(note.alternateCover.layout, 'illustration-first');
+  assert.equal(note.coverLayout, 'split-proof');
+  assert.notEqual(note.alternateCover.layout, note.coverLayout);
   const noteDir = join(out, '小红书');
   assert.deepEqual(note.images, LIFE_NOTE_FILES.map(name => join(noteDir, name)));
-  assert.deepEqual((await readdir(noteDir)).sort(), [...LIFE_NOTE_FILES, '封面备选-illustration-first.jpg'].sort());
+  assert.deepEqual((await readdir(noteDir)).sort(), [...LIFE_NOTE_FILES, `封面备选-${note.alternateCover.layout}.jpg`].sort());
   const proofs = [...images, ...note.images, note.alternateCover.image];
   const hash = async (path: string) => createHash('sha256').update(await readFile(path)).digest('hex');
   const before = await Promise.all(proofs.map(hash));
@@ -120,10 +120,11 @@ try {
   const chosenLayout = await cli('layout', '--episode', episode);
   assert.equal(chosenLayout.status, 0, chosenLayout.stderr);
   assert.deepEqual(JSON.parse(chosenLayout.stdout).note[0], {
-    ...JSON.parse(layout.stdout).note[0], cover_layout: 'illustration-first',
+    ...JSON.parse(layout.stdout).note[0], cover_layout: note.alternateCover.layout,
   });
   const deliveryNote = join(dir, 'delivery-note');
-  const selected = await renderLifeNote({cards: draft.xhs_cards, prop: draft.scenes[0].visual.prop,
+  const selected = await renderLifeNote({cards: draft.xhs_cards,
+    coverVisual: draft.scenes[0].visual, prop: draft.scenes[0].visual.prop,
     outputDir: deliveryNote, fontFile: join(cwd, 'assets/fonts/NotoSansSC-VF.ttf')});
   assert.deepEqual((await readdir(deliveryNote)).sort(), [...LIFE_NOTE_FILES].sort());
   assert.deepEqual(await Promise.all(selected.images.map(hash)),
@@ -135,7 +136,7 @@ try {
   await assert.rejects(renderLifeVideo({language:'zh-CN', scenes:[badScene], outputDir:join(dir,'bad-asset'),
     fontFile:join(cwd,'assets/fonts/NotoSansSC-VF.ttf'), ttsExecutable:'must-not-run-if-asset-is-missing', ttsArgs:['{jobFile}']}),
     /实操裁片：缺少/, 'verify actual files before launching the voice process');
-  const video = await renderLifeVideo({language: 'zh-CN', scenes: draft.scenes, outputDir: join(dir, 'media'),
+  const video = await renderLifeVideo({language: 'zh-CN', scenes: draft.scenes, outputDir: join(dir, 'media'), look: 'proof-board',
     fontFile: join(cwd, 'assets/fonts/NotoSansSC-VF.ttf'),
     ttsExecutable: process.execPath, ttsArgs: [join(cwd, 'tests/life/tts-fixture.mjs'), '{jobFile}']});
   await writeFile(join(dir, 'media-result.json'), JSON.stringify({

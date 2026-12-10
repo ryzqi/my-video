@@ -1,0 +1,257 @@
+{
+  "schema_version": "2.0.0",
+  "id": "photo-filename-demo",
+  "pillar": "everyday",
+  "topic": "照片要批量改名，先用 PowerRename 看预览",
+  "risk": "low",
+  "risk_factors": [],
+  "sources": [
+    {
+      "id": "power-rename",
+      "kind": "primary",
+      "url": "https://learn.microsoft.com/en-us/windows/powertoys/powerrename",
+      "title": "Microsoft Learn: PowerRename utility for Windows",
+      "accessed_at": "2026-12-09",
+      "excerpt": "Check the expected rename results in a preview window before finalizing a bulk rename."
+    }
+  ],
+  "claims": [
+    {
+      "id": "preview-rename",
+      "source_ids": [
+        "power-rename"
+      ],
+      "zh": "PowerRename 可以在提交批量重命名前预览新旧文件名。"
+    }
+  ],
+  "copy": {
+    "douyin": {
+      "title": "照片改名，先看这一列再点确认",
+      "body": "PowerRename 可以批量改名。先选几张副本，把地名替换成同一个写法，预览里确认编号和后缀没变再应用。Windows 上要先启用 PowerRename。",
+      "topics": [
+        "照片整理",
+        "文件管理"
+      ]
+    },
+    "xhs": {
+      "title": "照片批量改名怎么先预览？",
+      "body": "文件夹里的地名写乱了，可以用 Windows 的 PowerRename 批量改。先复制三张照片；在资源管理器里选中它们，从右键打开 PowerRename。搜索“旅游”，替换为“青岛”，先看预览中的原名和新名。编号和扩展名不该跟着变。没启用 PowerRename 时右键不会有这个入口。",
+      "topics": [
+        "照片重命名",
+        "Windows技巧"
+      ]
+    }
+  },
+  "scenes": [
+    {
+      "narration": "PowerRename 能批量改文件名。别急着提交，先看预览。",
+      "headline": "批量改名先看预览",
+      "detail": "逐项核对变化的文件名",
+      "claim_ids": [],
+      "beat": "hook",
+      "visual": {
+        "layout": "moment",
+        "prop": "screen",
+        "labels": [
+          "看预览"
+        ],
+        "panels": [
+          {
+            "title": "改名前",
+            "lines": [
+              "旅游一.jpg",
+              "旅游二.jpg"
+            ],
+            "focus": 1
+          }
+        ]
+      }
+    },
+    {
+      "narration": "相册里同一个地名写了两种格式。先选本次想改的三张，别把整个文件夹都算进去。",
+      "headline": "只选想改的文件",
+      "detail": "别先对整文件夹动手",
+      "claim_ids": [],
+      "beat": "stakes",
+      "visual": {
+        "layout": "moment",
+        "prop": "screen",
+        "labels": [
+          "三张起步"
+        ],
+        "panels": [
+          {
+            "title": "照片列表",
+            "lines": [
+              "旅游一.jpg",
+              "旅游二.jpg"
+            ],
+            "focus": 0
+          }
+        ]
+      },
+      "bridge": "从待改名单转到选区，只留下要处理的三张。"
+    },
+    {
+      "narration": "在 Windows 文件资源管理器里选中照片，从右键打开 PowerRename。预览会并排显示原名和新名。",
+      "headline": "原名新名一起看",
+      "detail": "看到变化再确认",
+      "claim_ids": [
+        "preview-rename"
+      ],
+      "beat": "mechanism",
+      "visual": {
+        "layout": "steps",
+        "prop": "screen",
+        "labels": [
+          "选中照片",
+          "看预览列"
+        ],
+        "panels": [
+          {
+            "title": "预览两列",
+            "lines": [
+              "原文件名",
+              "预计新名"
+            ],
+            "focus": 1
+          }
+        ]
+      },
+      "bridge": "让选中的文件进入预览，把原名放到左列。"
+    },
+    {
+      "narration": "比如把旅游换成青岛，只改匹配的词，后面的编号和扩展名要照旧。预览和预期一样，再确认。",
+      "headline": "只替换匹配的词",
+      "detail": "保留编号和扩展名",
+      "claim_ids": [],
+      "beat": "example",
+      "visual": {
+        "layout": "compare",
+        "prop": "screen",
+        "labels": [
+          "改前",
+          "预览"
+        ],
+        "panels": [
+          {
+            "title": "原文件名",
+            "lines": [
+              "旅游一.jpg",
+              "旅游二.jpg"
+            ]
+          },
+          {
+            "title": "预计新名",
+            "lines": [
+              "青岛一.jpg",
+              "青岛二.jpg"
+            ],
+            "focus": 1
+          }
+        ]
+      },
+      "bridge": "保留同一文件，把替换后的地名对到右列。"
+    },
+    {
+      "narration": "先拿三张副本试。只在 Windows 启用了 PowerRename 时用；预览里有意外新名就先别点应用。",
+      "headline": "拿三张副本先试",
+      "detail": "预览不对就先不应用",
+      "claim_ids": [],
+      "beat": "takeaway",
+      "visual": {
+        "layout": "resolve",
+        "prop": "screen",
+        "labels": [
+          "先试副本"
+        ],
+        "panels": [
+          {
+            "title": "确认前",
+            "lines": [
+              "只改变地名",
+              "保留编号后缀"
+            ],
+            "focus": 1
+          }
+        ]
+      },
+      "bridge": "用刚出现的两列作为确认前核对清单。"
+    }
+  ],
+  "xhs_cards": [
+    {
+      "role": "cover",
+      "headline": "照片批量改名，先看预览",
+      "detail": "Windows 用 PowerRename 先核对新旧文件名",
+      "items": [],
+      "claim_ids": []
+    },
+    {
+      "role": "compare",
+      "headline": "先核对会改动哪里",
+      "detail": "同一张照片，只改掉名称里匹配的词",
+      "items": [
+        {
+          "label": "改名前",
+          "text": "旅游一.jpg"
+        },
+        {
+          "label": "预览",
+          "text": "青岛一.jpg"
+        }
+      ],
+      "claim_ids": []
+    },
+    {
+      "role": "explain",
+      "headline": "预览这两列再确定",
+      "detail": "预览可以在正式应用之前显示结果",
+      "items": [
+        {
+          "label": "左边",
+          "text": "原文件名"
+        },
+        {
+          "label": "右边",
+          "text": "预计新名字"
+        }
+      ],
+      "claim_ids": [
+        "preview-rename"
+      ]
+    },
+    {
+      "role": "example",
+      "headline": "只改地名，保留编号",
+      "detail": "搜索旅游，替换为青岛，再看预览",
+      "items": [
+        {
+          "label": "改之前",
+          "text": "旅游二.jpg"
+        },
+        {
+          "label": "匹配后",
+          "text": "青岛二.jpg"
+        }
+      ],
+      "claim_ids": []
+    },
+    {
+      "role": "action",
+      "headline": "先用三张副本测试",
+      "detail": "仅限已启用 PowerRename 的 Windows",
+      "items": [
+        {
+          "label": "第一步",
+          "text": "选中三张副本打开工具"
+        },
+        {
+          "label": "不适用",
+          "text": "预览不对先别应用"
+        }
+      ],
+      "claim_ids": []
+    }
+  ]
+}

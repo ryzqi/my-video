@@ -31,12 +31,13 @@ export function lifeDeliveryDate(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-function deliveryPaths(id: string): Record<string, string> {
+function deliveryPaths(id: string, withCover = true): Record<string, string> {
   if (!safeId.test(id)) throw new Error('选题 ID 无效');
   const meta = `.life/${id}`;
   return {
     'editorial.json': `${meta}/editorial.json`,
     'selection.json': `${meta}/selection.json`,
+    ...(withCover ? {'video/cover.jpg': `${id}/抖音/封面.jpg`} : {}),
     'video/video.mp4': `${id}/抖音/成片.mp4`,
     'video/captions.srt': `${meta}/zh-subtitles.srt`,
     'video/copy.md': `${id}/抖音/发布素材.md`,
@@ -101,9 +102,9 @@ export async function verifyLifeDelivery(output: string, id: string, state: Deli
   if (expectedMeta !== relative(output, meta) || isAbsolute(expectedMeta) || expectedMeta.split(sep).includes('..') ||
       !(await lstat(receiptPath)).isFile()) throw new Error('交付路径或凭证无效');
   const receipt = object(JSON.parse(await readFile(receiptPath, 'utf8')));
-  if (receipt.schema_version !== '7.0.0') throw new Error('历史交付原文件未改动；核验旧凭证请使用导出时的版本');
+  if (receipt.schema_version !== '7.0.0' && receipt.schema_version !== '8.0.0') throw new Error('历史交付原文件未改动；核验旧凭证请使用导出时的版本');
   const hashes = object(receipt.hashes);
-  const paths = deliveryPaths(id);
+  const paths = deliveryPaths(id, receipt.schema_version === '8.0.0');
   if (receipt.id !== id || receipt.state !== state || receipt.date !== date ||
       Object.keys(hashes).length !== Object.keys(paths).length) throw new Error('交付凭证与选题或文件清单不一致');
   const recorded = object(receipt.paths);
@@ -141,7 +142,7 @@ export async function exportLifeDelivery(input: {
   if (await locateLifeDelivery(input.outputDir, input.id)) throw new Error('成片已存在，不覆盖');
   const hashes = await lifeInventory(input.assembled);
   if (Object.keys(hashes).length !== Object.keys(paths).length || Object.keys(paths).some(path => !hashes[path])) {
-    throw new Error('交付需要抖音视频、小红书五图、两端文案、字幕及完整元数据');
+    throw new Error('交付需要抖音视频与封面、小红书五图、两端文案、字幕及完整元数据');
   }
   await directory(input.outputDir);
   const dest = join(input.outputDir, input.date);
@@ -167,7 +168,7 @@ export async function exportLifeDelivery(input: {
       if (!internal) created.push(to);
     }
     await writeFile(join(staged, 'receipt.json'), JSON.stringify({
-      schema_version: '7.0.0', id: input.id, state: input.state, date: input.date,
+      schema_version: '8.0.0', id: input.id, state: input.state, date: input.date,
       paths, hashes,
     }, null, 2) + '\n', { flag: 'wx' });
     await rename(staged, meta);

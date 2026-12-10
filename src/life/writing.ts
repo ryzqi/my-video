@@ -3,7 +3,7 @@ import { audienceFirstLine, emptyAttentionLead } from './attention.ts';
 
 export interface WritingIssue {
   path: string;
-  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience';
+  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'copy_intro_echo' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience';
   level: 'error' | 'suggestion';
   fix: string;
 }
@@ -41,7 +41,7 @@ const onlyPlaceholder = (text: string): boolean => emptyCell.test(key(text));
 const transition = /^(首先|其次|再次|与此同时|值得注意的是|换句话说|由此可见|总而言之)[，、：:\s]/u;
 
 // Reject editorial scaffolding without treating ordinary instructions ("核对识别结果") as a test report.
-const sourceProcess = /(?:原帖(?:作者|中|里|提到|说|报告)|发帖者(?:遇到|说|表示|报告|试了|发现|建议)|作者(?:遇到|踩到|踩了|反馈|自述|试了|发现)|帖子(?:里(?:报告|说|提到)|中(?:报告|提到))|(?:选题)?线索来自|(?:独立|本次|我们|样本|本地|现场)复现|复现(?:步骤|过程|结果|得到|时)|(?:本次|这次)(?:实测|验证|测试)|实测(?:结果|对照|样本)|测试(?:回执|样本)|(?:用|拿)[^。！？\n]{0,18}样本(?:验证|复现|实测))/u;
+const sourceProcess = /(?:有(?:网友|人)在(?:论坛|社区|Reddit|Linux\s?DO|X|V2EX)(?:上|里)?(?:发帖|留言)?(?:吐槽|反馈|说自己|分享自己|提到自己)|原帖(?:作者|中|里|提到|说|报告)|发帖者(?:遇到|说|表示|报告|试了|发现|建议)|作者(?:遇到|踩到|踩了|反馈|自述|试了|发现)|帖子(?:里(?:报告|说|提到)|中(?:报告|提到))|(?:选题)?线索来自|(?:独立|本次|我们|样本|本地|现场)复现|复现(?:步骤|过程|结果|得到|时)|(?:本次|这次)(?:实测|验证|测试)|实测(?:结果|对照|样本)|测试(?:回执|样本)|(?:用|拿)[^。！？\n]{0,18}样本(?:验证|复现|实测))/iu;
 const firstPersonExperience = /(?:我(?:们)?(?:刚|最近|亲测|实测|实操|自己试|测试|复现|也遇到|也踩|踩过|之前也|以前|用过|试了|试过|用了|学会|学到|发现)|我(?:们)?(?:把|拿|用|一开始|后来)[^。！？\n]{0,28}(?:踩坑|测了|试了|试过|复现|发现|才知道)|亲测(?:有效|可用)|本人实测)/u;
 
 /** A local lint, not a writing score or a verifier for claims, tone, or originality. */
@@ -108,6 +108,15 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
   const copyBodies = [draft.copy.douyin.body, draft.copy.xhs.body].map(key);
   if (nearDuplicate(draft.copy.douyin.body, draft.copy.xhs.body)) {
     add('copy.xhs.body', 'copy_near_duplicate', 'error', '两端正文近似复用。保留相同事实与必要背景，分享按工具→痛点→用法，踩坑按问题→办法；抖音精简说明，小红书另写可照做的步骤和验证条件，不为去重删掉前提。');
+  } else {
+    // Shared names, individual facts and board search terms are expected. Two copied
+    // sentences followed by different material are still a recycled introduction.
+    const intro = (body: string) => segments(body).slice(0, 2).map(key);
+    const dy = intro(draft.copy.douyin.body), xhs = intro(draft.copy.xhs.body);
+    if (dy.length === 2 && xhs.length === 2 && dy[0] === xhs[0] && dy[1] === xhs[1]
+      && Array.from(dy.join('')).length >= 26) {
+      add('copy.xhs.body', 'copy_intro_echo', 'error', '两端连续照搬了同两句开场。共享工具名和事实没问题；抖音写眼前的症状或操作，小红书写可回查的入口、条件或检查点。');
+    }
   }
   for (const [index, platform] of (['douyin', 'xhs'] as const).entries()) {
     const { title, body, topics } = draft.copy[platform];

@@ -99,3 +99,72 @@ test('release check and production paths block withheld answers before TTS or bo
     await rm(dir, {recursive: true, force: true});
   }
 });
+
+test('the hook desk routes by evidence, and recent lenses cannot turn a report into proof', async () => {
+  const {planLifeHooks} = await import('../../src/life/attention.ts');
+  const topic = JSON.parse(await readFile(new URL('tests/life/board.example.json', root), 'utf8')).topics[0];
+  topic.practice.community.kind = 'pitfall';
+  const proof = planLifeHooks(topic);
+  assert.equal(proof.mode, 'pitfall');
+  assert.equal(proof.douyin[0]!.id, 'same-input');
+  assert.equal(proof.xhs[0]!.id, 'input-pair');
+  assert.equal(proof.douyin.length, 2);
+  assert.notDeepEqual(proof.douyin.map(b => b.ask), proof.xhs.map(b => b.ask));
+  assert.ok(proof.douyin[0]!.anchors.includes(topic.depth.explanation.discriminator));
+  const varied = planLifeHooks(topic, [{douyin: proof.douyin[0]!.id, xhs: proof.xhs[0]!.id}]);
+  assert.notEqual(varied.douyin[0]!.id, proof.douyin[0]!.id);
+  assert.notEqual(varied.xhs[0]!.id, proof.xhs[0]!.id);
+  assert.deepEqual(new Set(varied.eligible.douyin), new Set(proof.eligible.douyin));
+  delete topic.practice.test;
+  topic.decision.model = '比较两种设备上的两份独立文档';
+  topic.depth.explanation.discriminator = '新旧任务的纸张和拍摄条件不一致';
+  const unlike = planLifeHooks(topic);
+  assert.ok(!unlike.eligible.douyin.includes('same-input'));
+  assert.ok(unlike.eligible.xhs.includes('input-pair')); // a documented pair, not the same input
+  topic.depth.explanation.proof_kind = 'observed-association';
+  topic.practice.community.kind = 'discovery';
+  topic.format = 'demo';
+  const share = planLifeHooks(topic);
+  assert.equal(share.mode, 'share');
+  assert.equal(share.douyin[0]!.id, 'one-move');
+  assert.equal(share.xhs[0]!.id, 'pocket-steps');
+  assert.ok(!share.eligible.douyin.includes('same-input') && !share.eligible.xhs.includes('input-pair'));
+  topic.format = 'diagram';
+  assert.equal(planLifeHooks(topic).douyin[0]!.id, 'two-conditions');
+  topic.decision.options[1].action = topic.decision.options[0].action;
+  assert.ok(!planLifeHooks(topic).eligible.xhs.includes('decision-table'));
+  assert.equal(planLifeHooks(topic, [], 'pitfall').mode, 'share'); // board's actual discovery takes precedence
+  delete topic.practice.community;
+  assert.equal(planLifeHooks(topic, [], 'pitfall').mode, 'pitfall');
+});
+
+test('declared hook choices are platform-specific and optional; a visual look cannot be a free-text prompt', async () => {
+  const {validateLifeEditorial} = await import('../../src/life/editorial.ts');
+  const old = await fixture();
+  assert.ok(!Object.hasOwn(validateLifeEditorial(old), 'hook_lenses'));
+  assert.ok(!Object.hasOwn(validateLifeEditorial(old), 'video_look'));
+  const parsed = validateLifeEditorial({...old, video_look:'workflow', hook_lenses:{douyin:'symptom-remedy', xhs:'repair-card'}});
+  assert.deepEqual(parsed.hook_lenses, {douyin:'symptom-remedy', xhs:'repair-card'});
+  assert.equal(parsed.video_look, 'workflow');
+  assert.throws(() => validateLifeEditorial({...old, video_look:'unimplemented-effect'}), /video_look/);
+  assert.throws(() => validateLifeEditorial({...old, hook_lenses:{douyin:'repair-card', xhs:'pocket-steps'}}), /hook_lenses.douyin/);
+  assert.throws(() => validateLifeEditorial({...old, hook_lenses:{douyin:'symptom-remedy'}}), /hook_lenses.xhs/);
+});
+
+test('a concrete question can open a video; a hype-only opener, third-party anecdote or copied intro cannot', async () => {
+  const draft = await fixture();
+  draft.scenes[0]!.narration = '还在逐字抄通知上的门牌号吗？先找原图再识字。';
+  assert.deepEqual(reviewLifeWriting(draft).issues, []);
+  draft.scenes[0]!.narration = '这款AI工具太强了，谁用谁知道。';
+  draft.copy.douyin.title = '今天给大家分享一个宝藏工具';
+  draft.xhs_cards![0]!.detail = '有人在Reddit上发帖说自己抄错了门牌。';
+  const intro = '通知截图要提取地址，先拿清楚的原图。识别之后，还要比对门牌号和星期。';
+  draft.copy.douyin.body = intro + '只剩小图时，请发送者发文字。';
+  draft.copy.xhs.body = intro + '相册里找到图片，先辨认数字有没有糊在一起。能读清时，选中地址复制到备忘录。再把复制的数字和图片逐位看。模糊处不猜，回原消息找清楚的版本。';
+  const issues = reviewLifeWriting(draft).issues;
+  assert.deepEqual(issues.filter(i => i.code === 'formulaic_hook').map(i => i.path), ['scenes[0].narration', 'copy.douyin.title']);
+  assert.ok(issues.some(i => i.code === 'source_process' && i.path === 'xhs_cards[0].detail'));
+  assert.ok(issues.some(i => i.code === 'copy_intro_echo' && i.level === 'error'));
+  draft.copy.xhs.body = '通知截图要提取地址，先拿清楚的原图。把日期与门牌分成两项来核对。';
+  assert.ok(!reviewLifeWriting(draft).issues.some(i => i.code === 'copy_intro_echo'));
+});

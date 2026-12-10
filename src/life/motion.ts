@@ -2,6 +2,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LIFE_MOBILE } from './mobile-layout.ts';
+import type { LifeVideoLook } from './creative-direction.ts';
 
 import { proofKey } from './proof-images.ts';
 import { LIFE_LAYOUTS, LIFE_PROPS, layoutUnits, proofViewport, type LifePanel } from './visual-contract.ts';
@@ -25,7 +26,15 @@ export const LIFE_PALETTES: readonly Palette[] = [
 const byProp: Record<Prop, 0 | 1 | 2 | 3> = {
   phone: 1, screen: 1, document: 0, photo: 3, chat: 2, receipt: 0, clock: 1, calendar: 2, bag: 0, book: 3,
 };
-export const lifePaletteFor = (prop: Prop): Palette => LIFE_PALETTES[byProp[prop]]!;
+// Media palettes are tuned for ink/background contrast, not chosen randomly by episode ID.
+const lookPalettes: Record<LifeVideoLook, Palette> = {
+  documentary: {paper:'F1EBDE', ink:'253633', soft:'4D615A', field:'DDE1D0', line:'C9CEBB', punch:'AB472A', accent:'E1C876', white:'FFFCF3'},
+  'proof-board': {paper:'E4EDF0', ink:'18323F', soft:'395968', field:'D5E3E8', line:'C0D1D5', punch:'C55431', accent:'AEDAC9', white:'FAFFFF'},
+  'kinetic-type': {paper:'F3EBDC', ink:'232135', soft:'534965', field:'E4DCEE', line:'D0C5D8', punch:'6948C0', accent:'F6BF52', white:'FFF9F0'},
+  studio: {paper:'EFE8E1', ink:'302834', soft:'625065', field:'EADBD6', line:'CDBFC9', punch:'F29776', accent:'C4ADF0', white:'FFFAF6'},
+  workflow: {paper:'EBEFEA', ink:'1D373A', soft:'416059', field:'DBE8E1', line:'B7CCC5', punch:'1A7661', accent:'BADA89', white:'FBFFFB'},
+};
+export const lifePaletteFor = (prop: Prop, look?: LifeVideoLook): Palette => look ? lookPalettes[look] : LIFE_PALETTES[byProp[prop]]!;
 const { width: W, height: H, safe, caption } = LIFE_MOBILE;
 const rgb = (hex: Colour) => [0, 2, 4].map(o => Number.parseInt(hex.slice(o, o + 2), 16));
 type Point = [number, number];
@@ -173,9 +182,9 @@ function propPicture(art: Art, prop: Prop, p: Palette, paper: Colour) {
   }
 }
 
-export interface Layer { file: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number; beat?: number; wipe?: {width: number; height: number} }
+export interface Layer { file: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number; beat?: number; wipe?: {width: number; height: number}; track?: readonly {x: number; y: number; beat: number}[] }
 export interface LifeMotion {
-  background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[];
+  look?: LifeVideoLook; background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[];
   labelSlots: { x: number; y: number; beat: number }[];
   textSlots: {text: string; x: number; y: number; size: number; color: Colour; beat?: number; weight?: number}[];
   /** Authored type lives on a registered surface; never move the sheet separately from the glyphs. */
@@ -207,24 +216,52 @@ export function diagramBeats(cueFrames: readonly number[], count: number, fps: n
   });
 }
 
-export async function prepareLifeBackdrop(work: string, p: Palette): Promise<string> {
+export async function prepareLifeBackdrop(work: string, p: Palette, look?: LifeVideoLook, withCaption = true): Promise<string> {
   const bg = new Art(W, H);
   bg.paper(p.paper, p.white, p.field);
-  bg.disc(643, 835, 530, p.white, .21);
-  bg.disc(979, 920, 453, p.field, .30);
-  bg.disc(969, 1622, 364, p.field, .16);
-  // Full-bleed decorative marks are low contrast. Nothing outside the safe box is essential.
-  for (let i = 0; i < 6; i++) bg.line([878, 665 + i * 20], [1040, 819 + i * 20], 2, p.soft, .085);
-  // A quiet folio for the series and scene number. The title, proof and caption keep separate lanes.
-  bg.disc(129, 246, 9, p.punch);
-  bg.line([120, 280], [852, 280], 2, p.soft, .28);
-  bg.box(caption.x, caption.y, caption.width, caption.height, 24, p.ink);
-  const file = 'life-paper.pam';
+  if (look === 'documentary') {
+    // A clipped broadsheet edge, binding stitches and a fine double rule. The evidence itself stays untouched.
+    bg.box(72, 160, 830, 1400, 0, p.white, .58);
+    bg.line([92,170],[92,1530],2,p.soft,.28);
+    for (let y=311; y<1450; y+=115) bg.line([78,y],[101,y],2,p.ink,.33);
+    bg.line([120,279],[852,279],3,p.ink); bg.line([120,287],[852,287],1.5,p.soft);
+  } else if (look === 'proof-board') {
+    // A registration grid, not a chart: no invented scales, quantities or implied winner.
+    for (let x=80; x<W; x+=64) bg.line([x,0],[x,H],1,p.soft,.12);
+    for (let y=74; y<H; y+=64) bg.line([0,y],[W,y],1,p.soft,.12);
+    for (const x of [94,892]) for (const y of [293,1065]) {
+      bg.line([x-10,y],[x+10,y],2,p.soft); bg.line([x,y-10],[x,y+10],2,p.soft);
+    }
+    bg.line([120,279],[852,279],2,p.soft,.55);
+  } else if (look === 'kinetic-type') {
+    // Print-poster geometry: the purple margin and misregistered ink live outside the reading lanes.
+    bg.box(0,0,65,H,0,p.punch); bg.box(67,0,9,H,0,p.ink);
+    bg.line([910,222],[1150,391],43,p.accent); bg.line([930,272],[1168,441],12,p.ink);
+    bg.line([120,280],[318,280],12,p.ink); bg.line([325,280],[457,280],12,p.punch);
+    bg.box(120,1055,733,5,0,p.ink); bg.box(775,1041,77,14,0,p.accent);
+  } else if (look === 'studio') {
+    // Give the work the first half of the screen. The headline follows the image, like a catalogue caption.
+    bg.box(0,292,W,470,0,p.ink); bg.box(0,751,W,11,0,p.punch);
+    for (const x of [92,888]) for(let y=328;y<740;y+=40) bg.box(x,y,10,16,2,p.white,.58);
+    bg.line([120,831],[852,831],2,p.soft,.62);
+  } else if (look === 'workflow') {
+    // A routed margin and an input/output bench rather than another page of stacked cards.
+    bg.box(75,185,9,1290,4,p.line); bg.disc(79,250,10,p.punch); bg.disc(79,1061,10,p.ink);
+    bg.box(100,533,777,447,24,p.field); bg.line([120,279],[852,279],3,p.soft,.40);
+    for (let x=127; x<849; x+=18) bg.disc(x,1057,1.8,p.soft,.55);
+  } else {
+    bg.disc(643,835,530,p.white,.21); bg.disc(979,920,453,p.field,.30); bg.disc(969,1622,364,p.field,.16);
+    for(let i=0; i<6; i++) bg.line([878,665+i*20],[1040,819+i*20],2,p.soft,.085);
+    bg.line([120,280],[852,280],2,p.soft,.28);
+  }
+  bg.disc(129,246,look==='proof-board'?5:9,p.punch);
+  if (withCaption) bg.box(caption.x,caption.y,caption.width,caption.height,look==='kinetic-type'?3:24,p.ink);
+  const file = withCaption ? 'life-paper.pam' : 'life-cover-paper.pam';
   await bg.save(join(work, file));
   return file;
 }
 
-export async function prepareMotion(work: string, prefix: string, visual: LifeVisual, p: Palette, background: string, opening = false, verified: ReadonlyMap<string, string> = new Map()): Promise<LifeMotion> {
+export async function prepareMotion(work: string, prefix: string, visual: LifeVisual, p: Palette, background: string, opening = false, verified: ReadonlyMap<string, string> = new Map(), look?: LifeVideoLook): Promise<LifeMotion> {
   const hero = new Art(344, 344);
   propPicture(hero, visual.prop, p, p.accent);
   const prop = `${prefix}-prop.pam`;
@@ -237,26 +274,61 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     paint(asset); await asset.save(join(work, file)); return file;
   };
   const count = visual.labels?.length ?? 0;
-  if (visual.panels) {
+  if (look === 'documentary' && visual.layout === 'compare' && visual.panels?.length === 2
+      && visual.panels.every(panel => !panel.image_sha256)) {
+    // Two source excerpts on one reading axis. Never stack proof images into differently sized viewports.
+    const rows = Math.max(...visual.panels.map(panel=>panel.lines.length));
+    const lineY = (line: number) => rows === 1 ? 95 : rows === 2 ? 55 + line * 78 : 39 + line * 55;
+    for (const [i,panel] of visual.panels.entries()) {
+      const y = 548 + i * 218, beat = !opening && i === 1 ? 1 : undefined;
+      const strip = await art(`excerpt-${i}`,728,197,a => {
+        a.box(3,6,724,189,3,p.ink,.11); a.box(0,0,723,189,1,p.white);
+        a.line([14,12],[14,175],2,p.punch,.7); a.line([286,20],[286,169],1,p.line);
+        for(let j=0;j<rows-1;j++) a.line([305,lineY(j)+29],[701,lineY(j)+29],1,p.line);
+      });
+      layers.push(motion(strip,124,y,0,0,0,.2,0,beat));
+      textSlots.push({text:panel.title,x:150,y:y+57,size:30,color:p.ink,beat,weight:1});
+      panel.lines.forEach((text,j) => textSlots.push({text,x:437,y:y+lineY(j),size:panel.focus===j?42:35,
+        color:p.ink,beat,weight:panel.focus===j?2:1}));
+      if (panel.focus !== undefined) {
+        const sw = 374, sh = 10;
+        const underline=await art(`excerpt-stroke-${i}`,sw,sh,a => {
+          a.line([2,5],[sw-3,3],3.5,p.punch); a.line([6,8],[sw*.59,7],1,p.punch,.60);
+        });
+        layers.push({...motion(underline,434,y+lineY(panel.focus)+23,0,0,.03,.38,0,i),wipe:{width:sw,height:sh}});
+      }
+      labelSlots.push({x:265,y:y+123,beat:i});
+    }
+  } else if (visual.panels) {
     const narrow = visual.layout === 'compare' || visual.layout === 'steps';
     const w = narrow ? 344 : 728, y = 548, h = 424;
     const centers: number[][] = [];
     for (const [i, panel] of visual.panels.entries()) {
-      const x = visual.layout === 'steps' ? 514 : 124 + i * 392;
+      const x = visual.layout === 'steps' && look !== 'workflow' ? 514 : 124 + i * 392;
       // The same y grid on both sides makes a field comparison honest even for asymmetric samples.
       const rows = visual.layout === 'compare' ? Math.max(...visual.panels.map(v => v.lines.length)) : panel.lines.length;
       const port = proofViewport(visual.layout, rows);
       const lineY = (j: number) => panel.image_sha256 ? 80 + port.height + 31 + j * 49
         : rows === 1 ? 236 : rows === 2 ? 186 + j * 103 : 151 + j * 89;
       centers.push(panel.lines.map((_, j) => lineY(j)));
-      const isFilm = visual.prop === 'photo';
-      const isWindow = visual.prop === 'screen' || visual.prop === 'phone';
-      const isPaper = ['document', 'receipt', 'book', 'calendar'].includes(visual.prop);
-      const headerColour = isFilm || isWindow ? p.white : p.ink;
+      const isFilm = look === 'studio' || (!look && visual.prop === 'photo');
+      const isWindow = !look && (visual.prop === 'screen' || visual.prop === 'phone');
+      const isPaper = look === 'documentary' || (!look && ['document','receipt','book','calendar'].includes(visual.prop));
+      const headerColour = isFilm || isWindow || look === 'proof-board' ? p.white : p.ink;
       const card = await art(`panel-${i}`, w, h, a => {
         const edge = w - 6;
-        a.box(5, 8, edge, h - 10, 13, p.ink, .11);
-        if (isFilm) {
+        if (look !== 'kinetic-type') a.box(5, 8, edge, h - 10, 13, p.ink, .11);
+        if (look === 'proof-board') {
+          a.box(0,0,edge,h-8,3,p.ink);
+          a.box(3,66,edge-6,h-78,1,p.white);
+          for(let k=16;k<edge-12;k+=16) a.line([k,h-16],[k,h-(k%32?20:25)],1,p.soft,.5);
+        } else if (look === 'kinetic-type') {
+          a.box(0,0,edge,75,0,p.accent);
+          a.box(0,75,edge,5,0,p.ink); a.box(0,h-17,edge,7,0,p.ink);
+        } else if (look === 'workflow') {
+          a.box(0,0,edge,h-9,23,p.white);
+          a.box(9,10,edge-18,59,15,p.field); a.disc(edge-25,39,5,p.punch);
+        } else if (isFilm) {
           // A contact-print mount: actual authored values sit inside the unbranded viewing aperture.
           a.box(0, 0, edge, h - 9, 10, p.ink);
           a.box(10, 75, edge - 20, h - 121, 3, p.white);
@@ -312,12 +384,46 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
       if (panel.focus !== undefined) {
         // An annotation follows the spoken comparison/condition; it never covers or moves the text.
         const mw = w - 44, mh = panel.image_sha256 ? 44 : 62;
-        const file = await art(`panel-mark-${i}`, mw, mh, a => {
-          a.box(0, 1, mw, mh - 2, isFilm ? 2 : 6, p.accent, .66);
-          a.box(0, 6, 5, mh - 12, 2, p.punch);
-        });
         const focusBeat = visual.layout === 'compare' ? i : visual.layout === 'explain' ? 1 : 0;
-        layers.push({...motion(file, x + 21, y + lineY(panel.focus) - mh / 2, 0, 0, .04, .31, 0, focusBeat), wipe: {width: mw, height: mh}});
+        if (look === 'studio' || look === 'proof-board') {
+          // Film aperture closes vertically; a proof comparator registers matching rows from the sides.
+          // Neither effect translates the document, the image it contains or any authored wording.
+          const film = look === 'studio';
+          const ph = film && panel.image_sha256 ? port.height + 8 : mh;
+          const pw = film && panel.image_sha256 ? port.width + 8 : mw;
+          const fx = x + (film && panel.image_sha256 ? 20 : 21);
+          const fy = y + (film && panel.image_sha256 ? 76 : lineY(panel.focus) - mh/2);
+          for (const side of [0,1] as const) {
+            const sw = film ? pw : 14, sh = film ? 14 : ph;
+            const mark = await art(`panel-register-${i}-${side}`,sw,sh,a => {
+              if (film) {
+                const cy = side === 0 ? 2 : sh-3;
+                for (const cx of [2,sw-3]) {
+                  a.line([cx,cy],[cx+(cx===2?11:-11),cy],3,p.punch);
+                  a.line([cx,cy],[cx,cy+(side===0?10:-10)],3,p.punch);
+                }
+              } else {
+                const cx = side === 0 ? 2 : sw-3;
+                a.line([cx,2],[cx,sh-3],2.5,p.punch);
+                for (const cy of [2,sh-3]) a.line([cx,cy],[cx+(side===0?9:-9),cy],2.5,p.punch);
+              }
+            });
+            layers.push(motion(mark,fx+(!film&&side?pw-sw:0),fy+(film&&side?ph-sh:0),
+              film?0:(side?10:-10),film?(side?8:-8):0,0,.29,0,focusBeat));
+          }
+        } else {
+          const file = await art(`panel-mark-${i}`, mw, mh, a => {
+            if (look === 'documentary') {
+              a.line([4,mh-7],[mw-5,mh-10],4,p.punch); a.line([6,mh-3],[mw*.61,mh-5],1.5,p.punch,.58);
+            } else if (look === 'workflow') {
+              a.box(0,3,5,mh-6,2,p.punch); a.line([12,mh-4],[mw-3,mh-4],2,p.punch,.46);
+            } else {
+              a.box(0,1,mw,mh-2,look==='kinetic-type'?0:isFilm?2:6,p.accent,.72);
+              a.box(0,6,5,mh-12,2,p.punch);
+            }
+          });
+          layers.push({...motion(file, x + 21, y + lineY(panel.focus) - mh / 2, 0, 0, .04, .31, 0, focusBeat), wipe: {width: mw, height: mh}});
+        }
       }
     }
     if (visual.layout === 'compare' && visual.panels[0]?.focus !== undefined
@@ -337,8 +443,9 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
           a.line([66, 80], [321, 80], 2, p.soft, .24);
         });
         const y = 584 + i * 120;
-        layers.push(motion(node, 122, y, 0, 19, 0, .39, 0, i));
-        labelSlots.push({x: 317, y: y + 49, beat: i});
+        const nodeX=look === 'workflow' ? 514 : 122;
+        layers.push(motion(node, nodeX, y, 0, 19, 0, .39, 0, i));
+        labelSlots.push({x: nodeX + 195, y: y + 49, beat: i});
       }
     } else {
       labelSlots.push(...Array.from({length: count}, (_, i) => ({x: count === 2 ? 296 + i * 392 : 488, y: 1018, beat: i})));
@@ -400,7 +507,21 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     }
     labelSlots.push(...[0, 1].map(i => ({x: count === 2 ? 292 + i * 372 : 488, y: 993, beat: i})));
   }
-  return {background, palette: p, layers, labelSlots, textSlots, hero: layers[0]!, prop: visual.prop, fixedSurface: !!visual.panels};
+  // Motion is attached to a task object, not an episode-wide pulse loop. The marker moves only when the narrated action changes.
+  if (look === 'workflow' && visual.layout === 'steps' && labelSlots.length >= 2) {
+    const nodeX = visual.panels ? 514 : 122, x = nodeX + 16;
+    const file = await art('route-cursor', 26, 26, a => {
+      a.disc(13,13,12.5,p.ink); a.disc(13,13,7.5,p.accent); a.disc(13,13,3.2,p.ink);
+    });
+    const track = labelSlots.map(slot => ({x, y:slot.y - 13, beat:slot.beat}));
+    layers.push({...motion(file,x,track.at(-1)!.y,0,0,0,.32),track});
+  }
+  if (look === 'studio') {
+    // Move an entire registered surface, its crop, annotations and glyphs together.
+    for (const layer of layers) layer.y -= 220;
+    for (const slot of [...labelSlots,...textSlots]) slot.y -= 220;
+  }
+  return {look, background, palette:p, layers, labelSlots, textSlots, hero:layers[0]!, prop:visual.prop, fixedSurface:!!visual.panels};
 }
 
 export async function prepareCoverArt(file: string, prop: Prop, palette: Palette): Promise<void> {
@@ -429,4 +550,4 @@ export function bridgeHero(previous: LifeMotion, current: LifeMotion, last: Poin
     ? { kind: 'match', from: last }
     : { kind: 'handoff', from: [safe.right, current.hero.y + 30], outgoing: { ...previous.hero, x: last[0], y: last[1] } };
 }
-export const LIFE_MOTION_RENDERER = 'editorial-proof-v4';
+export const LIFE_MOTION_RENDERER = 'directed-proof-v5';
