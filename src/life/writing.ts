@@ -3,7 +3,7 @@ import { audienceFirstLine, emptyAttentionLead } from './attention.ts';
 
 export interface WritingIssue {
   path: string;
-  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'copy_intro_echo' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience';
+  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'copy_intro_echo' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience' | 'pointer_only_body' | 'dense_narration';
   level: 'error' | 'suggestion';
   fix: string;
 }
@@ -39,6 +39,9 @@ const withheldAnswer = /^(?:请|先)?(?:点赞(?:收藏)?|点个赞|关注(?:我
 const emptyCell = /^(?:使用前|使用后|处理前|处理后|优化前|优化后|原始状态|最终状态|对比前|对比后|之前|之后|优化效果|效果展示|结果展示|处理结果|优化结果|输入示例|输出示例|示例内容|具体内容|前后对比|效果更好|效果很好|非常方便|提升效率|效率提升|操作完成|步骤[一二三123])$/u;
 const onlyPlaceholder = (text: string): boolean => emptyCell.test(key(text));
 const transition = /^(首先|其次|再次|与此同时|值得注意的是|换句话说|由此可见|总而言之)[，、：:\s]/u;
+// Whole instructions only: mentioning a picture, or "看视频" as the viewer's
+// actual task, is not a dependency. A self-contained body can still refer to a demo.
+const pointerOnly = /^(?:(?:具体|详细|完整)?(?:操作)?(?:方法|步骤|教程|做法|过程|说明)(?:都|全)?(?:在|请看|见)(?:视频(?:里|中)?|图[一二三四五12345]?|上图|下图|图片(?:里|中)?)|(?:请|直接)?(?:看视频|看图|见图|看上图|看下图)(?:即可|就行|操作)?|(?:照着|按)(?:视频|图片|上图|下图)(?:里|中)?(?:的)?(?:步骤|方法)?(?:操作|做)(?:即可|就行)?)$/u;
 
 // Reject editorial scaffolding without treating ordinary instructions ("核对识别结果") as a test report.
 const sourceProcess = /(?:有(?:网友|人)在(?:论坛|社区|Reddit|Linux\s?DO|X|V2EX)(?:上|里)?(?:发帖|留言)?(?:吐槽|反馈|说自己|分享自己|提到自己)|原帖(?:作者|中|里|提到|说|报告)|发帖者(?:遇到|说|表示|报告|试了|发现|建议)|作者(?:遇到|踩到|踩了|反馈|自述|试了|发现)|帖子(?:里(?:报告|说|提到)|中(?:报告|提到))|(?:选题)?线索来自|(?:独立|本次|我们|样本|本地|现场)复现|复现(?:步骤|过程|结果|得到|时)|(?:本次|这次)(?:实测|验证|测试)|实测(?:结果|对照|样本)|测试(?:回执|样本)|(?:用|拿)[^。！？\n]{0,18}样本(?:验证|复现|实测))/iu;
@@ -67,6 +70,10 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
     inspectPublic(`scenes[${i}].narration`, scene.narration);
     inspectPublic(`scenes[${i}].headline`, scene.headline);
     inspectPublic(`scenes[${i}].detail`, scene.detail);
+    if (segments(scene.narration).some(line => Array.from(key(line)).length > 72)) {
+      add(`scenes[${i}].narration`, 'dense_narration', 'suggestion',
+        '这句包含超过 72 个正文字符。回读一次，按动作或条件拆句；保留必要前提，不机械截断产品名或缩短事实。此提示不估算配音时长，也不阻断制作。');
+    }
     scene.visual?.labels?.forEach((label, j) => inspectPublic(`scenes[${i}].visual.labels[${j}]`, label));
     if (scene.beat === 'example' && scene.visual?.layout === 'compare') {
       // Only reject an explicitly empty side. Equal results under two named conditions
@@ -126,6 +133,11 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
     topics.forEach((tag, i) => inspectPublic(`${base}.topics[${i}]`, tag));
     inspectLead(`${base}.title`, title);
     inspectLead(`${base}.body`, body);
+    const bodySegments = segments(body.normalize('NFKC'));
+    if (bodySegments.length && bodySegments.every(line => pointerOnly.test(key(line)))) {
+      add(`${base}.body`, 'pointer_only_body', 'error',
+        '正文只有“看视频／按图操作”。补上工具或症状、第一步和关键条件，让读者不看配图也能知道怎么开始；可保留演示指引，但不能拿它替代说明。');
+    }
     const last = segments(body).at(-1) ?? '';
     if (emptyAsk.test(last)) add(`${base}.body`, 'engagement_bait', 'suggestion', '去掉与内容无关的互动口令；有必要时，改问观众真的会遇到的选择。');
     const titleKey = key(title);

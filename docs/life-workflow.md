@@ -2,12 +2,13 @@
 
 用 AI 工具、Skill 和开源项目帮普通人做完一件事。只从 X、Reddit 及技术论坛近 14 日公开原帖找题，不读取个人经历；一条可读原帖即可作为选题依据，不要求本机复现或独立中文需求；没有可用社区原帖才用公开同行和热点找线索。以前的生活选题研究只作历史参考，不再按教育、收入、健康的配额找题。详见 [选题与来源记录](ai-practice-workflow.md)；Pi 如何发现技能见[技能目录](../.pi/README.md)。 对 article2media 的架构取舍见 [融合记录](article2media-integration.md)。
 
-日常只调用一次 `/skill:life-video-pipeline 自动选题并制作一期`，也可在同一句带一个最近遇到的问题，不必先填表。主 Skill 负责调研、按公开原帖整理内容、写稿、生成两端本地素材并核验，不发布；本机实测为可选项。也可用「续跑 <选题 ID>」恢复本轮尚未交付的 V6 材料；已交付后的改稿按[续跑与修订](#续跑与修订)另存版本，历史成片不覆盖。过时或旧版未交付选题须重新过现行闸门，不仅换标题。另一个工具 Skill 仍只在明确指定执行旧的专项工具路径时使用，不作为默认第二入口。
+日常只调用一次 `/skill:life-video-pipeline 自动选题并制作一期`，也可在同一句指定公开搜索的题材，不必先填表。主 Skill 负责调研、按公开原帖整理内容、写稿、生成两端本地素材并核验，不发布；本机实测为可选项。也可用「续跑 <选题 ID>」恢复本轮尚未交付的 V6 材料；已交付后的改稿按[续跑与修订](#续跑与修订)另存版本，历史成片不覆盖。过时或旧版未交付选题须重新过现行闸门，不仅换标题。另一个工具 Skill 仍只在明确指定执行旧的专项工具路径时使用，不作为默认第二入口。
 
 以下为技能内部命令，以及手动排错入口：
 
 ```powershell
 npm run life -- select --board input/life/topics.json
+npm run life -- direction --board input/life/topics.json --id <id>
 npm run life -- check --episode input/life/episode.json
 npm run life -- layout --episode input/life/episode.json
 npm run life -- storyboard --episode input/life/episode.json --out .scratch/本轮新样张目录
@@ -17,7 +18,7 @@ npm run life -- verify --id <id>
 
 ## 需求输入与事实账本
 
-见 [选题与来源记录工作流](ai-practice-workflow.md)和[主 Skill 采集规范](../.pi/skills/life-video-pipeline/references/topic-research.md)。`npm run life -- sources` 给出允许的来源类型，登录不可达时回退公开资料。来源、官方事实与可选测试范围分开记入内部档案；两端分享从原帖整理的方法、条件和替代步骤，不写成创作者亲历。没有本机实测时，不使用“亲测”等表述；原帖链接随交付提供。公开文案、图片和视频不加「自造」「自绘示意」「练习页」「不是软件截图」等样本制作标签，样本性质与实测范围如实留内部；不因此假称真实案例、实拍界面或亲历。孩子、健康、财务和涉及敏感数据的主题仍按风险审查，不能以 AI 工具包装绕过。
+见 [选题与来源记录工作流](ai-practice-workflow.md)和[主 Skill 采集规范](../.pi/skills/life-video-pipeline/references/topic-research.md)。`npm run life -- sources` 给出允许的来源类型，登录不可达时回退公开资料。`select` 返回 `selection_brief`，把任务、可演示差异、第一步和边界一起交给写作；条目分数不是传播预测。来源、官方事实与可选测试范围分开记入内部档案；两端分享从原帖整理的方法、条件和替代步骤，不写成创作者亲历。没有本机实测时，不使用“亲测”等表述；原帖链接随交付提供。公开文案、图片和视频不加「自造」「自绘示意」「练习页」「不是软件截图」等样本制作标签，样本性质与实测范围如实留内部；不因此假称真实案例、实拍界面或亲历。孩子、健康、财务和涉及敏感数据的主题仍按风险审查，不能以 AI 工具包装绕过。
 
 ## 已确认的配音基线
 
@@ -47,7 +48,7 @@ npm run life -- verify --id <id>
 
 每期先按[选题与主题路由](../.pi/skills/life-video-pipeline/references/theme-routing.md)选择视觉方向：文件操作可用 clean，文字核对用 editorial，数字整理用 dashboard，创作用 creative，入门步骤用 friendly；以本期任务和阅读难点决定，不由工具名称或 AI 标签决定。主 Skill 自行读取 OpenMotion、motion-design-skill，以及适用且许可满足时的 onetake，分别落实主题、焦点与承接。选择理由、实际参考及镜头字段记入本轮 `visual-direction.md` 或已有设计记录，配音前对照样张核对；主题名称不是新增渲染预设。
 
-用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。画质、排版或工具界面需要看清具体细节时，可在面板引用经过哈希核验的[同尺度本地 PNG 裁片](../.pi/skills/life-video-pipeline/references/visual-recipes.md#需要看见真实差异时用本地证据裁片)；样张和视频共用该画面。`storyboard` 使用交付用的版式和字体，在配音前输出抖音停稳分镜 PNG（含每镜最长字幕），以及 `小红书/` 下的五页 JPG 和一张备选封面。预览目录须为项目内的新目录。比较两张封面并在稿件锁定 `video_look` 与 `xhs_cards[0].cover_layout`。常见选择包括并列对照、档案、字体海报和接触表；旧稿的两种布局仍支持。开稿前用 `life direction --board <topics.json> --id <ID>` 取两端开头备选和最近四条生产记录。旧稿若暂缺 `xhs_cards`，仍可查看抖音样张。详见[图文样张检查](../.pi/skills/life-video-pipeline/references/image-note.md#配音前看五页样张)。
+用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。特别是结果镜之后，机制镜仍要展示参与判断的文字、单位或文件，避免再切回无信息的图标。目标是观众看得出哪一处改变了，而不是每一层都在动。画质、排版或工具界面需要看清具体细节时，可在面板引用经过哈希核验的[同尺度本地 PNG 裁片](../.pi/skills/life-video-pipeline/references/visual-recipes.md#需要看见真实差异时用本地证据裁片)；样张和视频共用该画面。`storyboard` 使用交付用的版式和字体，在配音前输出抖音停稳分镜 PNG（含每镜最长字幕），以及 `小红书/` 下的五页 JPG 和一张备选封面。预览目录须为项目内的新目录。比较两张封面并在稿件锁定 `video_look` 与 `xhs_cards[0].cover_layout`。常见选择包括并列对照、档案、字体海报和接触表；旧稿的两种布局仍支持。开稿前用 `life direction --board <topics.json> --id <ID>` 取两端开头备选、`hooks.writing_brief` 和最近四条生产记录。旧稿若暂缺 `xhs_cards`，仍可查看抖音样张。详见[图文样张检查](../.pi/skills/life-video-pipeline/references/image-note.md#配音前看五页样张)。
 
 - 使用仓库现有 Node.js、含 `drawtext` 的 FFmpeg、FFprobe、项目字体和上述已确认配音配置。
 - 可信本地 TTS 适配器支持两种调用：参数单独传入 `{language}`、UTF-8 `{textFile}` 与 `{output}`，或只传一个 `{jobFile}` 批量合成；不能混用或重复占位符。批量 JSON 为 `{schema_version:"1.0.0", language, segments:[{id,text,output}]}`，适配器必须逐项生成 PCM WAV，缺失、静音或超长仍会阻断。配置不是外部稿件，不能来自不可信内容，也不把旁白拼入命令。
@@ -69,14 +70,14 @@ life verify 按日期定位并校验 8.0.0 本地回执（含抖音封面），�
 
 ## 生产核验与恢复
 
-- 保留当轮已核验的选题和原发证据，尽早记录已读来源、缺口与淘汰原因。先确认公开原帖可读且足以整理成实用任务；不要求本机实测或独立中文需求。找到可用原帖就停止扩展题材，只补官方条件和事实边界，不重复搜已解决的问题。正文已取得但展示截断时回读已有结果，不重新抓全量内容。
-- 先按[公开字段预检](../.pi/skills/life-video-pipeline/references/editorial.md#公开表达与内部证据)检查两端文案、旁白、画面字（含内容面板）和五页卡片，再用 `life check` 查稿件、`life layout` 展开实际字幕行和图文断行。用 `life storyboard` 在配音前检查抖音各镜和小红书各页的主体、可读性和具体例子。填完两端再制作；结构检查通过不替代人工语义和视觉核对。视频预览仅用于明确预览或排错。
+- 保留当轮已核验的选题和原发证据，尽早记录已读来源、缺口与淘汰原因。先确认公开原帖可读且足以整理成实用任务；不要求本机实测或独立中文需求。找到可用原帖就停止扩展题材，只补官方条件和事实边界；对已读到的多个候选做实用性比较，不重复搜已解决的问题。正文已取得但展示截断时回读已有结果，不重新抓全量内容。
+- 先按[公开字段预检](../.pi/skills/life-video-pipeline/references/editorial.md#公开表达与内部证据)检查两端文案、旁白、画面字（含内容面板）和五页卡片，再用 `life check` 查稿件（`visual_notes` 提示哪些主镜缺可读证据，不阻断旧稿）、`life layout` 展开实际字幕行和图文断行。用 `life storyboard` 在配音前检查抖音各镜和小红书各页的主体、可读性和具体例子。填完两端再制作；结构检查通过不替代人工语义和视觉核对。视频预览仅用于明确预览或排错。
 - `run` 成功后按[交付规范](../.pi/skills/life-video-pipeline/references/distribution.md)验收一次：已有完整解码证据，再做 `verify` 哈希核验，读两端文案、看五张实际 JPG；无变化或疑点就停止。不为补元数据重跑成功的配音，模型真实后端如未留存就记未知。
 - 本轮测试、样音、日志和临时作业须在确认结束并获得明确清理授权后才删除；没有授权就保留。正式素材、模型、字体及归属不明文件不在清理范围。历史执行记录可在 Git 历史查看，不作为现行操作步骤。
 
 ### 续跑与修订
 
-- **新一期：** 重新走公开选题、原帖整理和 `select → check → layout → storyboard → run → verify`；维护工作流不触发这条生产链。
+- **新一期：** 重新走公开选题、原帖整理和 `select → direction → check → layout → storyboard → run → verify`；维护工作流不触发这条生产链。
 - **同轮未交付续跑：** 用原 ID 恢复最新版板、稿件、证据与作业状态，先确认旧进程是否退出。复核来源时效；缺什么补什么，不用旧信号刷新日期。过时或旧版材料重新过现行闸门。
 - **已有交付且没有修改：** 确认当前文件未变且已有有效核验记录；没有可用记录或有变动疑点时才执行一次 `verify`。不重做成功的配音、渲染或调研。
 - **明确要求修订：** 先列原 ID、改动字段与未改范围，在未占用的新版本 ID（如 `<id>-r2`）及独立输入目录中改稿，板和稿件的 ID 同步，入口变动同步 `entry`；不直接编辑已哈希的交付文件或收据。保留父版本和修改记录，不覆盖原交付。
@@ -84,6 +85,8 @@ life verify 按日期定位并校验 8.0.0 本地回执（含抖音封面），�
 - **修订制作范围：** 改稿先做公开字段预检、`check` 和 `layout`。当前 CLI 没有仅重渲染画面或复用既有音频的入口；只改画面文字也可能再次合成。需要新素材时仍用固定配置执行一次正式批量任务并验收，不临时更换适配器、伪造实测回执或手工替换成片来绕过。仅维护规则或检查已有文件时不执行 `run`。
 
 ## 验证
+
+[本轮研究与样片诊断](life-editorial-motion-study.md)记录了选题、文案和动效各改什么，以及哪些结论需要发布后验证。
 
 `npm run test:life:design` 从完整稿件经过 CLI 检查、真实排版与双平台静态渲染，并用 PCM 夹具走正式视频渲染器。它覆盖内容面板长行、高亮行号、未知字段、公开文字、事实约束和旧样张防覆盖，也逐字节核对选中的备选封面及其余四页能否按样张交付。命令、退出码、日志、PNG、JPG 和 MP4 留在 `.scratch/life-design-e2e-*/`。
 

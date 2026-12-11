@@ -168,3 +168,86 @@ test('a concrete question can open a video; a hype-only opener, third-party anec
   draft.copy.xhs.body = '通知截图要提取地址，先拿清楚的原图。把日期与门牌分成两项来核对。';
   assert.ok(!reviewLifeWriting(draft).issues.some(i => i.code === 'copy_intro_echo'));
 });
+
+test('writer handoff keeps board anchors and platform jobs separate without inventing public copy', async () => {
+  const {planLifeHooks} = await import('../../src/life/attention.ts');
+  const topic = JSON.parse(await readFile(new URL('tests/life/board.example.json', root), 'utf8')).topics[0];
+  const original = structuredClone(topic);
+  const brief = planLifeHooks(topic).writing_brief;
+  assert.deepEqual(topic, original);
+  assert.deepEqual(brief.promise.subject, {field:'practice.subject', text:topic.practice.subject});
+  assert.equal(brief.speech[0]!.anchors[0]!.text, topic.entry.douyin.opening);
+  assert.equal(brief.speech[1]!.anchors[1]!.text, topic.solution.first_step);
+  assert.equal(brief.xhs_note.search_term, topic.entry.xhs.search_term);
+  assert.equal(brief.xhs_note.branches[0]!.when, topic.decision.options[0].when);
+  assert.equal(brief.xhs_note.branches[0]!.field, 'decision.options[0]');
+  assert.notEqual(brief.douyin_post.job, brief.xhs_note.job);
+  assert.match(brief.evidence_boundary.rule, /未本机测试不得称亲测/);
+  delete topic.practice.test;
+  topic.depth.explanation.proof_kind = 'observed-association';
+  assert.equal(planLifeHooks(topic).writing_brief.evidence_boundary.proof_kind, 'observed-association');
+  const copy = planLifeHooks(topic).writing_brief;
+  copy.xhs_note.branches[0]!.action = 'do not mutate source';
+  assert.equal(topic.decision.options[0].action, original.decision.options[0].action);
+});
+
+test('only-pointer post bodies fail; real instructions can still refer to the video or picture', async () => {
+  const draft = await fixture();
+  const pointers = () => reviewLifeWriting(draft).issues.filter(i => i.code === 'pointer_only_body');
+  for (const body of ['详细步骤见视频。', '具体方法都在视频里。照着视频里的步骤操作即可。', '操作方法请看图片。']) {
+    draft.copy.douyin.body = body;
+    assert.deepEqual(pointers().map(i => i.path), ['copy.douyin.body'], body);
+  }
+  for (const body of [
+    '在相册打开通知原图，选中文字后复制。视频里展示了具体位置。',
+    '看视频时字幕太小，先把播放器放大。',
+    '不要只看图，复制后把号码和原图对一遍。',
+    '图里的编号前面有零，导入时把编号列设成文本。',
+  ]) {
+    draft.copy.douyin.body = body;
+    assert.deepEqual(pointers(), [], body);
+  }
+  draft.copy.xhs.body = '完整操作步骤在视频中。';
+  assert.deepEqual(pointers().map(i => i.path), ['copy.xhs.body']);
+});
+
+test('dense narration is advisory, respects sentence boundaries, and does not shorten names or alter source text', async () => {
+  const draft = await fixture();
+  const original = draft.scenes[0]!.narration;
+  draft.scenes[0]!.narration = '回到通知所在的原始消息找到没有经过聊天压缩的清晰图片并且确认右下角日期和门牌号码能够区分以后再打开相册里的文字识别功能选择需要复制的内容然后把复制出的号码与图片上的原字逐位核对。';
+  const before = draft.scenes[0]!.narration;
+  const dense = reviewLifeWriting(draft).issues.filter(i => i.code === 'dense_narration');
+  assert.deepEqual(dense.map(i => [i.path,i.level]), [['scenes[0].narration', 'suggestion']]);
+  assert.equal(draft.scenes[0]!.narration, before);
+  draft.scenes[0]!.narration = original.repeat(4);
+  assert.deepEqual(reviewLifeWriting(draft).issues.filter(i => i.code === 'dense_narration'), []);
+});
+
+test('direction command includes the writing handoff and check blocks pointer-only copy before production', async () => {
+  const cwd = process.cwd();
+  await mkdir(join(cwd, '.scratch'), {recursive:true});
+  const dir = await mkdtemp(join(cwd, '.scratch', 'writer-brief-'));
+  try {
+    const board = JSON.parse(await readFile(new URL('tests/life/board.example.json', root), 'utf8'));
+    delete board.topics[0].practice.test;
+    board.topics[0].practice.community.published_at = board.topics[0].practice.community.observed_at = new Date().toISOString();
+    const boardPath = join(dir, 'board.json');
+    await writeFile(boardPath, JSON.stringify(board));
+    const run = (...args:string[]) => spawnSync(process.execPath, ['src/life/cli.ts', ...args], {cwd,encoding:'utf8'});
+    const direction = run('direction', '--board', boardPath, '--id', board.topics[0].id);
+    assert.equal(direction.status, 0, direction.stderr);
+    const brief = JSON.parse(direction.stdout).hooks.writing_brief;
+    assert.equal(brief.promise.subject.text, board.topics[0].practice.subject);
+    const draft = await fixture();
+    draft.copy.douyin.body = '具体操作方法请看视频。';
+    const path = join(dir,'episode.json');
+    await writeFile(path,JSON.stringify(draft));
+    const result = run('check','--episode',path);
+    assert.equal(result.status,2,result.stdout + result.stderr);
+    assert.ok(JSON.parse(result.stdout).writing.issues.some((i:{code:string})=>i.code === 'pointer_only_body'));
+    const production = run('run','--episode',path,'--board','missing-board.json','--config','missing-tts.json');
+    assert.match(production.stderr,/正文只有/);
+  } finally {
+    await rm(dir,{recursive:true,force:true});
+  }
+});

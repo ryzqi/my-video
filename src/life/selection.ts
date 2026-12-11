@@ -7,6 +7,11 @@ import { PRACTICE_ROUTES, PRACTICE_CATEGORIES, practiceProblems, type Practice }
 import { LIFE_PILLARS, LIFE_RISK_FACTORS, detectLifeRiskMarkers } from './editorial.ts';
 
 export const LIFE_TOPIC_BOARD_VERSION = '6.3.0';
+/** This is an editorial ordering policy, not a forecast of audience size or likes. */
+export const LIFE_TOPIC_RANKING_POLICY = {
+  order: ['eligible', 'community-original', 'clarity-and-visual', 'distinct-contexts', 'optional-demand', 'original-published-at', 'id'],
+  score_role: 'score 只汇总可解释的输入，不是爆款概率，也不单独决定排序；补充需求不能压过更清楚、可展示的任务。',
+} as const;
 export const PILLARS = LIFE_PILLARS;
 export type Pillar = typeof PILLARS[number];
 export const OUTCOMES = {
@@ -365,7 +370,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     }
     const score_parts = {
       demand: direct.reduce((sum, s) => sum + demandWeight(s), 0),
-      breadth: 2 * Math.min(practice.reach.contexts.length, 3),
+      breadth: 2 * Math.min(new Set(practice.reach.contexts.map(normalize)).size, 3),
       clarity,
       visual,
     };
@@ -399,24 +404,53 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     else if (review_flags.length > 0) disposition = 'review';
     else disposition = 'ready';
     if (disposition === 'review') reasons.push('达到立意与证据门槛，但须人工复核，不进入自动出片');
-    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, depth, entry, solution, practice, review_flags, disposition, decision, angle, gap, score, score_parts,
+    // Carry the actual task and its limit into writing. No new facts or 'tested' claims are synthesized here.
+    const selection_brief = {
+      audience, task: practice.task, payoff,
+      distinct_contexts: [...new Map(practice.reach.contexts.map(value => [normalize(value), value])).values()],
+      entry_mode: practice.community?.kind === 'pitfall' ? 'problem-then-fix' : 'tool-then-task',
+      reveal: angle.reveal,
+      decision_hinge: decision.hinge,
+      first_step: solution.first_step, fits: solution.fit, limit: solution.limit, fallback: solution.fallback,
+      source: practice.community ? { url: practice.community.url, basis: 'community-report',
+        published_at: practice.community.published_at, condition: practice.community.condition,
+        observation: practice.community.observation } : practice.peer ? { url: practice.peer.url,
+        basis: 'peer-content', observed_at: practice.peer.observed_at } : undefined,
+      fact_urls: decision.fact_basis.map(f => f.url),
+      local_test_recorded: Boolean(practice.test),
+    };
+    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, depth, entry, solution, practice, review_flags, disposition, decision, angle, gap, score, score_parts, selection_brief,
       independent: direct.length, corroborated_by: direct.map(s => s.id), direct_demand: direct.map(s => s.id),
       markets: [...new Set(direct.map(s => s.market))], observations, usable, reasons, eligible: !reasons.length };
   });
   rows.sort((a, b) => Number(b.eligible) - Number(a.eligible)
     || Number(a.practice.route === 'peer-trend') - Number(b.practice.route === 'peer-trend')
-    || b.score - a.score || (b.practice.test?.tested_at ?? '').localeCompare(a.practice.test?.tested_at ?? '') || (a.id < b.id ? -1 : 1));
+    || (b.score_parts.clarity + b.score_parts.visual) - (a.score_parts.clarity + a.score_parts.visual)
+    || b.score_parts.breadth - a.score_parts.breadth
+    || b.score_parts.demand - a.score_parts.demand
+    // An optional local test or a page re-open must not turn an older discovery into the fresher story.
+    || (b.practice.community?.published_at ?? '').localeCompare(a.practice.community?.published_at ?? '')
+    || (a.id < b.id ? -1 : 1));
   const topics = new Set<string>();
   const premises = new Set<string>();
+  const sourceTasks = new Set<string>();
   for (const row of rows) {
     if (!row.eligible) continue;
     const key = normalize(row.topic);
+    const source = row.practice.community ?? row.practice.peer;
+    // Exact normalized identities only. The same tool may legitimately address another task or condition.
+    const sourceTask = source && JSON.stringify([lifeEvidenceKey(source.url), normalize(row.practice.subject),
+      normalize(row.practice.reach.search), normalize(row.decision.hinge)]);
     if (topics.has(key) || premises.has(row.premise_key)) { row.eligible = false; row.disposition = 'rejected'; row.reasons.push('本轮相同题目已占位'); }
-    else { topics.add(key); premises.add(row.premise_key); }
+    else if (sourceTask && sourceTasks.has(sourceTask)) {
+      row.eligible = false; row.disposition = 'rejected';
+      row.reasons.push('本轮同一原帖、工具、任务与判断条件已占位；换标题或 ID 不构成新选题');
+    }
+    else { topics.add(key); premises.add(row.premise_key); if (sourceTask) sourceTasks.add(sourceTask); }
   }
   const candidates = rows.filter(x => x.eligible);
   const experience = candidates.filter(x => x.practice.route !== 'peer-trend');
-  return { schema_version: LIFE_TOPIC_BOARD_VERSION, as_of: new Date(ref).toISOString(), fixture,
+  return { schema_version: LIFE_TOPIC_BOARD_VERSION, ranking_policy: LIFE_TOPIC_RANKING_POLICY, as_of: new Date(ref).toISOString(), fixture,
     shortlist: (experience.length ? experience : candidates).slice(0, 3),
     review_queue: rows.filter(x => x.disposition === 'review'), rows };
 }

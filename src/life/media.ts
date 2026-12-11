@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { projectRoot } from '../lib/fsx.ts';
-import { bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, lifePaletteFor, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
+import { sameEvidenceStage, surfaceTiming, surfaceTransform, bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, lifePaletteFor, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
 import { LIFE_MOBILE } from './mobile-layout.ts';
 import type { LifeVideoLook } from './creative-direction.ts';
 import { prepareProofImages } from './proof-images.ts';
@@ -241,7 +241,7 @@ async function prepareSceneText(work: string, prefix: string, scene: ReturnType<
   const headlineY = plan.look === 'studio' ? 873 : 343;
   const headlineX = (row: number) => plan.look === 'proof-board' ? '486-text_w/2'
     : plan.look === 'workflow' || (plan.look === 'kinetic-type' && row % 2 === 1) ? '852-text_w' : '120';
-  return (clock: string, enterAt: (beat: number, settle?: number) => number, lastBeat: number, cover = false): string[] => {
+  return (clock: string, enterAt: (beat: number, settle?: number) => number, lastBeat: number, cover = false, duration = 10): string[] => {
     const titleMove = eased(clock, .10, .42);
     const reveal = eased(clock, enterAt(lastBeat), .30);
     return [
@@ -256,15 +256,17 @@ async function prepareSceneText(work: string, prefix: string, scene: ReturnType<
       }),
       ...panels.map((file, i) => {
         const slot = plan.textSlots[i]!;
-        const alpha = slot.beat === undefined ? '' : `:alpha='1-${eased(clock, enterAt(slot.beat), .15)}'`;
-        return draw(file, slot.size, slot.x, `${slot.y}-text_h/2`, slot.color, 0,
+        const pose = slot.surface ? surfaceTransform(slot.surface,clock,enterAt,duration) : undefined;
+        const alpha = pose ? `:alpha='${pose.alpha}'` : slot.beat === undefined ? '' : `:alpha='1-${eased(clock, enterAt(slot.beat), .15)}'`;
+        return draw(file, slot.size, pose ? `${slot.x}+(${pose.x})` : slot.x, `${slot.y}-text_h/2${pose?`+(${pose.y})`:''}`, slot.color, 0,
           `:borderw=${slot.weight ?? 1}:bordercolor=0x${slot.color}${alpha}`);
       }),
       ...labels.map((file, i) => {
-        const {x, y, beat} = plan.labelSlots[i]!;
-        const ease = !index && plan.fixedSurface && scene.visual.layout === 'compare' ? '0' : eased(clock, enterAt(beat), .28);
-        return draw(file, 34, `${x}-text_w/2`, `${y}-text_h/2+7*${ease}`, p.ink, 0,
-          `:borderw=1:bordercolor=0x${p.ink}:alpha='1-${ease}'`);
+        const {x, y, beat, surface} = plan.labelSlots[i]!;
+        const pose = surface ? surfaceTransform(surface,clock,enterAt,duration) : undefined;
+        const ease = plan.evidenceReady && scene.visual.layout === 'compare' ? '0' : eased(clock, enterAt(beat), .28);
+        return draw(file, 34, `${x}-text_w/2${pose?`+(${pose.x})`:''}`, `${y}-text_h/2+7*${ease}${pose?`+(${pose.y})`:''}`, p.ink, 0,
+          `:borderw=1:bordercolor=0x${p.ink}:alpha='(1-${ease})${pose?`*${pose.alpha}`:''}'`);
       }),
       ...(cover ? [] : detail).map((file, row) => draw(file, 32, 120, `${1102 + row * 37}-text_h/2+17*${reveal}`, p.soft, 0, `:alpha='1-${reveal}'`)),
     ];
@@ -367,7 +369,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     const motion: LifeMediaResult['motion'] = { renderer: LIFE_MOTION_RENDERER, matched: 0, handoffs: 0 };
     for (const [index, scene] of parsed.entries()) {
       const scenePrefix = `s${index}`;
-      const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, background, index === 0, verified,input.look);
+      const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, background, index === 0 || sameEvidenceStage(parsed[index-1]?.visual,scene.visual), verified,input.look);
       const sceneText = await prepareSceneText(work, scenePrefix, scene, plan, index, parsed.length);
       if (index === 0) {
         const plate = await prepareLifeBackdrop(work,palette,input.look,false);
@@ -416,7 +418,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         const clock = `(t+${(sceneFrames / FPS).toFixed(6)})`;
         // Keep one scene clock across sentence clips, so the visual does not restart with each caption.
         const layers = [...(bridge?.outgoing ? [bridge.outgoing] : []), ...plan.layers];
-        const highlightCap = !index && plan.fixedSurface && scene.visual.layout === 'compare' ? 1.45 : Infinity;
+        const highlightCap = plan.evidenceReady && scene.visual.layout === 'compare' ? 1.45 : Infinity;
         const enterAt = (beat: number, settle = 0) => Math.min(duration * .78, Math.min(beats[beat]!, highlightCap) + settle);
         const overlays = layers.map((layer, number) => {
           const base = number === 0 ? '[stage]' : `[layer${number}]`;
@@ -442,22 +444,36 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
             x = `${layer.x}+(${layer.dx})*${ease}`;
             y = `${layer.y}+(${layer.dy})*${ease}+${layer.drift}*sin(${clock}*2.7)*(1-${ease})`;
           }
+          let source = `[${number+1}:v]`, sourceFilters = '';
+          if (layer.surface) {
+            const pose=surfaceTransform(layer.surface,clock,enterAt,duration);
+            x += `+(${pose.x})`; y += `+(${pose.y})`;
+            const timing=surfaceTiming(layer.surface,enterAt,duration), offset=sceneFrames/FPS;
+            // Replay a tiny source stream from its scene origin, then trim to the current cue.
+            // A fade must not restart when only the subtitle/audio sentence changes.
+            if(offset < timing.delay+timing.length) {
+              source=`[surface${number}]`;
+              sourceFilters=`[${number+1}:v]format=rgba,loop=loop=-1:size=1:start=0,settb=expr=1/${FPS},setpts=N,`+
+                `fade=t=in:st=${timing.delay.toFixed(3)}:d=${timing.length.toFixed(3)}:alpha=1,`+
+                `trim=start=${offset.toFixed(6)},setpts=PTS-STARTPTS${source};`;
+            }
+          }
           const show = layer.beat !== undefined ? `:enable='gte(${clock},${enterAt(layer.beat, layer.delay).toFixed(3)})'` : '';
           if (layer.wipe) {
             // Animate the annotation within its own transparent mask, never across adjoining text.
             // Use the shared scene clock; a new subtitle clip resumes, rather than replaying, the stroke.
-            const {width: w, height: h} = layer.wipe;
+            const {width: w, height: h, axis='x'} = layer.wipe;
             const delay = enterAt(layer.beat!, layer.delay);
             const length = Math.min(layer.length, Math.max(1 / FPS, duration - delay - 1 / FPS));
             const progress = eased(clock, delay, length);
-            return `color=c=black@0:s=${w}x${h}:r=${FPS},format=yuva420p[mask${number}];` +
-              `[mask${number}][${number + 1}:v]overlay=x='-${w}*${progress}':y=0:format=auto[stroke${number}];` +
-              `${base}[stroke${number}]overlay=${layer.x}:${layer.y}:format=yuv420[layer${number + 1}]`;
+            return sourceFilters + `color=c=black@0:s=${w}x${h}:r=${FPS},format=yuva420p[mask${number}];` +
+              `[mask${number}]${source}overlay=x='${axis==='x'?`-${w}*${progress}`:'0'}':y='${axis==='y'?`-${h}*${progress}`:'0'}':format=auto[stroke${number}];` +
+              `${base}[stroke${number}]overlay=x='${x}':y='${y}':eval=frame:format=yuv420[layer${number + 1}]`;
           }
-          return `${base}[${number + 1}:v]overlay=x='${x}':y='${y}':eval=frame:eof_action=repeat:format=yuv420${show}[layer${number + 1}]`;
+          return sourceFilters + `${base}${source}overlay=x='${x}':y='${y}':eval=frame:eof_action=repeat:format=yuv420${show}[layer${number + 1}]`;
         });
         const filter = [
-          ...sceneText(clock, enterAt, beats.length - 1),
+          ...sceneText(clock, enterAt, beats.length - 1, false, duration),
           ...captionFilters(subtitle, palette.white),
         ].join(',');
         // Recompose only the interactive foreground window on the same full-bleed backdrop.

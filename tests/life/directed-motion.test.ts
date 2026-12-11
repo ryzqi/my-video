@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { LIFE_VIDEO_LOOKS } from '../../src/life/creative-direction.ts';
-import { lifePaletteFor, prepareMotion, type LifeVisual } from '../../src/life/motion.ts';
+import { sameEvidenceStage, surfaceTiming, surfaceTransform, lifePaletteFor, prepareMotion, type LifeVisual } from '../../src/life/motion.ts';
 
 const compare: LifeVisual = {
   layout:'compare', prop:'document', labels:['原文','笔记'],
@@ -57,4 +57,67 @@ test('workflow cursor travels between the authored actions, away from the output
   assert.ok(cursor.track.every(stop=>stop.x > 500));
   assert.ok(plan.textSlots.every(slot=>slot.x < 500));
   assert.equal(cursor.y,cursor.track.at(-1)!.y,'static storyboard equals the last registered action');
+});
+
+test('later evidence entrances share one transform for surface, crop and glyphs, while opening proof is already visible', async t => {
+  const dir=await mkdtemp(join(tmpdir(),'life-registered-proof-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const visual:LifeVisual={...compare,panels:compare.panels!.map((p,i)=>({...p,image_sha256:(i?'b':'a').repeat(64)}))};
+  const verified=new Map([['a'.repeat(64)+'-296x178','left.pam'],['b'.repeat(64)+'-296x178','right.pam']]);
+  for(const look of LIFE_VIDEO_LOOKS) {
+    const first=await prepareMotion(dir,'first-'+look,visual,lifePaletteFor('document',look),'stub',true,verified,look);
+    assert.ok(first.layers.every(l=>!l.surface),'do not make viewers wait for opening evidence');
+    const later=await prepareMotion(dir,'later-'+look,visual,lifePaletteFor('document',look),'stub',false,verified,look);
+    for(const i of [0,1]) {
+      const paper=later.layers.find(l=>l.file.includes(`panel-${i}.pam`))!;
+      const crop=later.layers.find(l=>l.file===(i?'right.pam':'left.pam'))!;
+      const glyphs=later.textSlots.slice(i*3,(i+1)*3);
+      assert.ok(paper.surface);
+      assert.equal(crop.surface,paper.surface,'never move an approved crop off its own registered surface');
+      assert.ok(glyphs.every(g=>g.surface===paper.surface));
+      assert.equal(paper.surface.beat,i===1?1:undefined);
+      assert.ok(paper.x+paper.surface.dx>=112&&paper.x+paper.surface.dx+344<=864,'enter inward within the safe window');
+    }
+  }
+});
+
+test('workflow traces join action nodes and grow in the same direction as the cursor', async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'life-route-trace-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const visual:LifeVisual={layout:'steps',prop:'screen',labels:['预览','确认','应用'],panels:[{title:'目标',lines:['保留扩展名'],focus:0}]};
+  const plan=await prepareMotion(dir,'trace',visual,lifePaletteFor('screen','workflow'),'stub',false,new Map(),'workflow');
+  const traces=plan.layers.filter(x=>x.file.includes('route-trace-'));
+  assert.equal(traces.length,2);
+  assert.deepEqual(traces.map(t=>t.beat),[1,2]);
+  assert.ok(traces.every(t=>t.wipe?.axis==='y'&&t.wipe.width===4));
+  assert.ok(traces.every(t=>t.x>500&&t.x<554),'trace is confined to the action rail, not the proof text');
+});
+
+
+test('surface timing compresses short scenes and transform expressions remain bounded',()=>{
+  const surface={dx:18,dy:0,beat:1,length:.38};
+  const short=surfaceTiming(surface,()=>.11,.20);
+  assert.equal(short.delay,.11);
+  assert.ok(short.length>=1/30&&short.delay+short.length<=.18);
+  const regular=surfaceTiming(surface,()=>2.06,4);
+  assert.equal(regular.length,.38);
+  const pose=surfaceTransform(surface,'(t+2.000000)',()=>2.06,4);
+  assert.match(pose.x,/clip/);
+  assert.match(pose.alpha,/2\.060/,'shared scene clock continues across sentence clips');
+});
+
+
+test('only identical evidence can stay on screen at a new shot; no stale numbers cross claims',()=>{
+  assert.equal(sameEvidenceStage(compare,structuredClone(compare)),true);
+  assert.equal(sameEvidenceStage(undefined,compare),false);
+  assert.equal(sameEvidenceStage({...compare,panels:undefined},compare),false);
+  for(const change of [
+    (v:LifeVisual)=>{v.panels![0]!.lines[0]='周四截止';},
+    (v:LifeVisual)=>{v.panels![0]!.focus=0;},
+    (v:LifeVisual)=>{v.prop='photo';},
+    (v:LifeVisual)=>{v.labels=['摘要','原文'];},
+  ]) {
+    const next=structuredClone(compare);change(next);
+    assert.equal(sameEvidenceStage(compare,next),false);
+  }
 });

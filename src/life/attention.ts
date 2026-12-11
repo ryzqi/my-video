@@ -77,6 +77,57 @@ type HookBrief<Id extends string> = {
   id: Id; ask: string; anchors: string[]; payoff: string; skill: string;
 };
 type Candidate<Id extends string> = HookBrief<Id> & { fit: number };
+
+/** A handoff from the selected board, not generated public copy. Keeping the field
+ * paths beside their values lets an editor distinguish a source fact from an
+ * instruction, and stops an attractive hook becoming an unrelated feature tour. */
+function writingBrief(topic: HookTopic, mode: HookMode) {
+  const anchor = (field: string, text: string) => ({field, text});
+  const {practice, angle, solution, depth, entry, decision} = topic;
+  return {
+    purpose: '围绕一个已选任务写三份独立稿；这些材料是写作依据，不是可直接粘贴的正文。',
+    promise: {
+      subject: anchor('practice.subject', practice.subject),
+      moment: anchor('angle.moment', angle.moment),
+      friction: anchor('angle.tension', angle.tension),
+      useful_change: anchor('angle.reveal', angle.reveal),
+      fits: anchor('solution.fit', solution.fit),
+      limit: anchor('solution.limit', solution.limit),
+    },
+    speech: [
+      {job: mode === 'share' ? '点名工具和白话用途' : '点名具体症状',
+        anchors: [anchor('entry.douyin.opening', entry.douyin.opening)],
+        visual_job: '给出句中那个对象，不再把整句旁白铺成大字。'},
+      {job: '在前两镜兑现一个可用回报',
+        anchors: [anchor('entry.douyin.early_payoff', entry.douyin.early_payoff), anchor('solution.first_step', solution.first_step)],
+        visual_job: '让焦点落到操作对象或发生改变的位置；一个动作只配一个结果。'},
+      {job: '回答为什么这样做，并用同一个任务解释',
+        anchors: [anchor('decision.hinge', decision.hinge), anchor('depth.explanation.discriminator', depth.explanation.discriminator)],
+        visual_job: '展示能核对的那一处，口播补判断理由；不用更多功能转移注意力。'},
+      {job: '给出停止条件和下一步',
+        anchors: [anchor('solution.limit', solution.limit), anchor('solution.fallback', solution.fallback)],
+        visual_job: '保留一个检查点，不以关注口令、下集预告或重复总结收尾。'},
+    ],
+    douyin_post: {
+      job: '短而自足：脱离视频，也知道工具或症状、第一步和关键限制；不是字幕摘录。',
+      anchors: [anchor('practice.subject', practice.subject), anchor('angle.tension', angle.tension),
+        anchor('solution.first_step', solution.first_step), anchor('solution.limit', solution.limit)],
+    },
+    xhs_note: {
+      job: '按真实操作顺序写成可回查的说明；一段一个动作或条件，不为凑长度复述视频。',
+      search_term: entry.xhs.search_term,
+      page2_payoff: entry.xhs.page2_payoff,
+      steps_start_at: anchor('solution.first_step', solution.first_step),
+      branches: decision.options.map((option, i) => ({field: `decision.options[${i}]`, ...option})),
+      result_check: anchor('depth.explanation.discriminator', depth.explanation.discriminator),
+      fallback: anchor('solution.fallback', solution.fallback),
+    },
+    evidence_boundary: {
+      proof_kind: depth.explanation.proof_kind,
+      rule: '这些字段来自选题板，仍须对照原帖与官方条件；未本机测试不得称亲测，对照不自动证明因果。',
+    },
+  };
+}
 const studio = 'video-agent-skills/skills/studio-script';
 const humanizer = 'humanizer-zh/skills/humanizer-zh';
 const diagram = 'baoyu-skills/skills/baoyu-diagram';
@@ -141,6 +192,6 @@ export function planLifeHooks(topic: HookTopic, recent: readonly {douyin?: strin
   xhs.push(byLens('result-check', 7, '读者操作后如何确认没弄错？首图交代本期用途或症状，第二页给一个具体检查点，再给不适用条件。',
     [entry.xhs.search_term, explanation.discriminator, s.limit], entry.xhs.page2_payoff, humanizer));
   const video = rankLenses(dy, recent.map(r => r.douyin)), note = rankLenses(xhs, recent.map(r => r.xhs));
-  return {mode, douyin: video.slice(0, 2), xhs: note.slice(0, 2),
+  return {mode, writing_brief: writingBrief(topic, mode), douyin: video.slice(0, 2), xhs: note.slice(0, 2),
     eligible: {douyin: video.map(v => v.id), xhs: note.map(v => v.id)}};
 }

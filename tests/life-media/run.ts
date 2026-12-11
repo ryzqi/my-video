@@ -30,7 +30,7 @@ try {
   assert.ok(shortBeats[0]! < shortBeats[1]! && shortBeats[1]! < shortBeats[2]! && shortBeats[2]! < .18,
     'compressed shot must leave a settled final frame instead of dropping steps');
   const result = await renderLifeVideo(input);
-  assert.deepEqual(result.motion, {renderer: 'directed-proof-v5', matched: 1, handoffs: 0});
+  assert.deepEqual(result.motion, {renderer: 'registered-proof-v6', matched: 1, handoffs: 0});
   assert.ok(result.durationSeconds > 3 && result.durationSeconds < 30);
   assert.ok((await stat(result.videoPath)).size > 10_000);
   const srt = await readFile(result.subtitlePath, 'utf8');
@@ -80,7 +80,7 @@ try {
     outputDir: join(temp, 'batch'),
     ttsArgs: [join(projectRoot(), 'tests', 'life-media', 'tts-batch-fixture.mjs'), '{jobFile}'] };
   const batch = await renderLifeVideo(batchInput);
-  assert.deepEqual(batch.motion, {renderer: 'directed-proof-v5', matched: 0, handoffs: 1});
+  assert.deepEqual(batch.motion, {renderer: 'registered-proof-v6', matched: 0, handoffs: 1});
   assert.ok(batch.durationSeconds > 3 && batch.durationSeconds < 30);
   assert.equal(await readFile(batch.subtitlePath, 'utf8'), srt);
   const stream = spawnSync(input.ffprobe ?? 'ffprobe', [
@@ -133,6 +133,27 @@ try {
     }
     assert.ok(changed / edges < .0005, `foreground found behind the mobile UI at ${time}s: ${changed} pixels`);
   }
+
+  // Registered evidence surfaces exercise the actual alpha/movement graph, not just a layout snapshot.
+  const registeredVisual: LifeMediaInput['scenes'][number]['visual']={layout:'compare',prop:'document',labels:['原文','摘要'],
+    panels:[{title:'通知',lines:['周五截止','须带原件'],focus:1},{title:'摘录',lines:['周五截止','条件缺失'],focus:1}]};
+  const registered=await renderLifeVideo({...input,look:'workflow',outputDir:join(temp,'registered'),scenes:[
+    {headline:'核对原文条件',narration:'先找到通知原文。再核对摘要条件。',visual:registeredVisual},
+    {headline:'同一条件再看一次',narration:'先看原文中的条件。再看摘要有没有保留。',visual:{...registeredVisual,labels:['原件','摘要']}},
+    {headline:'保留原文继续讲',narration:'这条原文条件继续保留。下一步再看操作顺序。',visual:{...registeredVisual,labels:['原件','摘要']}},
+    {headline:'顺着动作核对',narration:'打开原文找到条件。核对摘要保留原件要求。',visual:{layout:'steps',prop:'document',labels:['打开','核对'],
+      panels:[{title:'原文条件',lines:['须带原件'],focus:0}]}},
+  ]});
+  const pixels=(b:Buffer,x0:number,y0:number,w:number,h:number)=>Buffer.concat(Array.from({length:h},(_,dy)=>b.subarray((y0+dy)*1080+x0,(y0+dy)*1080+x0+w)));
+  const sample=(time:number,x=144,y=638,w=270,h=300)=>pixels(grayAt(registered.videoPath,time),x,y,w,h);
+  const hidden=sample(4), middle=sample(4.2), visible=sample(4.5);
+  assert.ok(delta(hidden,visible)>8,'later panel must enter from a transparent state rather than hard-appearing');
+  assert.ok(delta(hidden,middle)>2&&delta(middle,visible)>2,'entrance must have an actual intermediate decoded state');
+  assert.ok(delta(sample(5.9),sample(6.5))<1.5,'first evidence surface must not replay at a caption boundary');
+  assert.ok(delta(sample(6,540),sample(6.5,540))>8,'second condition must enter with its own narration');
+  assert.ok(delta(sample(7.9,145,635,270,120),sample(8,145,635,270,120))<1.5,'identical authored evidence must remain visible across the shot cut');
+  assert.ok(delta(sample(13.9,538,662,16,41),sample(14.5,538,662,16,41))>1.5,
+    'workflow path must visibly grow along the step rail at the action cue');
 
   assert.equal(lifeTtsMode(['{jobFile}']), 'batch');
   assert.equal(lifeTtsMode(['{language}', '{textFile}', '{output}']), 'cue');
