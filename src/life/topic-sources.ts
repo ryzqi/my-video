@@ -12,6 +12,19 @@ export const LIFE_TOPIC_SOURCES = {
   community: {
     platforms: COMMUNITY_PLATFORMS,
     window_days: 14,
+    // Agent search directions only: these examples are neither collected posts nor demand measurements.
+    task_radar: [
+      { zh: '群通知截图 识字 日期错了', en: 'screenshot OCR wrong date', payoff: '从截图复制一条准确的通知', check: '哪一个数字要核原图' },
+      { zh: '手机照片 重复 相似图误删', en: 'photo duplicates keep original', payoff: '找出值得保留的原片', check: '近似照片能否撤销或恢复' },
+      { zh: '会议录音 转待办 人名对不上', en: 'meeting notes action items wrong speaker', payoff: '把讨论变成可核对的分工表', check: '没点名的事是否被擅自分配' },
+      { zh: '复习课件 自动出题 页码不对', en: 'study flashcards cite source pages', payoff: '每道题能回到课件原页', check: '题目答案是否有原文依据' },
+      { zh: '扫描件 转表格 错列', en: 'scanned table columns shifted', payoff: '保留原来的行列关系', check: '空格是否把后面的值挤错列' },
+    ],
+    search_lanes: [
+      { platforms: ['x', 'hacker-news'], job: '找新用法：同一输入做出了什么成品？', caution: '展示和自荐不是独立用户需求。' },
+      { platforms: ['reddit', 'github'], job: '找失败与修正：用户原本要做什么，在哪一步做错？', caution: '版本特例不要泛化；回原帖核条件。' },
+      { platforms: ['linux-do', 'v2ex'], job: '查中文使用障碍：本地设备、文件格式或账号是否会卡住？', caution: '程序员的部署条件不能默认为人人具备。' },
+    ],
     search_passes: [
       { kind: 'discovery', queries: ['任务名 + new / release / now supports', '日常输入或成品 + 新工具 / 开源 / Skill'],
         extract: ['谁原来要做什么', '新能力具体省掉哪一步', '是否比已有免费或自带办法更合适'] },
@@ -20,7 +33,8 @@ export const LIFE_TOPIC_SOURCES = {
       { kind: 'pitfall', queries: ['任务名 + not working / wrong / workaround', '工具名 + 当前版本 + 失败 / 格式乱 / 解决'],
         extract: ['预期和实际差在哪', '触发条件而非泛泛抱怨', '修正步骤或诚实的替代办法'] },
     ],
-    sampling: '先用任务词扫合适切口，再打开候选原文；不强制三个切口或每个平台都有结果。一条可读近期原帖即可入围，已有多个候选则先比较可用回报与展示条件，不拿补充链接数量代替选题质量。',
+    sampling: '自动选题先跨不同生活任务和渠道并行找线索，用中英文任务词而非只搜产品名；指定题材时不扩题。只读匹配的原帖，记录不可达与无结果，不强制各平台都有结果。一条可读近期原帖即可作为依据。',
+    comparison: '先看结果能否展示，再核上手门槛与真实适用情境。practice.reach.start 可填 ready（现有条件可开始）、guided（普通安装或注册）、specialist（需专业环境或额外付费）；未知省略。按主方案而非备选判定，保留官方依据。',
     source_cautions: ['列表、榜单只用来发现原帖，不能把最后回复日期当原发日期',
       '作者自荐可提供新工具线索，不自动算独立用户验证；把自荐关系和未知项记在内部',
       '评论中的追问可帮助解释边界，不凭点赞或单条回复声称普遍需求',
@@ -37,11 +51,13 @@ export const LIFE_TOPIC_SOURCES = {
     ],
   },
   routes: [
-    { role: 'audience_case', market: 'zh', sources: ['抖音、小红书公开原问；B站、知乎的原问题'],
-      use: '这是可选的补充信号，可记录时间、任务与代价；自己的帖子、转载和产品宣传不得冒充独立来源，也不作为入围必需证据。' },
+    { role: 'audience_case', market: 'zh', sources: ['抖音、小红书公开原问', 'B 站原视频下的具体追问', '知乎问题、豆瓣公开小组、微博原帖'],
+      queries: ['日常物件 + 怎么弄 / 总是错 / 哪里找', '任务 + 不想上传 / 不会安装 / 手机能做吗'],
+      use: '可选。看清原问、具体代价和日期；不把同行视频页、作者自荐或搬运当作另一位使用者，同页线索不重复计数。' },
     { role: 'reported_case', market: 'zh', sources: ['署名记者的原创直接采访，或可定位的独立访谈'],
       use: '这是可选的补充信号，原文可查时才记录；不把 AI 产品荐文当亲历，也不要求它作为入围条件。' },
     { role: 'audience_intent', market: 'zh', sources: ['抖音、小红书、百度实际检索记录'],
+      queries: ['只用文件名或任务词搜一次，再加失败条件，看普通人如何提问'],
       use: '这是可选的排序线索，记时间、语种、自然任务词和具体结果；不填写工具网站估计的绝对流量，也不作为入围条件。' },
     { role: 'fact_only', market: 'global', sources: ['项目 Releases/说明、LICENSE、官方 Skill 兼容入口、费用与隐私原页', 'https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests'],
       use: '核对版本、系统、授权、费用、登录与数据去向；官方说明用于确认适用条件，不把原帖报告升级为本机实测。' },

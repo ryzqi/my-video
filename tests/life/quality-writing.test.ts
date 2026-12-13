@@ -176,6 +176,9 @@ test('writer handoff keeps board anchors and platform jobs separate without inve
   const brief = planLifeHooks(topic).writing_brief;
   assert.deepEqual(topic, original);
   assert.deepEqual(brief.promise.subject, {field:'practice.subject', text:topic.practice.subject});
+  assert.deepEqual(brief.edit_pass.opening.anchors[1], {field: 'angle.first_frame', text: topic.angle.first_frame});
+  assert.equal(brief.edit_pass.middle.anchors[0]!.text, topic.decision.hinge);
+  assert.equal(brief.edit_pass.save.anchors.at(-1)!.text, topic.solution.fallback);
   assert.equal(brief.speech[0]!.anchors[0]!.text, topic.entry.douyin.opening);
   assert.equal(brief.speech[1]!.anchors[1]!.text, topic.solution.first_step);
   assert.equal(brief.xhs_note.search_term, topic.entry.xhs.search_term);
@@ -250,4 +253,19 @@ test('direction command includes the writing handoff and check blocks pointer-on
   } finally {
     await rm(dir,{recursive:true,force:true});
   }
+});
+
+test('copy review distinguishes full-screen narration echoes and overbroad leads from valid short payoffs or scoped fees', async () => {
+  const draft = await fixture();
+  const scene = draft.scenes[0]!;
+  scene.narration = '先把群里压缩过的图片换成那张能看清日期的原图。再核对星期。';
+  scene.detail = '先把群里压缩过的图片换成那张能看清日期的原图';
+  draft.copy.douyin.title = '所有图片都支持，一键识字';
+  draft.copy.xhs.title = '免费版可导出三次：通知图片识字';
+  const issues = () => reviewLifeWriting(draft).issues.filter(i =>
+    i.code === 'duplicated_screen_message' || i.code === 'blanket_opening_claim');
+  assert.deepEqual(issues().map(i => [i.path, i.level]), [['scenes[0].detail', 'suggestion'], ['copy.douyin.title', 'suggestion']]);
+  scene.detail = '日期看得清，再核对星期';
+  draft.copy.douyin.title = '通知上的日期看不清？先找清晰原图';
+  assert.deepEqual(issues(), []);
 });

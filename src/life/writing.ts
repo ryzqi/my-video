@@ -3,7 +3,7 @@ import { audienceFirstLine, emptyAttentionLead } from './attention.ts';
 
 export interface WritingIssue {
   path: string;
-  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'copy_intro_echo' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience' | 'pointer_only_body' | 'dense_narration';
+  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'copy_intro_echo' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience' | 'pointer_only_body' | 'dense_narration' | 'duplicated_screen_message' | 'blanket_opening_claim';
   level: 'error' | 'suggestion';
   fix: string;
 }
@@ -38,6 +38,9 @@ const withheldAnswer = /^(?:请|先)?(?:点赞(?:收藏)?|点个赞|关注(?:我
 // Narrow, whole-cell placeholders. “没识别出文字” is a result; two identical real values can also be useful evidence.
 const emptyCell = /^(?:使用前|使用后|处理前|处理后|优化前|优化后|原始状态|最终状态|对比前|对比后|之前|之后|优化效果|效果展示|结果展示|处理结果|优化结果|输入示例|输出示例|示例内容|具体内容|前后对比|效果更好|效果很好|非常方便|提升效率|效率提升|操作完成|步骤[一二三123])$/u;
 const onlyPlaceholder = (text: string): boolean => emptyCell.test(key(text));
+// A scoped allowance can be legitimate (e.g. "免费版可导出 3 次").
+// Match conspicuous unqualified opening promises only, and defer truth to evidence review.
+const blanketLead = /^(?:(?:这[个款]工具)?(?:所有(?:文件|照片|图片|设备|格式)(?:都)?支持|(?:一键|轻松)(?:搞定|解决)所有|(?:永久|完全|绝对|全程)免费(?:[！!。。，,\s]|$)|(?:百分之百|100%)准确|再也不会(?:出错|认错|丢字)|(?:保证|确保)(?:涨粉|赚钱|提分)))/u;
 const transition = /^(首先|其次|再次|与此同时|值得注意的是|换句话说|由此可见|总而言之)[，、：:\s]/u;
 // Whole instructions only: mentioning a picture, or "看视频" as the viewer's
 // actual task, is not a dependency. A self-contained body can still refer to a demo.
@@ -53,6 +56,9 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
   const add = (path: string, code: WritingIssue['code'], level: WritingIssue['level'], fix: string) => issues.push({ path, code, level, fix });
   const inspectLead = (path: string, value: string) => {
     if (emptyAttentionLead(value)) add(path, 'formulaic_hook', 'error', '删掉空悬念或营销口号，直接写观众正在比较的对象和一处可验证的冲突。');
+    if (blanketLead.test(value.trim().normalize('NFKC'))) {
+      add(path, 'blanket_opening_claim', 'suggestion', '检查这条全称承诺有没有证据，或改写成具体设备、输入、费用条件或需要核对的例外。程序不判定真假。');
+    }
   };
   const inspectPublic = (path: string, value?: string) => {
     if (!value) return;
@@ -70,9 +76,18 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
     inspectPublic(`scenes[${i}].narration`, scene.narration);
     inspectPublic(`scenes[${i}].headline`, scene.headline);
     inspectPublic(`scenes[${i}].detail`, scene.detail);
-    if (segments(scene.narration).some(line => Array.from(key(line)).length > 72)) {
+    const spoken = segments(scene.narration);
+    if (spoken.some(line => Array.from(key(line)).length > 72)) {
       add(`scenes[${i}].narration`, 'dense_narration', 'suggestion',
         '这句包含超过 72 个正文字符。回读一次，按动作或条件拆句；保留必要前提，不机械截断产品名或缩短事实。此提示不估算配音时长，也不阻断制作。');
+    }
+    // Headline payoff and captions may deliberately reinforce a short phrase.
+    // Surface only a repeated full detail sentence, not common nouns or facts.
+    const repeatedDetail = segments(scene.detail ?? '').map(key).some(line =>
+      Array.from(line).length >= 16 && spoken.some(sentence => key(sentence) === line));
+    if (repeatedDetail) {
+      add(`scenes[${i}].detail`, 'duplicated_screen_message', 'suggestion',
+        '说明区和口播复读了一整句。把说明改成要指认的入口、差异或短标签，口播保留原因和做法；无声观看仍要看懂。');
     }
     scene.visual?.labels?.forEach((label, j) => inspectPublic(`scenes[${i}].visual.labels[${j}]`, label));
     if (scene.beat === 'example' && scene.visual?.layout === 'compare') {

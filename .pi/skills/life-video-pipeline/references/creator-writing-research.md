@@ -28,3 +28,14 @@
 | [NN/g：How Users Read on the Web](https://www.nngroup.com/articles/how-users-read-on-the-web/)，1997-09-30 | 阅读网页常先扫描；有意义的小标题、一个段落一个意思、先给结论有助于使用；夸张营销损害可信度 | 小红书用操作入口、条件和核对点组织成可回查说明；抖音正文精简但不只写「看视频」。不用该早期网页研究的效果百分比预测中文社交内容收益 |
 
 实现：`life direction` 的 `hooks.writing_brief` 将同一任务的约束传递给口播、抖音正文和小红书正文；`life check` 拦只有看图/看视频指引的空正文，并对极长未断句旁白给非阻断提醒。它们帮助编辑发现明确缺项，不自动判断内容原创、事实真实、语义质量或预计播放量。
+
+## 2026-12-13：从个人经验里取方法，不取标题模板
+
+| 一手材料 | 可借的实操设计 | 工作流改动 |
+| --- | --- | --- |
+| [Matt Wolfe：FAQ](https://mattwolfe.com/faq) | 用 X、RSS、通讯和业内交流捕捉发现；挑选时看新意、实用性和受众关联 | 发现、需求、官方事实分开。资讯和产品发布只带路；不同作者转同一篇报道不算几个独立需求 |
+| [秋芝2046：教爸妈用豆包](https://www.bilibili.com/list/385670211?bvid=BV1EnZNB4E4V&oid=116078889929906) | 从公开标题与简介可见，同一个热门产品可以从「教谁在何时用」切进去，而不是又报一次工具名；未据此断言视频留存 | 用手里的材料和常见场景找题；窄工具可讲大众任务，但把设备或安装条件显式留下 |
+| [Jeff Su：创作工具](https://www.jeffsu.org/creator-essentials/)；[Claude Cowork 演示说明](https://www.jeffsu.org/learn-80-of-claude-cowork-in-under-20-minutes/) | 局部强调引导视线；教程用收据进表格，并标出看不清、需核对的行 | 同一件输入贯穿第一帧、例子和核对；局部动效只指向会影响判断的信息，不缩放整屏；口播说操作因果，字幕和画面不三处照抄 |
+| [宝玉：文章插图](https://www.baoyu.io/blog/2026/01/15/agent-skills-illustrator-tutorial)；[小红书信息图 Skill](https://github.com/JimLiu/baoyu-skills/blob/main/skills/baoyu-xhs-images/SKILL.md) | 图解减少理解成本，不是越多越好；同系列延续视觉语言，但按页面关系组织布局 | 同一篇保留主体、配色和术语，第二页按条件给做法，第四页用同一任务举例，第五页留检查点；不套每页同一模板 |
+
+以上是本项目的编辑取舍，不是平台排名公式；不移植广告结论，不复制作者标题、照片、过场或表达风格，也不把创作者的结果写成自己的实测。

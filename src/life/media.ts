@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { projectRoot } from '../lib/fsx.ts';
-import { sameEvidenceStage, surfaceTiming, surfaceTransform, bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, lifePaletteFor, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
+import { readingShift, sameEvidenceStage, surfaceTiming, surfaceTransform, bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, lifePaletteFor, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
 import { LIFE_MOBILE } from './mobile-layout.ts';
 import type { LifeVideoLook } from './creative-direction.ts';
 import { prepareProofImages } from './proof-images.ts';
@@ -219,7 +219,12 @@ export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLangua
       const captionLines = cues.map(cue => wrap(captionText(cue), 17, layoutUnits, true));
       if (headline.length < 1 || headline.length > 3 || detail.length > 4 || cues.length < 1 || cues.length > 8) throw new Error('分镜文字为空或过长，请缩短画面文案和旁白');
       if (captionLines.some(lines => lines.length > 3)) throw new Error('字幕超过三行；请拆短旁白');
-      return { headline, detail, cues, captionLines, visual: parseVisual(scene.visual, index, scenes.length) };
+      const visual = parseVisual(scene.visual, index, scenes.length);
+      const path = visual.panels?.[0]?.focus_path;
+      if (path && (path.length > cues.length || cues.slice(0, path.length).some(cue => !/[\p{L}\p{N}]/u.test(cue)))) {
+        throw new Error('focus_path 每一行都需要一句有内容的旁白；按顺序对应前几句或仅保留 focus');
+      }
+      return { headline, detail, cues, captionLines, visual };
     } catch (error) {
       throw new Error(`${language} 分镜 ${index + 1}：${error instanceof Error ? error.message : String(error)}`, {cause: error});
     }
@@ -268,7 +273,8 @@ async function prepareSceneText(work: string, prefix: string, scene: ReturnType<
         return draw(file, 34, `${x}-text_w/2${pose?`+(${pose.x})`:''}`, `${y}-text_h/2+7*${ease}${pose?`+(${pose.y})`:''}`, p.ink, 0,
           `:borderw=1:bordercolor=0x${p.ink}:alpha='(1-${ease})${pose?`*${pose.alpha}`:''}'`);
       }),
-      ...(cover ? [] : detail).map((file, row) => draw(file, 32, 120, `${1102 + row * 37}-text_h/2+17*${reveal}`, p.soft, 0, `:alpha='1-${reveal}'`)),
+      ...(cover ? [] : detail).map((file, row) => draw(file, 32, 120, `${1102 + row * 37}-text_h/2+17*${reveal}`, p.soft, 0,
+        `:borderw=1:bordercolor=0x${p.soft}:alpha='1-${reveal}'`)),
     ];
   };
 }
@@ -369,7 +375,8 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     const motion: LifeMediaResult['motion'] = { renderer: LIFE_MOTION_RENDERER, matched: 0, handoffs: 0 };
     for (const [index, scene] of parsed.entries()) {
       const scenePrefix = `s${index}`;
-      const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, background, index === 0 || sameEvidenceStage(parsed[index-1]?.visual,scene.visual), verified,input.look);
+      const continuing = sameEvidenceStage(parsed[index-1]?.visual,scene.visual);
+      const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, background, index === 0 || continuing, verified,input.look);
       const sceneText = await prepareSceneText(work, scenePrefix, scene, plan, index, parsed.length);
       if (index === 0) {
         const plate = await prepareLifeBackdrop(work,palette,input.look,false);
@@ -431,6 +438,9 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
             const ease = bridgeEase(clock);
             x = `${layer.x}+(${bridge.from[0] - layer.x})*${ease}`;
             y = `${layer.y}+(${bridge.from[1] - layer.y})*${ease}`;
+          } else if (layer.readingOffsets) {
+            x = String(layer.x);
+            y = continuing ? String(layer.y) : `${layer.y}+(${readingShift(layer.readingOffsets,cueIndex,cueFrames/FPS)})`;
           } else if (layer.track?.length) {
             const stops = layer.track;
             const axis = (k: 'x' | 'y') => stops.slice(1).reduce((expr,stop,i) => {

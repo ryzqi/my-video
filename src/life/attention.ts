@@ -69,7 +69,7 @@ type HookTopic = {
   practice: { subject: string; community?: { kind: 'discovery' | 'pitfall' }; test?: {input: string; before: string; after: string} };
   entry: LifeEntryPlan;
   depth: { explanation: { proof_kind: string; discriminator: string } };
-  angle: { moment: string; tension: string; reveal: string };
+  angle: { moment: string; tension: string; reveal: string; first_frame: string };
   solution: { first_step: string; fit: string; limit: string; fallback: string };
   decision: { hinge: string; model: string; options: { when: string; action: string; outcome: string }[] };
 };
@@ -93,6 +93,22 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
       useful_change: anchor('angle.reveal', angle.reveal),
       fits: anchor('solution.fit', solution.fit),
       limit: anchor('solution.limit', solution.limit),
+    },
+    // These are questions about a single task, never generated example results.
+    edit_pass: {
+      opening: {
+        job: '先写观众能认出来的那件东西。分享首句仍点名工具和白话用途；踩坑先亮症状，紧接动作。不认识工具也该能听懂。',
+        anchors: [anchor('angle.moment', angle.moment), anchor('angle.first_frame', angle.first_frame),
+          anchor('entry.douyin.early_payoff', entry.douyin.early_payoff)],
+      },
+      middle: {
+        job: '沿用开场的那个对象。画面只突出会改变选择的那行，口播解释为什么；给操作后的核对点，不复读画面。',
+        anchors: [anchor('decision.hinge', decision.hinge), anchor('depth.explanation.discriminator', depth.explanation.discriminator)],
+      },
+      save: {
+        job: '小红书留下可回查的入口和一个容易做错的判断；第 4 页例子不要另换任务。两端都交付完整办法，不以收藏、评论解锁。',
+        anchors: [anchor('solution.first_step', solution.first_step), anchor('solution.limit', solution.limit), anchor('solution.fallback', solution.fallback)],
+      },
     },
     speech: [
       {job: mode === 'share' ? '点名工具和白话用途' : '点名具体症状',

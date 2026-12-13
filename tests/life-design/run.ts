@@ -131,6 +131,29 @@ try {
     await Promise.all([note.alternateCover.image, ...note.images.slice(1)].map(hash)),
     'the delivered note must match the chosen proof and four unchanged pages');
 
+  // Probe the actual JPEGs for the two safe comparison layouts;
+  // the full-width fallback must keep long labels instead of squeezing to columns.
+  const compactCards = structuredClone(draft.xhs_cards);
+  compactCards[1].items = [{label:'聊天小图',text:'先找原图'}, {label:'清晰原图',text:'复制后核对日期'}];
+  const longCards = structuredClone(compactCards);
+  longCards[1].items[1].label = '清晰原图还需要再核对日期';
+  const renderCompare = async (cards: typeof draft.xhs_cards, directory: string) => renderLifeNote({
+    cards, prop:'photo', outputDir: join(dir, directory), fontFile:join(cwd,'assets/fonts/NotoSansSC-VF.ttf'),
+  });
+  const columns = await renderCompare(compactCards, 'compare-columns');
+  const stacked = await renderCompare(longCards, 'compare-stacked');
+  const cropColor = (path: string) => {
+    const r = spawnSync('ffmpeg', ['-v','error','-i',path,'-frames:v','1','-vf',
+      'crop=10:4:760:704,format=rgb24','-threads','1','-f','rawvideo','-']);
+    assert.equal(r.status, 0, r.stderr.toString());
+    assert.equal(r.stdout.length, 120);
+    const b = r.stdout;
+    return [0, 1, 2].map(k => b.reduce((sum, v, i) => sum + (i % 3 === k ? v : 0), 0) / 40);
+  };
+  const inkBand = cropColor(columns.images[1]!), fullPanel = cropColor(stacked.images[1]!);
+  assert.ok(inkBand[0]! - inkBand[1]! > 60, 'short conditions get two distinct columns');
+  assert.ok(Math.abs(fullPanel[0]! - fullPanel[1]!) < 25, 'long label retains a full-width panel');
+
   const badScene = structuredClone(draft.scenes[0]);
   badScene.visual.panels[0].image_sha256 = 'f'.repeat(64);
   await assert.rejects(renderLifeVideo({language:'zh-CN', scenes:[badScene], outputDir:join(dir,'bad-asset'),

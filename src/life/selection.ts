@@ -9,7 +9,8 @@ import { LIFE_PILLARS, LIFE_RISK_FACTORS, detectLifeRiskMarkers } from './editor
 export const LIFE_TOPIC_BOARD_VERSION = '6.3.0';
 /** This is an editorial ordering policy, not a forecast of audience size or likes. */
 export const LIFE_TOPIC_RANKING_POLICY = {
-  order: ['eligible', 'community-original', 'clarity-and-visual', 'distinct-contexts', 'optional-demand', 'original-published-at', 'id'],
+  order: ['eligible', 'community-original', 'clarity-and-visual', 'starter-access', 'distinct-contexts', 'optional-demand', 'original-published-at', 'id'],
+  shortlist: '首选按完整顺序；后两席只在清晰度与展示性合计、上手门槛分、情境分相同时优先新任务，再看新渠道。没有配额。',
   score_role: 'score 只汇总可解释的输入，不是爆款概率，也不单独决定排序；补充需求不能压过更清楚、可展示的任务。',
 } as const;
 export const PILLARS = LIFE_PILLARS;
@@ -26,6 +27,8 @@ const SCOPES = ['human-outcome', 'product-efficiency', 'single-purchase', 'gener
 const PRESSURE = ['time-conflict', 'cash-risk', 'access-barrier', 'responsibility-shift', 'capacity-limit', 'incentive-mismatch'] as const;
 
 const CHANNELS = ['douyin', 'xhs', 'weibo', 'bilibili', 'search', 'community', 'v2ex', 'douban', 'zhihu', 'baidu', 'kuaishou', 'wechat-channels', 'reporting', 'github', 'x', 'reddit', 'hacker-news', 'linux-do'] as const;
+const STARTER_ACCESS = { ready: 2, guided: 1, specialist: 0 } as const;
+type Start = keyof typeof STARTER_ACCESS;
 const KINDS = ['board', 'search', 'comments', 'post', 'analytics', 'interview'] as const;
 const PURPOSES = ['audience_case', 'reported_case', 'audience_intent', 'discovery'] as const;
 const EDITORIAL_LANES = ['ai-practice', 'life-decision', 'basic-troubleshooting', 'generic-checklist', 'product-intro'] as const;
@@ -77,6 +80,12 @@ export const lifeEvidenceKey = (value: string): string => {
     const id = /^\/(?:explore|discovery\/item)\/([^/]+)/.exec(url.pathname)?.[1];
     if (id) return `xiaohongshu.com/note/${id}`;
   }
+  if (host === 'bilibili.com') {
+    const video = /^\/video\/(BV[a-zA-Z0-9]{10})(?:\/|$)/.exec(url.pathname)?.[1];
+    const fromList = /^\/list\/\d+\/?$/.test(url.pathname) && url.searchParams.get('bvid');
+    const id = video || fromList;
+    if (id && /^BV[a-zA-Z0-9]{10}$/.test(id)) return `bilibili.com/video/${id}`;
+  }
   const distinguishing = [...url.searchParams]
     .filter(([key]) => /^(?:q|query|keyword|search|id|oid|item_id|video_id|post_id)$/i.test(key))
     .sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
@@ -119,11 +128,12 @@ function signal(raw: unknown) {
 // Known trend dashboards and documentation pages cannot be promoted to individual cases.
 const isReferencePage = (value: string): boolean => {
   const {hostname: host, pathname: path} = new URL(value);
-  return /^(?:trends\.google\.|support\.google\.com$|support\.apple\.com$)/u.test(host)
+  return (/^\/(?:trend|trending|hot|hotboard|rank)(?:\/|$)/iu.test(path) && !communityPostIdentity(value))
+    || /^(?:trends\.google\.|support\.google\.com$|support\.apple\.com$)/u.test(host)
     || (/(?:^|\.)dell\.com$/u.test(host) && /\/support\/kbdoc(?:\/|$)/u.test(path))
     || (/(?:^|\.)usb\.org$/u.test(host) && /\/(?:document-library|sites\/default\/files)(?:\/|$)/u.test(path));
 };
-const caseSignal = (v: Signal): boolean => !isReferencePage(v.url) && !/^(?:trend|trending|hot|hotboard|rank)(?:\/|$)/iu.test(new URL(v.url).pathname.slice(1)) && v.intent !== 'curiosity' && Boolean(v.consequence)
+const caseSignal = (v: Signal): boolean => !isReferencePage(v.url) && v.intent !== 'curiosity' && Boolean(v.consequence)
   && ((v.role === 'audience_case' && v.platform !== 'reporting' && v.provenance === 'first_party'
     && (v.kind === 'post' || v.kind === 'comments'))
     || (v.role === 'reported_case' && v.platform === 'reporting' && v.provenance === 'original_reporting'
@@ -142,7 +152,7 @@ const channelKey = (s: Signal): string => {
     const host = new URL(s.url).hostname.toLowerCase().replace(/^(?:www\.|m\.|mobile\.)/, '').replace(/\.$/, '');
     return `reporting:${host}`;
   }
-  return s.platform;
+  return communityPostIdentity(s.url)?.platform ?? s.platform;
 };
 
 // With at most sixteen inputs, try all one-to-three-signal combinations instead of trusting a greedy count.
@@ -151,24 +161,60 @@ function independentSignals(signals: Signal[], requiredCase?: string): Signal[] 
     if (a.id < b.id) return -1;
     if (a.id > b.id) return 1;
     return 0;
-  }).map(s => ({ s, page: lifeEvidenceKey(s.url), excerpt: normalize(s.excerpt) }));
+  }).map(s => ({ s, page: lifeEvidenceKey(s.url), excerpt: normalize(s.excerpt), channel: channelKey(s),
+    required: s.id === requiredCase && caseSignal(s), weight: demandWeight(s) }));
   let best: Signal[] = [];
   let bestRank = -1;
   function tryGroup(index: number, selected: typeof ordered, weight: number): void {
-    const rank = 200 * Number(Boolean(requiredCase && selected.some(({ s }) => s.id === requiredCase && caseSignal(s))))
-
-      + 20 * selected.length + weight;
+    const rank = 200 * Number(selected.some(row => row.required)) + 20 * selected.length + weight;
     if (rank > bestRank) { bestRank = rank; best = selected.map(({ s }) => s); }
     if (selected.length === 3) return;
     for (let i = index; i < ordered.length; i++) {
       const candidate = ordered[i]!;
-      if (selected.some(v => channelKey(v.s) === channelKey(candidate.s) || v.s.origin === candidate.s.origin
+      if (selected.some(v => v.channel === candidate.channel || v.s.origin === candidate.s.origin
         || v.page === candidate.page || v.excerpt === candidate.excerpt)) continue;
-      tryGroup(i + 1, [...selected, candidate], weight + demandWeight(candidate.s));
+      tryGroup(i + 1, [...selected, candidate], weight + candidate.weight);
     }
   }
   tryGroup(0, [], 0);
   return best;
+}
+
+type RankedTopic = {
+  practice: Practice;
+  score_parts: { clarity: number; visual: number; starter: number; breadth: number };
+};
+const visibility = (row: RankedTopic) => row.score_parts.clarity + row.score_parts.visual;
+
+// Never sacrifice the strongest pick or force a source quota. Within the next
+// comparable group, expose a different task before another take on the same one.
+function variedShortlist<T extends RankedTopic>(ranked: T[]): T[] {
+  const remaining = ranked.slice();
+  const picks: T[] = [];
+  const tasks = new Set<string>(), channels = new Set<string>();
+  const task = (row: T) => normalize(row.practice.reach.search);
+  const channel = ({ practice }: T) => {
+    if (practice.community) return practice.community.platform;
+    if (!practice.peer) return 'unknown';
+    return communityPostIdentity(practice.peer.url)?.platform
+      ?? new URL(practice.peer.url).hostname.replace(/^(?:www\.|m\.)/, '');
+  };
+  while (remaining.length && picks.length < 3) {
+    const first = remaining[0]!;
+    let best = first, variety = -1;
+    for (const row of remaining) {
+      if (visibility(row) !== visibility(first) || row.score_parts.starter !== first.score_parts.starter
+        || row.score_parts.breadth !== first.score_parts.breadth) break;
+      const value = (tasks.has(task(row)) ? 0 : 2) + (channels.has(channel(row)) ? 0 : 1);
+      if (value > variety) { best = row; variety = value; }
+      if (value === 3) break;
+    }
+    picks.push(best);
+    tasks.add(task(best));
+    channels.add(channel(best));
+    remaining.splice(remaining.indexOf(best), 1);
+  }
+  return picks;
 }
 
 export function selectLifeTopics(input: unknown, asOf: string) {
@@ -276,12 +322,17 @@ export function selectLifeTopics(input: unknown, asOf: string) {
         receipt, sha256,
       };
     }
-    const practice: Practice = {
+    // This is an optional editorial classification of the main solution's setup
+    // cost, not an inference from product names or free-form negations in Chinese.
+    const start = rawReach.start === undefined ? undefined
+      : pick(rawReach.start, Object.keys(STARTER_ACCESS) as Start[], 'practice.reach.start');
+    const practice: Practice & { reach: { start?: Start } } = {
       route: pick(rawPractice.route, PRACTICE_ROUTES, 'practice.route'),
       category: pick(rawPractice.category, PRACTICE_CATEGORIES, 'practice.category'),
       subject: str(rawPractice.subject, 100, 'practice.subject'),
       task: substantive(rawPractice.task, 180, 'practice.task'),
       reach: {
+        ...(start ? { start } : {}),
         contexts: list(rawReach.contexts, 0, 4, 'practice.reach.contexts').map(x => substantive(x, 100, 'practice.reach.contexts')),
         search: str(rawReach.search, 24, 'practice.reach.search'),
         barrier: substantive(rawReach.barrier, 180, 'practice.reach.barrier'),
@@ -353,14 +404,16 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       const age = ref - Date.parse(e.signal_at);
       return Date.parse(e.observed_at) <= ref && age >= 0 && age <= TTL[track] * HOUR_MS;
     });
-    const inputPost = practice.community && lifeEvidenceKey(practice.community.url);
-    const direct = independentSignals(usable.filter(s => s.market === 'zh' && s.origin !== 'creator-self' && (!inputPost || (lifeEvidenceKey(s.url) !== inputPost && s.origin !== practice.community!.origin))
+    const sourcePages = new Set([practice.community?.url, practice.peer?.url, practice.peer?.trend_url]
+      .filter((url): url is string => Boolean(url)).map(lifeEvidenceKey));
+    const direct = independentSignals(usable.filter(s => s.market === 'zh' && s.origin !== 'creator-self'
+      && s.origin !== practice.community?.origin && !sourcePages.has(lifeEvidenceKey(s.url))
       && directDemand(s)), decision.case_id);
     const directPages = new Set(observations.map(x => lifeEvidenceKey(x.url)));
     const depthInputs = [depth.without_product, depth.bearer, depth.repeated_loss, depth.boundary].map(normalize);
     // Known product-first family. Do not blacklist the device when it is only an example in a human-stakes premise.
     const productMetric = /^(?:(?:家用)?扫地机器人|洗地机|洗碗机).{0,42}(?:省不省事|省多少时间|省不省时间|人还要忙多久)/u.test(normalize(topic));
-    const hasFactBasis = decision.fact_basis.every(x => !directPages.has(lifeEvidenceKey(x.url)) && (!inputPost || lifeEvidenceKey(x.url) !== inputPost));
+    const hasFactBasis = decision.fact_basis.every(x => !directPages.has(lifeEvidenceKey(x.url)) && !sourcePages.has(lifeEvidenceKey(x.url)));
     const [a, b] = decision.options;
     const repeats = (['when', 'action', 'outcome'] as const).some(key => normalize(a![key]) === normalize(b![key]));
     const checkTitle = /(?:先查|排查|故障|怎么(?:修|连接)|\b(?:fix|troubleshoot)\b)/iu.test(topic)
@@ -368,14 +421,20 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     if (practice.peer && !gap.references.some(x => lifeEvidenceKey(x.url) === lifeEvidenceKey(practice.peer!.url))) {
       fail('备用路线的同行原作须在 gap.references 留下拆解记录');
     }
+    const contexts = [...new Map(practice.reach.contexts.map(value => [normalize(value), value])).values()];
     const score_parts = {
+      starter: start ? STARTER_ACCESS[start] : 0,
       demand: direct.reduce((sum, s) => sum + demandWeight(s), 0),
-      breadth: 2 * Math.min(new Set(practice.reach.contexts.map(normalize)).size, 3),
+      breadth: 2 * Math.min(contexts.length, 3),
       clarity,
       visual,
     };
     const score = Object.values(score_parts).reduce((sum, v) => sum + v, 0);
     const reasons = [...entryPlanProblems(entry), ...solutionPlanProblems(solution, ref), ...practiceProblems(practice, solution, ref)];
+    if (practice.route === 'peer-trend' && practice.peer && (isReferencePage(practice.peer.url) ||
+      (practice.peer.trend_url && lifeEvidenceKey(practice.peer.url) === lifeEvidenceKey(practice.peer.trend_url)))) {
+      reasons.push('热点看板不能当作同行原作，须打开并记录不同的原作页面');
+    }
     if (normalize(entry.xhs.search_term).length < 3) reasons.push('小红书检索词需包含具体任务或处境');
     if (seenHistory.has(id) || seenPremises.has(premise_key)) reasons.push('已有发布记录或相同决策主题');
     if (clarity < 2 || visual < 2) reasons.push('范围不够具体或无法展示');
@@ -391,7 +450,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     if (!decision.fact_basis.some(f => lifeEvidenceKey(f.url) === lifeEvidenceKey(explanation.fact_url))) {
       reasons.push('机制论证必须绑定 decision.fact_basis 中的一手机制出处');
     }
-    if (!hasFactBasis) reasons.push('同一条个人经历不能同时充当机制与限制的事实依据');
+    if (!hasFactBasis) reasons.push('社区、同行、热点和需求信号不能同时充当机制与限制的事实依据');
     if (repeats || normalize(decision.hinge) === normalize(decision.model)) reasons.push('两种条件必须改变选择和结果，仅换措辞或罗列步骤不算信息增量');
     if (new Set(Object.values(angle).map(normalize)).size !== ANGLE_FIELDS.length) reasons.push('故事切口字段重复，缺少冲突、机制、条件、行动或可展示的回报');
     if (normalize(gap.common_answer) === normalize(gap.new_angle)) reasons.push('需要把原帖要点整理成面向观众的独立角度');
@@ -407,7 +466,12 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     // Carry the actual task and its limit into writing. No new facts or 'tested' claims are synthesized here.
     const selection_brief = {
       audience, task: practice.task, payoff,
-      distinct_contexts: [...new Map(practice.reach.contexts.map(value => [normalize(value), value])).values()],
+      distinct_contexts: contexts,
+      audience_fit: {
+        moment: angle.moment, repeated_loss: depth.repeated_loss, search: practice.reach.search,
+        start: start ?? 'unknown', barrier: practice.reach.barrier,
+        demand: direct.map(s => ({ id: s.id, channel: channelKey(s), role: s.role })),
+      },
       entry_mode: practice.community?.kind === 'pitfall' ? 'problem-then-fix' : 'tool-then-task',
       reveal: angle.reveal,
       decision_hinge: decision.hinge,
@@ -425,7 +489,8 @@ export function selectLifeTopics(input: unknown, asOf: string) {
   });
   rows.sort((a, b) => Number(b.eligible) - Number(a.eligible)
     || Number(a.practice.route === 'peer-trend') - Number(b.practice.route === 'peer-trend')
-    || (b.score_parts.clarity + b.score_parts.visual) - (a.score_parts.clarity + a.score_parts.visual)
+    || visibility(b) - visibility(a)
+    || b.score_parts.starter - a.score_parts.starter
     || b.score_parts.breadth - a.score_parts.breadth
     || b.score_parts.demand - a.score_parts.demand
     // An optional local test or a page re-open must not turn an older discovery into the fresher story.
@@ -449,8 +514,26 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     else { topics.add(key); premises.add(row.premise_key); if (sourceTask) sourceTasks.add(sourceTask); }
   }
   const candidates = rows.filter(x => x.eligible);
-  const experience = candidates.filter(x => x.practice.route !== 'peer-trend');
+  const originals = candidates.filter(x => x.practice.route === 'community-original');
+  const shortlist = variedShortlist(originals.length ? originals : candidates);
+  // Zero rows means no recorded candidates, not that a platform was searched or had no results.
+  const coverage = (group: typeof rows) => ({
+    recorded_topics: group.length,
+    distinct_pages: new Set(group.flatMap(row => {
+      const source = row.practice.route === 'community-original' ? row.practice.community : row.practice.peer;
+      return source ? [lifeEvidenceKey(source.url)] : [];
+    })).size,
+    ready_topics: group.filter(x => x.eligible).length,
+    shortlisted_topics: group.filter(x => shortlist.includes(x)).length,
+  });
+  const source_coverage = {
+    scope: 'board-only' as const,
+    note: '只统计板上的候选，0 不等于搜过或没有结果。独立需求按题查看 audience_fit.demand，不累加为全网热度。',
+    community: COMMUNITY_PLATFORMS.map(platform => ({ platform, ...coverage(rows.filter(row =>
+      row.practice.route === 'community-original' && row.practice.community?.platform === platform)) })),
+    peer: coverage(rows.filter(row => row.practice.route === 'peer-trend')),
+  };
   return { schema_version: LIFE_TOPIC_BOARD_VERSION, ranking_policy: LIFE_TOPIC_RANKING_POLICY, as_of: new Date(ref).toISOString(), fixture,
-    shortlist: (experience.length ? experience : candidates).slice(0, 3),
+    shortlist, source_coverage,
     review_queue: rows.filter(x => x.disposition === 'review'), rows };
 }

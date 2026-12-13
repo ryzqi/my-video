@@ -183,7 +183,13 @@ function propPicture(art: Art, prop: Prop, p: Palette, paper: Colour) {
 }
 
 export interface RegisteredSurface { dx: number; dy: number; beat?: number; length: number }
-export interface Layer { file: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number; beat?: number; surface?: RegisteredSurface; wipe?: {width: number; height: number; axis?: 'x' | 'y'}; track?: readonly {x: number; y: number; beat: number}[] }
+export interface Layer {
+  file: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number;
+  beat?: number; surface?: RegisteredSurface; wipe?: {width: number; height: number; axis?: 'x' | 'y'};
+  track?: readonly {x: number; y: number; beat: number}[];
+  /** Row offsets relative to the final pose; never moves a glyph or a verified image. */
+  readingOffsets?: readonly number[];
+}
 export interface LifeMotion {
   look?: LifeVideoLook; background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[];
   labelSlots: { x: number; y: number; beat: number; surface?: RegisteredSurface }[];
@@ -198,6 +204,27 @@ const motion = (file: string, x: number, y: number, dx = 0, dy = -40, delay = 0,
 /** FFmpeg expressions receive numbers selected by code, never editorial text. */
 export function eased(clock: string, delay: number, length: number): string {
   return `pow(1-clip((${clock}-${delay.toFixed(3)})/${length.toFixed(3)},0,1),3)`;
+}
+
+/** Each incoming sentence owns just its own transition. Use the local clip clock so
+ * uneven speech and extra sentences cannot shift or replay earlier emphasis. */
+export function readingShift(offsets: readonly number[], cue: number, cueSeconds: number): string {
+  if (cue === 0) return String(offsets[0]);
+  if (cue >= offsets.length) return '0';
+  const start = offsets[cue - 1]!, end = offsets[cue]!;
+  const u = `clip(t/${Math.min(.34, cueSeconds * .5).toFixed(4)},0,1)`;
+  return `${start}+(${end-start})*${u}*${u}*(3-2*${u})`;
+}
+
+function readingBand(a: Art, x: number, y: number, width: number, height: number, p: Palette,
+  look?: LifeVideoLook, moving = false) {
+  const sharp = look === 'kinetic-type' || look === 'documentary';
+  a.box(x, y, width, height, sharp ? 0 : 8, p.accent, moving ? .83 : .47);
+  if (moving) {
+    a.box(x, y, 6, height, sharp ? 0 : 3, p.punch);
+    // The margin tab is attached to the reading strip, not to a guessed button.
+    a.line([x+width-8,y+8],[x+width-8,y+height-8],2,p.ink,.35);
+  }
 }
 
 /** Only an identical authored stage can survive a shot change; never carry stale values into a new claim. */
@@ -310,12 +337,14 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
       const strip = await art(`excerpt-${i}`,728,197,a => {
         a.box(3,6,724,189,3,p.ink,.11); a.box(0,0,723,189,1,p.white);
         a.line([14,12],[14,175],2,p.punch,.7); a.line([286,20],[286,169],1,p.line);
+        if (panel.focus !== undefined && panel.lines.length > 1)
+          readingBand(a,302,lineY(panel.focus)-23,395,46,p,look);
         for(let j=0;j<rows-1;j++) a.line([305,lineY(j)+29],[701,lineY(j)+29],1,p.line);
       });
       layers.push(motion(strip,124,y,0,0,0,.2,0,beat));
       textSlots.push({text:panel.title,x:150,y:y+57,size:30,color:p.ink,beat,weight:1});
       panel.lines.forEach((text,j) => textSlots.push({text,x:437,y:y+lineY(j),size:panel.focus===j?42:35,
-        color:p.ink,beat,weight:panel.focus===j?2:1}));
+        color:panel.focus !== undefined && panel.focus !== j ? p.soft : p.ink,beat,weight:panel.focus===j?2:1}));
       if (panel.focus !== undefined) {
         const sw = 374, sh = 10;
         const underline=await art(`excerpt-stroke-${i}`,sw,sh,a => {
@@ -339,6 +368,7 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
       const port = proofViewport(visual.layout, rows);
       const lineY = (j: number) => panel.image_sha256 ? 80 + port.height + 31 + j * 49
         : rows === 1 ? 236 : rows === 2 ? 186 + j * 103 : 151 + j * 89;
+      const bandWidth = w - 44, bandHeight = panel.image_sha256 ? 44 : 66;
       centers.push(panel.lines.map((_, j) => lineY(j)));
       const isFilm = look === 'studio' || (!look && visual.prop === 'photo');
       const isWindow = !look && (visual.prop === 'screen' || visual.prop === 'phone');
@@ -393,10 +423,16 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
           const y = lineY(j) + (panel.image_sha256 ? 25 : 44);
           a.line([28, y], [edge - 24, y], 1.5, p.line, .78);
         }
+        // Keep context legible and approved pixels untinted. Kinetic type already
+        // paints its own solid swash, so it does not need a second backdrop.
+        if (look && look !== 'kinetic-type' && panel.lines.length > 1 && panel.focus !== undefined && !panel.focus_path)
+          readingBand(a,21,lineY(panel.focus)-bandHeight/2,bandWidth,bandHeight,p,look);
       });
       // Both opening conditions are already readable before narration. Later comparisons can stage the second side.
       const beat = !opening && visual.layout === 'compare' && i === 1 ? 1 : undefined;
-      const surface: RegisteredSurface | undefined = opening ? undefined : {dx:visual.layout==='compare'?(i?-18:18):0,dy:visual.layout==='compare'?0:18,beat,length:.38};
+      // Finish entry before the first reading shift, even on a minimum .2 s sentence.
+      const surface: RegisteredSurface | undefined = opening ? undefined : {dx:visual.layout==='compare'?(i?-18:18):0,
+        dy:visual.layout==='compare'?0:18,beat,length:panel.focus_path ? .15 : .38};
       layers.push(motion(card, x, y, 0, 0, 0, .2, 0, beat));
       if (panel.image_sha256) {
         const resource = verified.get(proofKey(panel.image_sha256, port.width, port.height));
@@ -407,11 +443,18 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
       for (const [j, text] of panel.lines.entries()) {
         const max = narrow ? 8 : 16;
         const fitsLarge = layoutUnits(text) <= max * .73;
-        const size = narrow ? (fitsLarge && panel.focus === j ? (panel.image_sha256 ? 39 : 46) : 34)
-          : (fitsLarge && panel.focus === j ? (panel.image_sha256 ? 43 : 55) : 40);
-        textSlots.push({text, x: x + 32, y: y + lineY(j), size, color: p.ink, beat, weight: panel.focus === j ? 2 : 1});
+        const emphasized = panel.focus_path ? panel.focus_path.includes(j) : panel.focus === j;
+        const size = narrow ? (fitsLarge && emphasized ? (panel.image_sha256 ? 39 : 46) : 34)
+          : (fitsLarge && emphasized ? (panel.image_sha256 ? 43 : 55) : 40);
+        const color = panel.focus !== undefined && !emphasized ? p.soft : p.ink;
+        textSlots.push({text, x: x + 32, y: y + lineY(j), size, color, beat, weight: emphasized ? 2 : 1});
       }
-      if (panel.focus !== undefined) {
+      if (panel.focus_path && panel.focus !== undefined) {
+        const target = lineY(panel.focus);
+        const file = await art('reading-band',bandWidth,bandHeight,a => readingBand(a,0,0,bandWidth,bandHeight,p,look,true));
+        layers.push({...motion(file,x+21,y+target-bandHeight/2,0,0),
+          readingOffsets: panel.focus_path.map(row => lineY(row) - target)});
+      } else if (panel.focus !== undefined) {
         // An annotation follows the spoken comparison/condition; it never covers or moves the text.
         const mw = w - 44, mh = panel.image_sha256 ? 44 : 62;
         const focusBeat = visual.layout === 'compare' ? i : visual.layout === 'explain' ? 1 : 0;
@@ -588,4 +631,4 @@ export function bridgeHero(previous: LifeMotion, current: LifeMotion, last: Poin
     ? { kind: 'match', from: last }
     : { kind: 'handoff', from: [safe.right, current.hero.y + 30], outgoing: { ...previous.hero, x: last[0], y: last[1] } };
 }
-export const LIFE_MOTION_RENDERER = 'registered-proof-v6';
+export const LIFE_MOTION_RENDERER = 'evidence-reading-v7';

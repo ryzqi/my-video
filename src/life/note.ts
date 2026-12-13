@@ -90,16 +90,46 @@ export async function renderLifeNote(input: {
           ...title.map((file, row) => draw(file, cover ? 72 : 59, 85, (cover?.titleY ?? 281) + row * 90, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)),
           ...deck.map((file, row) => draw(file, 39, 89, (cover?.detailY ?? 404) + (title.length - 1) * 80 + row * 52, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)),
         ];
+        // A comparison can be read across at a glance only if both complete
+        // answers fit. Never reduce the font or silently drop a condition to fit.
+        const columns = page.role === 'compare' ? input.cards[index]!.items.map(item =>
+          wrap(item.text, 11, layoutUnits)) : [];
+        const paired = columns.length === 2 && page.items.every((item, j) =>
+          layoutUnits(item.label[0]!) <= 11 && columns[j]!.length <= 5 &&
+          columns[j]!.every(line => layoutUnits(line) <= 11 && !/^[，。！？；、：）】]/u.test(line)));
+        const ordinals = page.role === 'action'
+          ? await writeTextLines(work, `${prefix}-ordinals`, ['01', '02'])
+          : [];
         for (const [j, item] of page.items.entries()) {
           const y = 702 + j * 272;
           const label = (await writeTextLines(work, `${prefix}-i${j}-label`, item.label))[0]!;
-          const rows = await writeTextLines(work, `${prefix}-i${j}-body`, item.text);
-          const filled = page.role === 'compare' || page.role === 'action';
-          const fill = j === 0 ? p.field : p.white;
-          filters.push(...(filled ? [box(86, y, 908, 243, fill)] : [box(86, y, 908, 2, p.line)]),
-            box(106, y + 31, 9, 35, j === 0 ? p.accent : p.punch),
-            draw(label, 39, 137, y + 29, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`),
-            ...rows.map((file, n) => draw(file, 40, 139, y + 94 + n * 49, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)));
+          const rows = await writeTextLines(work, `${prefix}-i${j}-body`, paired ? columns[j]! : item.text);
+          const accent = j === 0 ? p.accent : p.punch;
+          if (paired) {
+            const x = 86 + 466 * j;
+            filters.push(box(x, 702, 442, 425, j === 0 ? p.field : p.white), box(x, 702, 442, 7, accent),
+              draw(label, 35, x + 25, 751, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`),
+              box(x + 25, 815, 392, 2, p.line),
+              ...rows.map((file, n) => draw(file, 34, x + 25, 854 + n * 45, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)));
+            continue;
+          }
+          if (page.role === 'action') {
+            filters.push(box(86, y, 908, 243, j === 0 ? p.field : p.white),
+              box(86, y, 103, 243, accent), draw(ordinals[j]!, 31, 114, y + 34, p.ink));
+          } else if (page.role === 'example') {
+            filters.push(box(86, y, 908, 243, p.white), box(86, y, 908, 4, p.line), box(106, y + 31, 9, 35, accent));
+          } else if (page.role === 'compare') {
+            filters.push(box(86, y, 908, 243, j === 0 ? p.field : p.white), box(106, y + 31, 9, 35, accent));
+          } else {
+            // The mechanism reads down through a shared spine, rather than two
+            // detached cards. Both authored explanations remain in place.
+            if (j === 0) filters.push(box(109, 753, 3, 266, p.line));
+            filters.push(box(102, y + 38, 17, 17, accent), box(136, y, 858, 2, p.line));
+          }
+          const textX = page.role === 'action' ? 211 : 137;
+          const bodySize = page.role === 'action' ? 35 : 40;
+          filters.push(draw(label, 39, textX, y + 29, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`),
+            ...rows.map((file, n) => draw(file, bodySize, textX + 2, y + 94 + n * 49, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)));
         }
         if (cover) filters.push(box(85, cover.artY, 909, 515, p.field));
         graph = cover

@@ -30,7 +30,7 @@ try {
   assert.ok(shortBeats[0]! < shortBeats[1]! && shortBeats[1]! < shortBeats[2]! && shortBeats[2]! < .18,
     'compressed shot must leave a settled final frame instead of dropping steps');
   const result = await renderLifeVideo(input);
-  assert.deepEqual(result.motion, {renderer: 'registered-proof-v6', matched: 1, handoffs: 0});
+  assert.deepEqual(result.motion, {renderer: 'evidence-reading-v7', matched: 1, handoffs: 0});
   assert.ok(result.durationSeconds > 3 && result.durationSeconds < 30);
   assert.ok((await stat(result.videoPath)).size > 10_000);
   const srt = await readFile(result.subtitlePath, 'utf8');
@@ -80,7 +80,7 @@ try {
     outputDir: join(temp, 'batch'),
     ttsArgs: [join(projectRoot(), 'tests', 'life-media', 'tts-batch-fixture.mjs'), '{jobFile}'] };
   const batch = await renderLifeVideo(batchInput);
-  assert.deepEqual(batch.motion, {renderer: 'registered-proof-v6', matched: 0, handoffs: 1});
+  assert.deepEqual(batch.motion, {renderer: 'evidence-reading-v7', matched: 0, handoffs: 1});
   assert.ok(batch.durationSeconds > 3 && batch.durationSeconds < 30);
   assert.equal(await readFile(batch.subtitlePath, 'utf8'), srt);
   const stream = spawnSync(input.ffprobe ?? 'ffprobe', [
@@ -154,6 +154,25 @@ try {
   assert.ok(delta(sample(7.9,145,635,270,120),sample(8,145,635,270,120))<1.5,'identical authored evidence must remain visible across the shot cut');
   assert.ok(delta(sample(13.9,538,662,16,41),sample(14.5,538,662,16,41))>1.5,
     'workflow path must visibly grow along the step rail at the action cue');
+
+  // The reading guide moves behind the evidence, not the video window or the
+  // original words. The .6s fixture gives two stops at 0 and .6 seconds.
+  const reading = await renderLifeVideo({...input, look:'documentary', outputDir:join(temp,'reading'),
+    ttsArgs:[join(projectRoot(),'tests/life/tts-fixture.mjs'),'{jobFile}'], scenes:[{
+      headline:'别把开会时间当截止时间', narration:'开会在周六。报名在周五。回到原文再核对。',
+      visual:{layout:'explain',prop:'document',panels:[
+        {title:'会议通知',lines:['开会：周六','报名：周五'],focus:1,focus_path:[0,1]},
+      ]},
+    }]});
+  const readAt = (frame:number) => grayAt(reading.videoPath, frame / 30);
+  const firstLine = readAt(12), travelling = readAt(22), lastLine = readAt(31), hold = readAt(42);
+  // Sample the unobstructed right side of each row and the gutter between them.
+  const mean = (b:Buffer, y:number) => pixels(b,670,y-5,86,10).reduce((s,v)=>s+v,0)/860;
+  assert.ok(mean(firstLine,734)+20 < mean(firstLine,837));
+  assert.ok(mean(travelling,778)+20 < mean(firstLine,778), 'focus must pass through an intermediate pose');
+  assert.ok(mean(lastLine,837)+20 < mean(lastLine,734), 'the second sentence must register on row two');
+  assert.ok(delta(pixels(lastLine,148,650,660,270), pixels(hold,148,650,660,270)) < 1.5,
+    'extra speech holds the last focus and does not replay the first stop');
 
   assert.equal(lifeTtsMode(['{jobFile}']), 'batch');
   assert.equal(lifeTtsMode(['{language}', '{textFile}', '{output}']), 'cue');

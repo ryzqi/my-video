@@ -16,3 +16,11 @@
 - 两类看似相近的用途不要混为一题：Microsoft 的 [Text Extractor 文档](https://learn.microsoft.com/en-us/windows/powertoys/text-extractor) 是从当前画面取字；一条 [Reddit 原发介绍](https://www.reddit.com/r/ProductivityApps/comments/1ydhwt6/i_built_a_free_windows_app_that_finds_any_file_by/) 讨论的是按图中文字寻找本地文件。后者若入选，写观看者记得哪几个字、第一步要在哪里启用索引、何时搜不到，另核对[中文 OCR 条件](https://magpiesearch.app/guides/ocr-other-languages-windows/)。它不是实测结果，也没有依据说是开源或已验证适用所有 Windows 环境，案例不视作永久候选。
 
 回看样片时用同尺度截帧定位具体问题。测试使用可移植音频夹具，只证明画面、布局、编码与交付链路；不代替正式 CosyVoice3、手机实机 UI 或发布后的数据比较。
+
+## 2026-12-13：同一行字，先让观众自己看出差别
+
+本轮参考 [AI 创作者一手分享](../.pi/skills/life-video-pipeline/references/creator-writing-research.md#2026-12-13从个人经验里取方法不取标题模板)，在已有默认 Skill 内改，不另开制作入口。
+
+- **选题比较：** 从生活里的输入物和要交付的结果倒查帖子；新工具和上手技巧、技术问答、中文需求、趋势与官方事实分工。比较同样清楚且能展示的任务时，常规设备即可开始的题更靠前；候选席在同等条件下多保留一种任务或来源。
+- **处理示例：** 群通知日期要复制时，用同一条「RETURN BY FRIDAY」做清晰与压糊对照。Tesseract 5.5.0 对两幅文本裁片都用 `eng --psm 7`：清晰版返回完整一行，压糊版没有可复制结果。这只支持该对样本，不代表所有截图、语言或手机识别引擎。抖音开场让人先看到两张图，口播给动作；机制解读时高亮在两行间移动，字幕和底图不被位移；小红书从第二页查条件、从末页查复制后的核对点。
+- **核验界限：** 测试板仅用于 `preview → verify-preview`，不可交付或发布。测试音调只驱动时间轴，实际解码用于检查 1080×1920 画面、动态重点和 1080×1440 五页 JPG，不证明 CosyVoice3 听感，也没有进行手机界面或传播测试。

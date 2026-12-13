@@ -4,13 +4,58 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { LIFE_VIDEO_LOOKS } from '../../src/life/creative-direction.ts';
-import { sameEvidenceStage, surfaceTiming, surfaceTransform, lifePaletteFor, prepareMotion, type LifeVisual } from '../../src/life/motion.ts';
+import { sameEvidenceStage, surfaceTiming, surfaceTransform, lifePaletteFor, prepareMotion, readingShift, type LifeVisual } from '../../src/life/motion.ts';
+import { prepareLifeScenes } from '../../src/life/media.ts';
+import { parseLifePanels } from '../../src/life/visual-contract.ts';
 
 const compare: LifeVisual = {
   layout:'compare', prop:'document', labels:['原文','笔记'],
   panels:[{title:'通知',lines:['周五截止','须带原件'],focus:1},
     {title:'摘录',lines:['周五截止','条件缺失'],focus:1}],
 };
+
+test('the reading order must name neighboring evidence rows and have a spoken sentence for each',()=>{
+  const panel={title:'通知',lines:['开会时间','报名截止','随身材料'],focus:1,focus_path:[0,1]};
+  const parse=(value:unknown)=>parseLifePanels([value],'explain');
+  assert.deepEqual(parse(panel),[panel]);
+  for (const path of [null, [], [1], [0,0,1], [0,2,1], [0.5,1], [0,1,2], [3,2,1], ['0',1], '0,1']) {
+    assert.throws(()=>parse({...panel,focus_path:path}),/focus_path/);
+  }
+  assert.throws(()=>parse({...panel,focus:undefined}),/focus_path/);
+  assert.throws(()=>parseLifePanels([panel,panel],'compare'),/focus_path/);
+  const visual: LifeVisual={layout:'explain',prop:'document',panels:[panel]};
+  const scene=(narration:string)=>prepareLifeScenes([{headline:'先看报名时间',narration,visual}],'zh-CN');
+  assert.throws(()=>scene('不要把开会时间当成报名时间。'),/focus_path/);
+  assert.throws(()=>scene('。报名看这一行。'),/focus_path/);
+  assert.deepEqual(scene('先看开会时间。再找报名截止。核对原文。')[0]!.visual.panels,[panel]);
+});
+
+test('cue-bound guide crosses only the authored text rows in every look, including reverse order and a crop',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'life-guide-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const sha='c'.repeat(64);
+  const visual:LifeVisual={layout:'explain',prop:'document',panels:[
+    {title:'通知',lines:['开会时间','报名截止','随身材料'],focus:0,focus_path:[2,1,0],image_sha256:sha}]};
+  for (const look of LIFE_VIDEO_LOOKS) {
+    const plan=await prepareMotion(dir,look,visual,lifePaletteFor('document',look),'stub',false,new Map([[sha+'-680x144','proof.pam']]),look);
+    const crop=plan.layers.find(layer=>layer.file==='proof.pam')!;
+    const guides=plan.layers.filter(layer=>layer.readingOffsets);
+    assert.equal(guides.length,1);
+    const guide=guides[0]!;
+    assert.equal(guide.surface,crop.surface);
+    assert.ok(guide.surface && guide.surface.length < .2);
+    assert.ok(guide.y>crop.y+144,'the moving strip never covers the crop');
+    assert.deepEqual(guide.readingOffsets!.map(d=>guide.y+d+22),plan.textSlots.slice(1).reverse().map(row=>row.y));
+    assert.equal(guide.y+22,plan.textSlots[1]!.y,'static proof and final held row coincide');
+    assert.equal(readingShift(guide.readingOffsets!,0,.2),'98');
+    assert.match(readingShift(guide.readingOffsets!,1,.2),/t\/0\.1000/);
+    assert.match(readingShift(guide.readingOffsets!,2,3),/t\/0\.3400/);
+    assert.equal(readingShift(guide.readingOffsets!,3,.2),'0');
+  }
+  const updated=structuredClone(visual);
+  updated.panels![0]!.focus_path=[1,0];
+  assert.equal(sameEvidenceStage(visual,updated),false,'a new reading order is an intentional new motion');
+});
 
 test('different looks stage identical authored evidence differently, without inventing values or moving proof crops', async t => {
   const dir = await mkdtemp(join(tmpdir(),'life-direction-motion-'));
