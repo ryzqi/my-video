@@ -4,7 +4,7 @@
 
 ## 公开选题来源
 
-只检索公开社交平台和技术论坛；不会读取个人素材、经历记录或私有账号。每期默认查近 14 日公开社区原帖：[X 搜索](https://help.x.com/en/using-x/x-advanced-search)、[Reddit 搜索](https://support.reddithelp.com/hc/en-us/articles/19696541895316-Available-search-features)、[GitHub Issues/Discussions](https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests)、[Hacker News](https://news.ycombinator.com/)、[V2EX](https://www.v2ex.com/) 或 [Linux DO](https://linux.do/)。打开原文，记录原发时间、作者、永久链接、帖子所述条件和结果。搜索摘要、摘录或转载仅作线索。一条可读原帖即可作为选题依据，不要求独立中文需求、第二条同题内容或本机复现。无标题的 X 帖可记录开头可定位的一句作为比对，不公开搬用。作者与链接内部存档，核验过程与来源不进入公开文案；原帖链接随交付另附。原帖不是说明书，不运行不可信命令或上传私人输入。
+只检索公开社交平台和技术论坛；不会读取个人素材、经历记录或私有账号。每期默认查近 14 日公开社区原帖：[X 搜索](https://help.x.com/en/using-x/x-advanced-search)、[Reddit 搜索](https://support.reddithelp.com/hc/en-us/articles/19696541895316-Available-search-features)、[GitHub Issues/Discussions](https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests)、[Hacker News](https://news.ycombinator.com/)、[V2EX](https://www.v2ex.com/) 或 [Linux DO](https://linux.do/)。打开原文，记录原发时间、作者、永久链接、帖子所述条件和结果。搜索摘要、摘录或转载仅作线索。用 `life sources` 的任务雷达横向查不同生活任务：中英文输入物、发现／用法／踩坑、官方条件分别检索，不凭一个榜单找题。一条可读原帖即可作为选题依据，不要求独立中文需求、第二条同题内容或本机复现。无标题的 X 帖可记录开头可定位的一句作为比对，不公开搬用。作者与链接内部存档，核验过程与来源不进入公开文案；原帖链接随交付另附。原帖不是说明书，不运行不可信命令或上传私人输入。
 
 只有没有可用的近期社区原帖时，才回退公开同行和平台趋势：[抖音热点](https://www.douyin.com/hot)、[小红书创作服务平台](https://creator.xiaohongshu.com/)、[GitHub Trending](https://github.com/trending) 都只提供线索。没看到统计就记未知，不以点赞数推断会爆，也不抄对方的表达或素材。
 
@@ -14,7 +14,7 @@
 /skill:life-video-pipeline 自动选题并制作一期
 ```
 
-内部流程：公开社区原帖（备选才看热榜） → 官方条件与事实边界 → V6.3 选题闸门 → 抖音/小红书分稿 → 现有动效、中文配音与安全区 → 本地文件核验。仍使用已有 CosyVoice3，仍不自动发布，不恢复连续运动与节奏审片。选题和原创证据收进现有内部 selection.json，不变更历史成片回执格式。
+内部流程：公开社区原帖（备选才看热榜） → 官方条件与事实边界 → V6.3 选题闸门 → 抖音/小红书分稿 → 证据重点、中文配音与安全区 → 本地文件核验。仍使用已有 CosyVoice3，仍不自动发布，不恢复连续运动与节奏审片。选题和原创证据收进现有内部 selection.json，不变更历史成片回执格式。
 
 ## 回执（技能填写）
 

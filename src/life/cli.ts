@@ -221,7 +221,14 @@ export async function lifeMain(args: string[]): Promise<number> {
       if (draft.risk === 'low') {
         prepareLifeScenes(draft.scenes, 'zh-CN');
       }
-      json({ id: draft.id, risk: draft.risk, sources: draft.sources.length, claims: draft.claims.length, xhs_pages: cards.length, direction, ...(repeatsOpeningOf ? {repeats_opening_of: repeatsOpeningOf} : {}),
+      // Advisory only: a deliberate transitional shot or an existing episode stays renderable.
+      const visualNotes = draft.scenes.flatMap(({beat, visual}, index) =>
+        (beat === 'hook' || beat === 'mechanism' || beat === 'example') && !visual?.panels?.length
+          ? [{ scene: index + 1, beat, code: 'missing_task_visual',
+            fix: '用具体文件、数字或可比较的状态给观众看这一镜的变化；说明不了就改镜头，不用图标代替。' }]
+          : []);
+      json({ id: draft.id, risk: draft.risk, sources: draft.sources.length, claims: draft.claims.length, xhs_pages: cards.length, direction,
+        ...(visualNotes.length ? {visual_notes: visualNotes} : {}), ...(repeatsOpeningOf ? {repeats_opening_of: repeatsOpeningOf} : {}),
         decision: draft.risk !== 'low' ? 'human_review_required' : blockers.length ? 'revise_writing' : 'structure_checked', writing });
       return draft.risk === 'low' && !blockers.length ? 0 : 2;
     }

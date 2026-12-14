@@ -42,6 +42,14 @@ for (const [name, look, cover] of [
       {title:'小袋',lines:['12元／300克','每百克4元'],focus:1},
       {title:'大袋',lines:['15元／500克','每百克3元'],focus:1},
     ];
+    // Keep amounts and units on screen as the narration advances past the opening.
+    draft.scenes[1]!.visual!.panels = [{title:'先读净含量', lines:['小袋：300克','大袋：500克'],focus:1}];
+    draft.scenes[2]!.visual!.panels = [{title:'换到同一标尺', lines:['标价除以克数','再乘100，得到每百克价'],focus:1}];
+    draft.scenes[3]!.visual!.panels = [
+      {title:'小袋',lines:['12元／300克','每百克4元'],focus:1},
+      {title:'大袋',lines:['15元／500克','每百克3元'],focus:1},
+    ];
+    draft.scenes[4]!.visual!.panels = [{title:'按需要买',lines:['先比单价','再看用量'],focus:1}];
   }
   const input = join(dest, name, 'episode.json');
   await writeFile(input, JSON.stringify(draft));

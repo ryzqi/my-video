@@ -184,13 +184,21 @@ function propPicture(art: Art, prop: Prop, p: Palette, paper: Colour) {
   }
 }
 
-export interface Layer { file: string; before?: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number; beat?: number; wipe?: {width: number; height: number}; track?: readonly {x: number; y: number; beat: number}[] }
+export interface RegisteredSurface { dx: number; dy: number; beat?: number; length: number }
+export interface Layer {
+  file: string; before?: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number;
+  beat?: number; surface?: RegisteredSurface; wipe?: {width: number; height: number; axis?: 'x' | 'y'};
+  track?: readonly {x: number; y: number; beat: number}[];
+  /** Row offsets relative to the final pose; never moves a glyph or a verified image. */
+  readingOffsets?: readonly number[];
+}
 export interface LifeMotion {
   look?: LifeVideoLook; background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[];
-  labelSlots: { x: number; y: number; beat: number }[];
-  textSlots: {text: string; x: number; y: number; size: number; color: Colour; beat?: number; weight?: number}[];
+  labelSlots: { x: number; y: number; beat: number; surface?: RegisteredSurface }[];
+  textSlots: {text: string; x: number; y: number; size: number; color: Colour; beat?: number; weight?: number; surface?: RegisteredSurface}[];
   /** Authored type lives on a registered surface; never move the sheet separately from the glyphs. */
   fixedSurface: boolean;
+  evidenceReady: boolean;
 }
 const motion = (file: string, x: number, y: number, dx = 0, dy = -40, delay = 0, length = .56, drift = 0, beat?: number): Layer =>
   ({file, x, y, dx, dy, delay, length, drift, beat});
@@ -198,6 +206,49 @@ const motion = (file: string, x: number, y: number, dx = 0, dy = -40, delay = 0,
 /** FFmpeg expressions receive numbers selected by code, never editorial text. */
 export function eased(clock: string, delay: number, length: number): string {
   return `pow(1-clip((${clock}-${delay.toFixed(3)})/${length.toFixed(3)},0,1),3)`;
+}
+
+/** Each incoming sentence owns just its own transition. Use the local clip clock so
+ * uneven speech and extra sentences cannot shift or replay earlier emphasis. */
+export function readingShift(offsets: readonly number[], cue: number, cueSeconds: number): string {
+  if (cue === 0) return String(offsets[0]);
+  if (cue >= offsets.length) return '0';
+  const start = offsets[cue - 1]!, end = offsets[cue]!;
+  const u = `clip(t/${Math.min(.34, cueSeconds * .5).toFixed(4)},0,1)`;
+  return `${start}+(${end-start})*${u}*${u}*(3-2*${u})`;
+}
+
+function readingBand(a: Art, x: number, y: number, width: number, height: number, p: Palette,
+  look?: LifeVideoLook, moving = false) {
+  const sharp = look === 'kinetic-type' || look === 'documentary';
+  a.box(x, y, width, height, sharp ? 0 : 8, p.accent, moving ? .83 : .47);
+  if (moving) {
+    a.box(x, y, 6, height, sharp ? 0 : 3, p.punch);
+    // The margin tab is attached to the reading strip, not to a guessed button.
+    a.line([x+width-8,y+8],[x+width-8,y+height-8],2,p.ink,.35);
+  }
+}
+
+/** Only an identical authored stage can survive a shot change; never carry stale values into a new claim. */
+export function sameEvidenceStage(previous: LifeVisual | undefined, current: LifeVisual): boolean {
+  return !!previous?.panels?.length && !!current.panels?.length && previous.prop === current.prop && previous.layout === current.layout
+    && JSON.stringify(previous.panels) === JSON.stringify(current.panels)
+    && JSON.stringify(previous.labels ?? []) === JSON.stringify(current.labels ?? []);
+}
+
+/** One registered transform for surface, crop and glyphs. Short cues settle before they end.
+ * This is a shot entrance, not camera drift or an inferred simulation of a tool operation. */
+export function surfaceTiming(surface: RegisteredSurface, enterAt: (beat: number) => number, duration: number) {
+  const delay = surface.beat === undefined ? 0 : enterAt(surface.beat);
+  const hold = Math.min(.10, duration * .15);
+  return {delay, length: Math.max(1 / 30, Math.min(surface.length, duration - delay - hold))};
+}
+export function surfaceTransform(surface: RegisteredSurface, clock: string, enterAt: (beat: number) => number, duration: number) {
+  const {delay,length} = surfaceTiming(surface,enterAt,duration);
+  const u = `clip((${clock}-${delay.toFixed(3)})/${length.toFixed(3)},0,1)`;
+  // Smoothstep is bounded with zero velocity at both ends; never overshoot small text/crop margins.
+  const remaining = `(1-${u}*${u}*(3-2*${u}))`;
+  return {x:`${surface.dx}*${remaining}`,y:`${surface.dy}*${remaining}`,alpha:u};
 }
 
 /** Reveal the first diagram unit after the subject settles, then follow actual cue starts.
@@ -316,15 +367,19 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     const lineY = (line: number) => rows === 1 ? 95 : rows === 2 ? 55 + line * 78 : 39 + line * 55;
     for (const [i,panel] of visual.panels.entries()) {
       const y = 548 + i * 218, beat = !opening && i === 1 ? 1 : undefined;
+      const surface: RegisteredSurface | undefined = opening ? undefined : {dx:0,dy:18,beat,length:.38};
+      const layerStart = layers.length, textStart = textSlots.length;
       const strip = await art(`excerpt-${i}`,728,197,a => {
         a.box(3,6,724,189,3,p.ink,.11); a.box(0,0,723,189,1,p.white);
         a.line([14,12],[14,175],2,p.punch,.7); a.line([286,20],[286,169],1,p.line);
+        if (panel.focus !== undefined && panel.lines.length > 1)
+          readingBand(a,302,lineY(panel.focus)-23,395,46,p,look);
         for(let j=0;j<rows-1;j++) a.line([305,lineY(j)+29],[701,lineY(j)+29],1,p.line);
       });
       layers.push(motion(strip,124,y,0,0,0,.2,0,beat));
       textSlots.push({text:panel.title,x:150,y:y+57,size:30,color:p.ink,beat,weight:1});
       panel.lines.forEach((text,j) => textSlots.push({text,x:437,y:y+lineY(j),size:panel.focus===j?42:35,
-        color:p.ink,beat,weight:panel.focus===j?2:1}));
+        color:panel.focus !== undefined && panel.focus !== j ? p.soft : p.ink,beat,weight:panel.focus===j?2:1}));
       if (panel.focus !== undefined) {
         const sw = 374, sh = 10;
         const underline=await art(`excerpt-stroke-${i}`,sw,sh,a => {
@@ -332,19 +387,23 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
         });
         layers.push({...motion(underline,434,y+lineY(panel.focus)+23,0,0,.03,.38,0,i),wipe:{width:sw,height:sh}});
       }
-      labelSlots.push({x:265,y:y+123,beat:i});
+      for (const layer of layers.slice(layerStart)) layer.surface = surface;
+      for (const text of textSlots.slice(textStart)) text.surface = surface;
+      labelSlots.push({x:265,y:y+123,beat:i,surface});
     }
   } else if (visual.panels) {
     const narrow = visual.layout === 'compare' || visual.layout === 'steps';
     const w = narrow ? 344 : 728, y = 548, h = 424;
     const centers: number[][] = [];
     for (const [i, panel] of visual.panels.entries()) {
+      const layerStart = layers.length, textStart = textSlots.length;
       const x = visual.layout === 'steps' && look !== 'workflow' ? 514 : 124 + i * 392;
       // The same y grid on both sides makes a field comparison honest even for asymmetric samples.
       const rows = visual.layout === 'compare' ? Math.max(...visual.panels.map(v => v.lines.length)) : panel.lines.length;
       const port = proofViewport(visual.layout, rows);
       const lineY = (j: number) => panel.image_sha256 ? 80 + port.height + 31 + j * 49
         : rows === 1 ? 236 : rows === 2 ? 186 + j * 103 : 151 + j * 89;
+      const bandWidth = w - 44, bandHeight = panel.image_sha256 ? 44 : 66;
       centers.push(panel.lines.map((_, j) => lineY(j)));
       const isFilm = look === 'studio' || (!look && visual.prop === 'photo');
       const isWindow = !look && (visual.prop === 'screen' || visual.prop === 'phone');
@@ -399,9 +458,16 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
           const y = lineY(j) + (panel.image_sha256 ? 25 : 44);
           a.line([28, y], [edge - 24, y], 1.5, p.line, .78);
         }
+        // Keep context legible and approved pixels untinted. Kinetic type already
+        // paints its own solid swash, so it does not need a second backdrop.
+        if (look && look !== 'kinetic-type' && panel.lines.length > 1 && panel.focus !== undefined && !panel.focus_path)
+          readingBand(a,21,lineY(panel.focus)-bandHeight/2,bandWidth,bandHeight,p,look);
       });
       // Both opening conditions are already readable before narration. Later comparisons can stage the second side.
       const beat = !opening && !visual.panels.some(p => p.before_sha256) && visual.layout === 'compare' && i === 1 ? 1 : undefined;
+      // Finish entry before the first reading shift, even on a minimum .2 s sentence.
+      const surface: RegisteredSurface | undefined = opening || visual.panels.some(p => p.before_sha256) ? undefined : {dx:visual.layout==='compare'?(i?-18:18):0,
+        dy:visual.layout==='compare'?0:18,beat,length:panel.focus_path ? .15 : .38};
       layers.push(motion(card, x, y, 0, 0, 0, .2, 0, beat));
       if (panel.image_sha256) {
         layers.push(imageLayer(panel, port, x + 24, y + 80, beat));
@@ -410,11 +476,18 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
       for (const [j, text] of panel.lines.entries()) {
         const max = narrow ? 8 : 16;
         const fitsLarge = layoutUnits(text) <= max * .73;
-        const size = narrow ? (fitsLarge && panel.focus === j ? (panel.image_sha256 ? 39 : 46) : 34)
-          : (fitsLarge && panel.focus === j ? (panel.image_sha256 ? 43 : 55) : 40);
-        textSlots.push({text, x: x + 32, y: y + lineY(j), size, color: p.ink, beat, weight: panel.focus === j ? 2 : 1});
+        const emphasized = panel.focus_path ? panel.focus_path.includes(j) : panel.focus === j;
+        const size = narrow ? (fitsLarge && emphasized ? (panel.image_sha256 ? 39 : 46) : 34)
+          : (fitsLarge && emphasized ? (panel.image_sha256 ? 43 : 55) : 40);
+        const color = panel.focus !== undefined && !emphasized ? p.soft : p.ink;
+        textSlots.push({text, x: x + 32, y: y + lineY(j), size, color, beat, weight: emphasized ? 2 : 1});
       }
-      if (panel.focus !== undefined) {
+      if (panel.focus_path && panel.focus !== undefined) {
+        const target = lineY(panel.focus);
+        const file = await art('reading-band',bandWidth,bandHeight,a => readingBand(a,0,0,bandWidth,bandHeight,p,look,true));
+        layers.push({...motion(file,x+21,y+target-bandHeight/2,0,0),
+          readingOffsets: panel.focus_path.map(row => lineY(row) - target)});
+      } else if (panel.focus !== undefined) {
         // An annotation follows the spoken comparison/condition; it never covers or moves the text.
         const mw = w - 44, mh = panel.image_sha256 ? 44 : 62;
         const focusBeat = visual.layout === 'compare' ? i : visual.layout === 'explain' ? 1 : 0;
@@ -458,6 +531,8 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
           layers.push({...motion(file, x + 21, y + lineY(panel.focus) - mh / 2, 0, 0, .04, .31, 0, focusBeat), wipe: {width: mw, height: mh}});
         }
       }
+      for (const layer of layers.slice(layerStart)) layer.surface = surface;
+      for (const text of textSlots.slice(textStart)) text.surface = surface;
     }
     if (visual.layout === 'compare' && visual.panels[0]?.focus !== undefined
       && visual.panels[0].focus === visual.panels[1]?.focus) {
@@ -547,6 +622,12 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
       a.disc(13,13,12.5,p.ink); a.disc(13,13,7.5,p.accent); a.disc(13,13,3.2,p.ink);
     });
     const track = labelSlots.map(slot => ({x, y:slot.y - 13, beat:slot.beat}));
+    for (let i=1;i<track.length;i++) {
+      const start=track[i-1]!, end=track[i]!, h=Math.round(end.y-start.y-42);
+      if(h<=0) continue;
+      const trace=await art(`route-trace-${i}`,4,h,a=>a.line([2,0],[2,h],2.5,p.punch,.70));
+      layers.push({...motion(trace,x+11,start.y+34,0,0,0,.32,0,end.beat),wipe:{width:4,height:h,axis:'y'}});
+    }
     layers.push({...motion(file,x,track.at(-1)!.y,0,0,0,.32),track});
   }
   if (look === 'studio' && !visual.studioPoster) {
@@ -554,7 +635,7 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     for (const layer of layers) layer.y -= 220;
     for (const slot of [...labelSlots,...textSlots]) slot.y -= 220;
   }
-  return {look, background, palette:p, layers, labelSlots, textSlots, hero:layers[0]!, prop:visual.prop, fixedSurface:!!visual.panels};
+  return {look, background, palette:p, layers, labelSlots, textSlots, hero:layers[0]!, prop:visual.prop, fixedSurface:!!visual.panels,evidenceReady:opening&&!!visual.panels};
 }
 
 export async function prepareCoverArt(file: string, prop: Prop, palette: Palette): Promise<void> {
@@ -583,4 +664,4 @@ export function bridgeHero(previous: LifeMotion, current: LifeMotion, last: Poin
     ? { kind: 'match', from: last }
     : { kind: 'handoff', from: [safe.right, current.hero.y + 30], outgoing: { ...previous.hero, x: last[0], y: last[1] } };
 }
-export const LIFE_MOTION_RENDERER = 'directed-proof-v5';
+export const LIFE_MOTION_RENDERER = 'evidence-reading-v7';

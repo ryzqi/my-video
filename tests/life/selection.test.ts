@@ -30,7 +30,7 @@ test('retains the story, gap, observed demand and deterministic community prefer
   assert.deepEqual(selectLifeTopics(fixture, now), r);
 });
 test('rank and observations cannot imply reach; popular awareness does not beat a concrete decision', () => {
-  const better = { ...example, id: 'b-direct', premise_key: 'direct-need', topic: '比较包装后的具体决定', clarity: 2, visual: 2 };
+  const better = { ...example, id: 'b-direct', premise_key: 'direct-need', topic: '比较包装后的具体决定', clarity: 3, visual: 3, decision: { ...example.decision, hinge: '包装上是否有对应的净含量信息，决定先换单位还是直接比较' } };
   const shallower = { ...example, id: 'a-curious', premise_key: 'thin-curiosity', topic: '只有一个真正的问题', clarity: 3, visual: 3,
     observations: [{ ...decision, kind: 'board', intent: 'curiosity', likes: 9_000_000 }, query] };
   assert.deepEqual(select([shallower, better]).shortlist.map(x => x.id), ['b-direct', 'a-curious']);
@@ -83,7 +83,7 @@ test('published premise survives aliases and duplicate history does not fill mix
     { id: example.id, premise_key: example.premise_key, pillar: example.pillar, published_at: '2026-12-02T14:00:00Z' },
     { id: example.id, premise_key: example.premise_key, pillar: example.pillar, published_at: '2026-12-01T14:00:00Z' },
   ];
-  const rest = ['wealth','children'].map((pillar, i) => ({ ...example, id: 'new-' + i, premise_key: 'other-' + i, pillar, depth: { ...example.depth, outcome: pillar === 'children' ? 'learning-autonomy' : 'net-income' }, topic: '新题' + i }));
+  const rest = ['wealth','children'].map((pillar, i) => ({ ...example, id: 'new-' + i, premise_key: 'other-' + i, pillar, depth: { ...example.depth, outcome: pillar === 'children' ? 'learning-autonomy' : 'net-income' }, topic: '新题' + i, decision: { ...example.decision, hinge: pillar === 'children' ? '通知是否给出明确的提交日期，决定先确认还是直接安排学习' : '通知是否写清退款的截止日期，决定立即申请还是联系商家' } }));
   const renamed = { ...example, id: 'renamed', topic: '换个标题问同一件事' };
   const result = select([example, renamed, ...rest], history);
   assert.deepEqual(result.shortlist.map(x => x.id), ['new-0', 'new-1']);
@@ -179,6 +179,8 @@ test('accepts AI practices in any human context without pillar quotas', () => {
     { ...example, pillar:'wealth', id:'income', premise_key:'net-hour-pay', topic:'流水涨了，为什么家里能留下的钱反而少了？', visual:2,
       depth: { ...example.depth, outcome:'net-income' } },
   ];
+  // These four premises represent different decisions, not title-only aliases of the OCR fixture.
+  for (const row of rows) row.decision = { ...row.decision, hinge: `${row.topic}关键在于通知的对应条件是否明确` };
   const r = select(rows);
   assert.deepEqual(r.shortlist.map(x=>x.id), ['care','night','school']);
   assert.equal(r.rows.find(x=>x.id==='care')?.eligible, true);

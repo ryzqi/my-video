@@ -27,6 +27,19 @@ test('layout returns actual video and image-note lines without starting TTS', ()
   assert.equal(layout.note.length, 5);
   assert.equal(cli('layout', '--episode', '../missing.json').status, 1);
 });
+test('check identifies unsupported teaching visuals without blocking existing episodes', () => {
+  const iconOnly = cli('check', '--episode', 'tests/life-editorial/unit-price.json');
+  assert.equal(iconOnly.status, 0, iconOnly.stderr);
+  const notes = JSON.parse(iconOnly.stdout).visual_notes;
+  assert.deepEqual(notes.map(({scene, beat, code}: {scene: number; beat: string; code: string}) => [scene, beat, code]), [
+    [1, 'hook', 'missing_task_visual'],
+    [3, 'mechanism', 'missing_task_visual'],
+    [4, 'example', 'missing_task_visual'],
+  ]);
+  const withEvidence = cli('check', '--episode', 'tests/life-editorial/photo-filename.json');
+  assert.equal(withEvidence.status, 0, withEvidence.stderr);
+  assert.equal(JSON.parse(withEvidence.stdout).visual_notes, undefined);
+});
 test('provides no direct live publication command', () => {
   for (const command of ['publish', 'feedback']) {
     const r = cli(command);
@@ -66,6 +79,10 @@ test('one public post without audience evidence or a test receipt passes select 
     assert.notEqual(plan.hooks.douyin[0].id, plan.hooks.douyin[1].id);
     assert.match(cli('direction', '--board', boardPath, '--id', 'unknown').stderr, /已入围/);
     assert.equal(chosen.id, topic.id);
+    assert.equal(chosen.selection_brief.task, topic.practice.task);
+    assert.equal(chosen.selection_brief.first_step, topic.solution.first_step);
+    assert.equal(chosen.selection_brief.local_test_recorded, false);
+    assert.equal(plan.hooks.writing_brief.xhs_note.steps_start_at.text, chosen.selection_brief.first_step);
     assert.equal(chosen.practice.test, undefined);
     assert.deepEqual(chosen.observations, []);
 
