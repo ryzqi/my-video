@@ -43,7 +43,6 @@
     "ajv": "^8.20.0",
     "chrome-launcher": "^1.2.2",
     "defuddle": "^0.19.6",
-    "firecrawl-cli": "^1.30.0",
     "jsdom": "^30.1.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

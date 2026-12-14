@@ -235,18 +235,30 @@ class BatchSynthesisTests(unittest.TestCase):
 
 
 class HostMemoryTests(unittest.TestCase):
-    def test_commit_limit_uses_commit_free_instead_of_free_ram(self):
-        from _cosy_memory import require_commit_memory  # pyright: ignore[reportMissingImports]
+    def test_memory_snapshot_does_not_block_cuda_initialization(self):
+        from cosyvoice3 import main  # pyright: ignore[reportMissingImports]
 
-        snapshot = {"physical_free": 12 * 1024**3, "commit_free": 1024**3}
-        with patch("_cosy_memory.memory_status", return_value=snapshot), \
-                self.assertRaisesRegex(RuntimeError, "Windows 可提交内存不足"):
-            require_commit_memory(8192)
-        snapshot["commit_free"] = 8 * 1024**3
-        with patch("_cosy_memory.memory_status", return_value=snapshot):
-            self.assertIs(require_commit_memory(8192), snapshot)
-        with patch("_cosy_memory.memory_status", return_value=None):
-            self.assertIsNone(require_commit_memory(8192))
+        job = {
+            "engine": {"sample_rate": 24000, "settings": {
+                "model_dir": "model", "reference_audio": "reference.wav", "reference_text": "参考音",
+            }},
+            "segments": [{"id": "one", "speech_text": "继续加载。"}],
+        }
+        low_memory = {"physical_free": 12 * 1024**3, "commit_free": 1024**2}
+        for snapshot, error in ((low_memory, None), (None, None), (None, OSError("probe unavailable"))):
+            with self.subTest(snapshot=snapshot, error=error), \
+                    patch("sys.argv", ["cosyvoice3.py", "--job", "unused.json"]), \
+                    patch("cosyvoice3.contract.load_job", return_value=job), \
+                    patch("cosyvoice3.contract.project_path", return_value=ROOT), \
+                    patch("cosyvoice3.contract.add_engine_import_paths"), \
+                    patch("cosyvoice3.contract.seed_env"), patch("cosyvoice3.contract.log") as log, \
+                    patch("_cosy_memory.memory_status", return_value=snapshot, side_effect=error) as probe, \
+                    patch("torch.cuda.is_available", side_effect=RuntimeError("CUDA initialization reached")):
+                with self.assertRaisesRegex(RuntimeError, "CUDA initialization reached"):
+                    main()
+                probe.assert_called_once()
+                if error:
+                    self.assertTrue(any("probe unavailable" in call.args[0] for call in log.call_args_list))
 
 
 class TensorRTFallbackTests(unittest.TestCase):

@@ -3,7 +3,7 @@ export const LIFE_LAYOUTS = ['moment', 'compare', 'explain', 'steps', 'resolve']
 export const LIFE_PROPS = ['phone', 'screen', 'document', 'photo', 'chat', 'receipt', 'clock', 'calendar', 'bag', 'book'] as const;
 
 /** Concrete example content, rendered inside the subject rather than below an icon. */
-export interface LifePanel { title: string; lines: string[]; focus?: number; image_sha256?: string }
+export interface LifePanel { title: string; lines: string[]; focus?: number; image_sha256?: string; before_sha256?: string }
 export const layoutUnits = (text: string): number => Array.from(text).reduce((sum, char) =>
   sum + (/^[MW@%mw]$/u.test(char) ? 1 : /^[\x20-\x7e]$/u.test(char) ? .75 : 1), 0);
 
@@ -21,7 +21,7 @@ export function parseLifePanels(raw: unknown, layout: typeof LIFE_LAYOUTS[number
   const panels = raw.map((value: unknown, i): LifePanel => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(`[${i}] 必须是对象`);
     const row = value as Record<string, unknown>;
-    if (Object.keys(row).some(key => !['title', 'lines', 'focus', 'image_sha256'].includes(key))) return fail(`[${i}] 含未知字段`);
+    if (Object.keys(row).some(key => !['title', 'lines', 'focus', 'image_sha256', 'before_sha256'].includes(key))) return fail(`[${i}] 含未知字段`);
     if (!Array.isArray(row.lines) || row.lines.length < 1 || row.lines.length > 3) return fail(`[${i}].lines 需要 1–3 行`);
     const title = text(row.title, `[${i}].title`, width);
     const lines = row.lines.map((line, j) => text(line, `[${i}].lines[${j}]`, width));
@@ -31,7 +31,12 @@ export function parseLifePanels(raw: unknown, layout: typeof LIFE_LAYOUTS[number
     if (row.image_sha256 !== undefined && (typeof row.image_sha256 !== 'string' || !/^[a-f0-9]{64}$/u.test(row.image_sha256))) {
       return fail(`[${i}].image_sha256 必须是 64 位小写 SHA-256，不能填路径或 URL`);
     }
-    return {title, lines, ...(typeof row.image_sha256 === 'string' ? {image_sha256: row.image_sha256} : {}), ...(row.focus === undefined ? {} : {focus: Number(row.focus)})};
+    if (row.before_sha256 !== undefined && (typeof row.before_sha256 !== 'string' || !/^[a-f0-9]{64}$/u.test(row.before_sha256)
+        || !row.image_sha256 || row.before_sha256 === row.image_sha256)) {
+      return fail(`[${i}].before_sha256 需要有效哈希和不同的 image_sha256 终图`);
+    }
+    return {title, lines, ...(typeof row.before_sha256 === 'string' ? {before_sha256: row.before_sha256} : {}),
+      ...(typeof row.image_sha256 === 'string' ? {image_sha256: row.image_sha256} : {}), ...(row.focus === undefined ? {} : {focus: Number(row.focus)})};
   });
   if (layout === 'compare' && panels.some(p => p.image_sha256) && !panels.every(p => p.image_sha256)) {
     return fail('图片对照须两侧都有裁片，不能用一张图与空白作比较');
@@ -40,7 +45,8 @@ export function parseLifePanels(raw: unknown, layout: typeof LIFE_LAYOUTS[number
 }
 
 /** Same view box on both sides, independent of title, line length, and file format. */
-export function proofViewport(layout: typeof LIFE_LAYOUTS[number], rowCount: number) {
+export function proofViewport(layout: typeof LIFE_LAYOUTS[number], rowCount: number, poster = false) {
+  if (poster) return layout === 'compare' ? {width: 364, height: 448} : {width: 744, height: 528};
   return { width: (layout === 'compare' || layout === 'steps' ? 344 : 728) - 48,
     height: rowCount === 3 ? 144 : rowCount === 2 ? 178 : 204 };
 }

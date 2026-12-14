@@ -14,6 +14,8 @@ export interface LifeVisual {
   prop: Prop;
   labels?: string[];
   panels?: LifePanel[];
+  /** Computed after wrapping, never accepted from editorial JSON. */
+  studioPoster?: boolean;
 }
 type Colour = string;
 type Palette = { paper: Colour; ink: Colour; soft: Colour; field: Colour; line: Colour; punch: Colour; accent: Colour; white: Colour };
@@ -182,7 +184,7 @@ function propPicture(art: Art, prop: Prop, p: Palette, paper: Colour) {
   }
 }
 
-export interface Layer { file: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number; beat?: number; wipe?: {width: number; height: number}; track?: readonly {x: number; y: number; beat: number}[] }
+export interface Layer { file: string; before?: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number; beat?: number; wipe?: {width: number; height: number}; track?: readonly {x: number; y: number; beat: number}[] }
 export interface LifeMotion {
   look?: LifeVideoLook; background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[];
   labelSlots: { x: number; y: number; beat: number }[];
@@ -216,10 +218,23 @@ export function diagramBeats(cueFrames: readonly number[], count: number, fps: n
   });
 }
 
-export async function prepareLifeBackdrop(work: string, p: Palette, look?: LifeVideoLook, withCaption = true): Promise<string> {
+export async function prepareLifeBackdrop(work: string, p: Palette, look?: LifeVideoLook, withCaption = true, poster = false): Promise<string> {
   const bg = new Art(W, H);
   bg.paper(p.paper, p.white, p.field);
-  if (look === 'documentary') {
+  if (poster) {
+    // Asymmetric colour blocks outside the reading area. The image itself stays uncropped.
+    bg.disc(1040,55,318,p.accent);
+    bg.disc(1040,55,220,p.paper);
+    bg.disc(89,44,102,p.punch);
+    bg.box(0,973,W,H-973,0,p.ink);
+    bg.box(0,973,72,210,0,p.punch);
+    bg.box(72,973,10,210,0,p.accent);
+    bg.line([116,1117],[858,1117],2,p.line,.55);
+    bg.disc(964,1728,253,p.accent);
+    bg.disc(964,1728,178,p.ink);
+    bg.line([-25,1820],[316,1668],100,p.punch);
+    if (withCaption) bg.box(caption.x,caption.y,caption.width,caption.height,24,p.white);
+  } else if (look === 'documentary') {
     // A clipped broadsheet edge, binding stitches and a fine double rule. The evidence itself stays untouched.
     bg.box(72, 160, 830, 1400, 0, p.white, .58);
     bg.line([92,170],[92,1530],2,p.soft,.28);
@@ -255,8 +270,8 @@ export async function prepareLifeBackdrop(work: string, p: Palette, look?: LifeV
     bg.line([120,280],[852,280],2,p.soft,.28);
   }
   bg.disc(129,246,look==='proof-board'?5:9,p.punch);
-  if (withCaption) bg.box(caption.x,caption.y,caption.width,caption.height,look==='kinetic-type'?3:24,p.ink);
-  const file = withCaption ? 'life-paper.pam' : 'life-cover-paper.pam';
+  if (withCaption && !poster) bg.box(caption.x,caption.y,caption.width,caption.height,look==='kinetic-type'?3:24,p.ink);
+  const file = poster ? (withCaption ? 'studio.pam' : 'studio-cover.pam') : (withCaption ? 'life-paper.pam' : 'life-cover-paper.pam');
   await bg.save(join(work, file));
   return file;
 }
@@ -274,7 +289,27 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     paint(asset); await asset.save(join(work, file)); return file;
   };
   const count = visual.labels?.length ?? 0;
-  if (look === 'documentary' && visual.layout === 'compare' && visual.panels?.length === 2
+  const imageLayer = (panel: LifePanel, port: {width: number; height: number}, x: number, y: number, beat?: number): Layer => {
+    const crop = (sha: string) => {
+      const file = verified.get(proofKey(sha, port.width, port.height));
+      if (!file) throw new Error('裁片未经验证，不能用文字或图标代替');
+      return file;
+    };
+    const layer = motion(crop(panel.image_sha256!), x, y, 0, 0, 0, .2, 0, beat);
+    if (panel.before_sha256) layer.before = crop(panel.before_sha256);
+    return layer;
+  };
+  if (visual.studioPoster && visual.panels) {
+    const port = proofViewport(visual.layout, 1, true);
+    const top = visual.layout === 'compare' ? 486 : visual.layout === 'moment' ? 296 : 424;
+    for (const [i, panel] of visual.panels.entries()) {
+      const x = 116 + i * 380;
+      layers.push(imageLayer(panel, port, x, top));
+      textSlots.push({text:panel.title,x,y:1012,size:31,color:p.accent,weight:1},
+        {text:panel.lines[0]!,x,y:1068,size:panel.focus === 0 ? 42 : 38,color:p.white,weight:1,beat:opening ? undefined : i});
+    }
+    for (let i = 0; i < count; i++) labelSlots.push({x:298 + i * 380, y:441, beat:i});
+  } else if (look === 'documentary' && visual.layout === 'compare' && visual.panels?.length === 2
       && visual.panels.every(panel => !panel.image_sha256)) {
     // Two source excerpts on one reading axis. Never stack proof images into differently sized viewports.
     const rows = Math.max(...visual.panels.map(panel=>panel.lines.length));
@@ -366,12 +401,10 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
         }
       });
       // Both opening conditions are already readable before narration. Later comparisons can stage the second side.
-      const beat = !opening && visual.layout === 'compare' && i === 1 ? 1 : undefined;
+      const beat = !opening && !visual.panels.some(p => p.before_sha256) && visual.layout === 'compare' && i === 1 ? 1 : undefined;
       layers.push(motion(card, x, y, 0, 0, 0, .2, 0, beat));
       if (panel.image_sha256) {
-        const resource = verified.get(proofKey(panel.image_sha256, port.width, port.height));
-        if (!resource) throw new Error('裁片未经验证，不能用文字或图标代替');
-        layers.push(motion(resource, x + 24, y + 80, 0, 0, 0, .2, 0, beat));
+        layers.push(imageLayer(panel, port, x + 24, y + 80, beat));
       }
       textSlots.push({text: panel.title, x: x + 32, y: y + 40, size: 30, color: headerColour, beat, weight: 1});
       for (const [j, text] of panel.lines.entries()) {
@@ -516,7 +549,7 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     const track = labelSlots.map(slot => ({x, y:slot.y - 13, beat:slot.beat}));
     layers.push({...motion(file,x,track.at(-1)!.y,0,0,0,.32),track});
   }
-  if (look === 'studio') {
+  if (look === 'studio' && !visual.studioPoster) {
     // Move an entire registered surface, its crop, annotations and glyphs together.
     for (const layer of layers) layer.y -= 220;
     for (const slot of [...labelSlots,...textSlots]) slot.y -= 220;

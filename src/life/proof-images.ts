@@ -80,14 +80,14 @@ export async function prepareProofImages(work: string, visuals: readonly LifeVis
     const panels = visual.panels;
     if (!panels?.some(p => p.image_sha256)) continue;
     const rows = Math.max(...panels.map((p: LifePanel) => p.lines.length));
-    const {width: w, height: h} = proofViewport(visual.layout, rows);
+    const {width: w, height: h} = proofViewport(visual.layout, rows, visual.studioPoster);
     let dimensions: string | undefined;
-    for (const {image_sha256: sha} of panels) {
+    for (const sha of panels.flatMap(panel => panel.before_sha256 ? [panel.before_sha256, panel.image_sha256] : [panel.image_sha256])) {
       if (!sha) return fail('图片对照须有两张等像素尺寸裁片');
       const source = files.get(sha) ?? await readCrop(root, sha, work, files.size);
       files.set(sha, source);
       const size = `${source.width}x${source.height}`;
-      if (dimensions && dimensions !== size) return fail('两侧裁片须同像素尺寸：先导出同一比例、同一取景范围的两张图，不单侧放大');
+      if (dimensions && dimensions !== size) return fail('两侧裁片须同像素尺寸，前后图也须同尺寸、同取景');
       dimensions = size;
       const key = proofKey(sha, w, h);
       if (ready.has(key)) continue;

@@ -40,6 +40,8 @@ try {
     recipes.compare.panels[i].image_sha256 = sha;
   }
   // Schema/render fixtures only: substitute panels into the complete editorial contract.
+  // The video pixel reference below is proof-board. Keep both renders independent of local release history.
+  draft.video_look = 'proof-board';
   for (const scene of draft.scenes) scene.visual = recipes[scene.visual.layout];
   draft.scenes.splice(4, 0, {...draft.scenes[3], headline: '照着这三步操作',
     narration: '回到原消息打开清晰原图。复制日期和地点。最后逐字核对门牌号。',
@@ -54,6 +56,7 @@ try {
 
   for (const [name, change, expected] of [
     ['overflow', (d: any) => { d.scenes[0].visual.panels[0].lines[0] = '这段内容太长放不进当前的窄面板'; }, /超过 8 个显示单位/],
+    ['same-image', (d: typeof draft) => { const panel = d.scenes[0].visual.panels[0]; panel.before_sha256 = panel.image_sha256; }, /before_sha256/],
     ['bad-focus', (d: any) => { d.scenes[0].visual.panels[0].focus = 5; }, /有效行号/],
     ['bad-count', (d: any) => { d.scenes[0].visual.panels.pop(); }, /需要 2 个内容面板/],
     ['unknown-field', (d: any) => { d.scenes[0].visual.panels[0].zoom = 2; }, /未知字段/],
@@ -172,6 +175,18 @@ try {
     assert.ok(expectedInk > 1000, 'static panel must contain readable text');
     assert.ok(actualInk / expectedInk > .9 && actualInk / expectedInk < 1.1,
       `video panel text must match the static proof: ${actualInk}/${expectedInk}`);
+  }
+  // Two registered colours. Check the first state, a split, and persistence after a subtitle change.
+  const reveal = await renderLifeVideo({language:'zh-CN', look:'studio', outputDir:join(dir,'reveal'),
+    scenes:[{headline:'同一处换底色', narration:'先看红色。换成绿色。核对边缘。',
+      visual:{layout:'moment',prop:'photo',panels:[{title:'底色',lines:['换色后'],
+        before_sha256:recipes.compare.panels[0].image_sha256, image_sha256:recipes.compare.panels[1].image_sha256}]}}],
+    fontFile:join(cwd,'assets/fonts/NotoSansSC-VF.ttf'),
+    ttsExecutable:process.execPath,ttsArgs:[join(cwd,'tests/life/tts-fixture.mjs'),'{jobFile}']});
+  for (const [at, left, right] of [[0,87,87],[.72,143,87],[1.52,143,143]] as const) {
+    const pixels = await gray(reveal.videoPath, `reveal-${at}`, at);
+    assert.ok(Math.abs(pixels[32*728+72]! - left) < 10 && Math.abs(pixels[32*728+650]! - right) < 10,
+      `registered image mismatch at ${at}s, left ${pixels[32*728+72]}, right ${pixels[32*728+650]}`);
   }
   passed = true;
 } finally {

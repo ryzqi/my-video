@@ -16,7 +16,7 @@ class _MemoryStatus(ctypes.Structure):
 
 
 def memory_status() -> dict[str, int] | None:
-    """返回字节数；其他系统不做 Windows 额度判断。"""
+    """返回字节数；非 Windows 系统返回 None，不作额度判断。"""
     if os.name != "nt":
         return None
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -28,17 +28,3 @@ def memory_status() -> dict[str, int] | None:
         raise ctypes.WinError(ctypes.get_last_error())
     return {name: int(getattr(snapshot, name)) for name in
             ("physical_total", "physical_free", "commit_limit", "commit_free")}
-
-
-def require_commit_memory(minimum_mib: int) -> dict[str, int] | None:
-    """在加载 CUDA DLL 前检查额度，避免本机已复现的提交耗尽和访问违例。"""
-    snapshot = memory_status()
-    if snapshot is not None and snapshot["commit_free"] < minimum_mib * 1024**2:
-        free_mib = snapshot["commit_free"] // 1024**2
-        physical_mib = snapshot["physical_free"] // 1024**2
-        raise RuntimeError(
-            f"Windows 可提交内存不足：需要至少 {minimum_mib} MiB，当前 {free_mib} MiB；"
-            f"空闲物理内存 {physical_mib} MiB 不能代替提交额度。"
-            "请释放应用占用后重试；本程序不修改系统分页文件。"
-        )
-    return snapshot

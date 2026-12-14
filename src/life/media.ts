@@ -207,7 +207,7 @@ function parseVisual(raw: LifeVisual | undefined, index: number, total: number):
     ...(raw.panels === undefined ? {} : {panels: parseLifePanels(raw.panels, raw.layout)})};
 }
 
-export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLanguage) {
+export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLanguage, look?: LifeVideoLook) {
   if (language !== 'zh-CN') throw new Error('未知的媒体语言');
   if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 16) throw new Error('媒体要求 1–16 个分镜');
   const parsed = scenes.map((scene, index) => {
@@ -219,7 +219,12 @@ export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLangua
       const captionLines = cues.map(cue => wrap(captionText(cue), 17, layoutUnits, true));
       if (headline.length < 1 || headline.length > 3 || detail.length > 4 || cues.length < 1 || cues.length > 8) throw new Error('分镜文字为空或过长，请缩短画面文案和旁白');
       if (captionLines.some(lines => lines.length > 3)) throw new Error('字幕超过三行；请拆短旁白');
-      return { headline, detail, cues, captionLines, visual: parseVisual(scene.visual, index, scenes.length) };
+      const visual = parseVisual(scene.visual, index, scenes.length);
+      if (look === 'studio' && headline.length === 1 && detail.length <= 1 && visual.layout !== 'steps'
+        && (!visual.labels || visual.layout === 'compare') && visual.panels?.every(p => p.image_sha256 && p.lines.length === 1)) {
+        visual.studioPoster = true;
+      }
+      return { headline, detail, cues, captionLines, visual };
     } catch (error) {
       throw new Error(`${language} 分镜 ${index + 1}：${error instanceof Error ? error.message : String(error)}`, {cause: error});
     }
@@ -238,8 +243,9 @@ async function prepareSceneText(work: string, prefix: string, scene: ReturnType<
   const [folio] = await writeTextLines(work, `${prefix}-folio`, [`${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`]);
   const p = plan.palette;
   const titleSize = index === 0 || index === total - 1 ? 72 : plan.look === 'kinetic-type' ? 69 : 62;
-  const headlineY = plan.look === 'studio' ? 873 : 343;
-  const headlineX = (row: number) => plan.look === 'proof-board' ? '486-text_w/2'
+  const poster = scene.visual.studioPoster;
+  const headlineY = poster ? (scene.visual.layout === 'moment' ? 899 : 349) : plan.look === 'studio' ? 873 : 343;
+  const headlineX = (row: number) => poster || plan.look === 'proof-board' ? '486-text_w/2'
     : plan.look === 'workflow' || (plan.look === 'kinetic-type' && row % 2 === 1) ? '852-text_w' : '120';
   return (clock: string, enterAt: (beat: number, settle?: number) => number, lastBeat: number, cover = false): string[] => {
     const titleMove = eased(clock, .10, .42);
@@ -266,7 +272,9 @@ async function prepareSceneText(work: string, prefix: string, scene: ReturnType<
         return draw(file, 34, `${x}-text_w/2`, `${y}-text_h/2+7*${ease}`, p.ink, 0,
           `:borderw=1:bordercolor=0x${p.ink}:alpha='1-${ease}'`);
       }),
-      ...(cover ? [] : detail).map((file, row) => draw(file, 32, 120, `${1102 + row * 37}-text_h/2+17*${reveal}`, p.soft, 0, `:alpha='1-${reveal}'`)),
+      ...(cover && !poster ? [] : detail).map((file, row) => draw(file, poster ? 35 : 32, 120,
+        `${poster ? 1177 : 1102 + row * 37}-text_h/2+17*${reveal}`, poster ? p.white : p.soft, 0,
+        `${poster ? ':borderw=1:bordercolor=0x'+p.white : ''}:alpha='1-${reveal}'`)),
     ];
   };
 }
@@ -299,9 +307,16 @@ async function prepareFonts(work: string, font: string, look?: LifeVideoLook) {
   if (look === 'documentary') await copyFile(join(projectRoot(),'assets/fonts/NotoSerifSC-VF.ttf'),join(work,'headline.bin'));
 }
 
+function sceneBackground(work: string, palette: LifeMotion['palette'], look?: LifeVideoLook) {
+  let regular: Promise<string> | undefined, poster: Promise<string> | undefined;
+  return (visual: LifeVisual) => visual.studioPoster
+    ? (poster ??= prepareLifeBackdrop(work,palette,look,true,true))
+    : (regular ??= prepareLifeBackdrop(work,palette,look));
+}
+
 /** Static final poses only: no TTS, timing estimate, motion review or production receipt. */
 export async function renderLifeStoryboard(input: Pick<LifeMediaInput, 'scenes' | 'outputDir' | 'fontFile' | 'ffmpeg' | 'look'>): Promise<string[]> {
-  const parsed = prepareLifeScenes(input.scenes, 'zh-CN');
+  const parsed = prepareLifeScenes(input.scenes, 'zh-CN', input.look);
   const output = await projectOutput(input.outputDir);
   const work = await mkdtemp(join(output, '.storyboard-'));
   const committed: string[] = [];
@@ -309,15 +324,16 @@ export async function renderLifeStoryboard(input: Pick<LifeMediaInput, 'scenes' 
     await prepareFonts(work,await chooseFont('zh-CN', input.fontFile),input.look);
     await writeFile(join(work, 'brand.txt'), '普通人的 AI 实操');
     const palette = lifePaletteFor(parsed[0]!.visual.prop,input.look);
-    const background = await prepareLifeBackdrop(work,palette,input.look);
+    const backgroundFor = sceneBackground(work,palette,input.look);
     const verified = await prepareProofImages(work, parsed.map(s => s.visual), input.ffmpeg ?? 'ffmpeg', command);
     for (const [i, scene] of parsed.entries()) {
       const prefix = `scene-${String(i + 1).padStart(2, '0')}`;
+      const background = await backgroundFor(scene.visual);
       const plan = await prepareMotion(work, prefix, scene.visual, palette, background, i === 0, verified,input.look);
       const text = await prepareSceneText(work, prefix, scene, plan, i, parsed.length);
       const longest = scene.captionLines.reduce((a, b) => a.join('').length >= b.join('').length ? a : b);
       const subtitle = await writeTextLines(work, `${prefix}-caption`, longest);
-      await composeStill(input.ffmpeg ?? 'ffmpeg',work,background,plan,[...text('10',()=>0,0),...captionFilters(subtitle,palette.white)],`${prefix}.png`);
+      await composeStill(input.ffmpeg ?? 'ffmpeg',work,background,plan,[...text('10',()=>0,0),...captionFilters(subtitle,scene.visual.studioPoster ? palette.ink : palette.white)],`${prefix}.png`);
       const target = join(output, `${prefix}.png`);
       await copyFile(join(work, `${prefix}.png`), target, constants.COPYFILE_EXCL);
       committed.push(target);
@@ -333,7 +349,7 @@ export async function renderLifeStoryboard(input: Pick<LifeMediaInput, 'scenes' 
 
 export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaResult> {
   const { language, scenes } = input;
-  const parsed = prepareLifeScenes(scenes, language);
+  const parsed = prepareLifeScenes(scenes, language, input.look);
   const ttsArgs = input.ttsArgs ?? [...REQUIRED];
   if (!input.ttsExecutable?.trim()) throw new Error('TTS 必须配置执行器');
   const ttsMode = lifeTtsMode(ttsArgs);
@@ -362,15 +378,15 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     const clips: string[] = [], wavs: string[] = [], captions: string[] = [];
     let frames = 0;
     const palette = lifePaletteFor(parsed[0]!.visual.prop,input.look);
-    const background = await prepareLifeBackdrop(work,palette,input.look);
+    const backgroundFor = sceneBackground(work,palette,input.look);
     let previous: { plan: LifeMotion; pose: [number, number] } | undefined;
     const motion: LifeMediaResult['motion'] = { renderer: LIFE_MOTION_RENDERER, matched: 0, handoffs: 0 };
     for (const [index, scene] of parsed.entries()) {
       const scenePrefix = `s${index}`;
-      const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, background, index === 0, verified,input.look);
+      const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, await backgroundFor(scene.visual), index === 0, verified,input.look);
       const sceneText = await prepareSceneText(work, scenePrefix, scene, plan, index, parsed.length);
       if (index === 0) {
-        const plate = await prepareLifeBackdrop(work,palette,input.look,false);
+        const plate = await prepareLifeBackdrop(work,palette,input.look,false,scene.visual.studioPoster);
         await composeStill(ffmpeg,work,plate,plan,sceneText('10',()=>0,0,true),'cover.jpg');
         const decoded = JSON.parse(await command(ffprobe,['-v','error','-show_entries','stream=codec_name,width,height','-of','json','cover.jpg'],work));
         const [cover] = Array.isArray(decoded?.streams) ? decoded.streams : [];
@@ -406,7 +422,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         audioCues.push({prefix, audio, cueFrames});
       }
       const beats = diagramBeats(audioCues.map(cue => cue.cueFrames),
-        Math.max(1, scene.visual.labels?.length ?? 0, ...plan.layers.map(layer => (layer.beat ?? 0) + 1)), FPS);
+        Math.max(1, scene.visual.labels?.length ?? 0, ...plan.layers.map(layer => layer.before && audioCues.length > 1 ? 2 : (layer.beat ?? 0) + 1)), FPS);
       const duration = (decodedFrames - frames) / FPS;
       let sceneFrames = 0;
       for (const [cueIndex, {prefix, audio, cueFrames}] of audioCues.entries()) {
@@ -418,6 +434,9 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         const layers = [...(bridge?.outgoing ? [bridge.outgoing] : []), ...plan.layers];
         const highlightCap = !index && plan.fixedSurface && scene.visual.layout === 'compare' ? 1.45 : Infinity;
         const enterAt = (beat: number, settle = 0) => Math.min(duration * .78, Math.min(beats[beat]!, highlightCap) + settle);
+        const loopImage = (file: string) => ['-loop', '1', '-framerate', String(FPS), '-i', file];
+        const inputs = layers.flatMap(layer => layer.before ? loopImage(layer.file) : ['-i',layer.file]);
+        let nextInput = layers.length + 1;
         const overlays = layers.map((layer, number) => {
           const base = number === 0 ? '[stage]' : `[layer${number}]`;
           let x: string, y: string;
@@ -443,6 +462,16 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
             y = `${layer.y}+(${layer.dy})*${ease}+${layer.drift}*sin(${clock}*2.7)*(1-${ease})`;
           }
           const show = layer.beat !== undefined ? `:enable='gte(${clock},${enterAt(layer.beat, layer.delay).toFixed(3)})'` : '';
+          if (layer.before) {
+            // Reveal aligned pixels in place, including alpha. T is local to a subtitle clip.
+            inputs.push(...loopImage(layer.before));
+            const start = enterAt(index && beats.length > 1 ? 1 : 0, index ? .04 : .32);
+            const span = Math.min(.86, Math.max(1 / FPS, duration - start - .18));
+            const remaining = eased(clock.replace('t','T'), start, span);
+            return `[${nextInput++}:v]format=yuva444p[before${number}];[${number+1}:v]format=yuva444p[after${number}];` +
+              `[before${number}][after${number}]blend=all_expr='if(lt(X,W*(1-${remaining})),B,A)'[reveal${number}];` +
+              `${base}[reveal${number}]overlay=${layer.x}:${layer.y}:format=yuv420[layer${number+1}]`;
+          }
           if (layer.wipe) {
             // Animate the annotation within its own transparent mask, never across adjoining text.
             // Use the shared scene clock; a new subtitle clip resumes, rather than replaying, the stroke.
@@ -458,13 +487,13 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         });
         const filter = [
           ...sceneText(clock, enterAt, beats.length - 1),
-          ...captionFilters(subtitle, palette.white),
+          ...captionFilters(subtitle, scene.visual.studioPoster ? palette.ink : palette.white),
         ].join(',');
         // Recompose only the interactive foreground window on the same full-bleed backdrop.
         // Even when the hero enters/exits or moves between layouts, it cannot leak into app chrome.
         const graph = safePictureGraph(overlays,layers.length,filter);
         await command(ffmpeg, ['-v', 'error', '-y', '-filter_complex_threads', '2',
-          '-loop', '1', '-framerate', String(FPS), '-i', plan.background, ...layers.flatMap(layer => ['-i', layer.file]),
+          ...loopImage(plan.background), ...inputs,
           '-filter_complex', graph, '-map', '[picture]', '-an', '-frames:v', String(cueFrames), '-c:v', 'libx264', '-threads', '2',
           '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(FPS), clip], work);
         sceneFrames += cueFrames;

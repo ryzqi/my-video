@@ -142,9 +142,6 @@ def main() -> int:
         cuda_graph = settings.get("cuda_graph", False)
         cudnn = settings.get("cudnn", True)
         batch_synthesis = settings.get("batch_synthesis", False)
-        minimum_commit_mib = settings.get("minimum_commit_mib", 8192)
-        if isinstance(minimum_commit_mib, bool) or not isinstance(minimum_commit_mib, int) or minimum_commit_mib < 1:
-            raise contract.JobError("engine.settings.minimum_commit_mib 必须是正整数")
         if not isinstance(batch_synthesis, bool):
             raise contract.JobError("engine.settings.batch_synthesis 必须是布尔值")
         if not isinstance(cudnn, bool):
@@ -187,13 +184,12 @@ def main() -> int:
     if args.device == "cpu":
         os.environ["CUDA_VISIBLE_DEVICES"] = ""
     else:
-        from _cosy_memory import require_commit_memory
+        from _cosy_memory import memory_status
 
         try:
-            host_memory = require_commit_memory(minimum_commit_mib)
-        except (OSError, RuntimeError) as exc:
-            contract.log(f"CUDA 加载前资源检查失败：{exc}")
-            return 4
+            host_memory = memory_status()
+        except OSError as exc:
+            contract.log(f"加载前内存快照不可用：{exc}；继续实际加载")
     os.environ.setdefault("CUDA_MODULE_LOADING", "LAZY")
 
     import torch
