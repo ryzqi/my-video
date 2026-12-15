@@ -85,7 +85,7 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
   const anchor = (field: string, text: string) => ({field, text});
   const {practice, angle, solution, depth, entry, decision} = topic;
   return {
-    purpose: '围绕一个已选任务写三份独立稿；这些材料是写作依据，不是可直接粘贴的正文。',
+    purpose: '围绕同一任务分别写口播、抖音正文、五页图文和小红书笔记。用下面的材料核对事实，公开稿另写。',
     promise: {
       subject: anchor('practice.subject', practice.subject),
       moment: anchor('angle.moment', angle.moment),
@@ -108,6 +108,10 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
       save: {
         job: '小红书留下可回查的入口和一个容易做错的判断；第 4 页例子不要另换任务。两端都交付完整办法，不以收藏、评论解锁。',
         anchors: [anchor('solution.first_step', solution.first_step), anchor('solution.limit', solution.limit), anchor('solution.fallback', solution.fallback)],
+      },
+      humanizer: {
+        references: ['.pi/reference-library/humanizer/SKILL.md', `.pi/reference-library/${humanizer}/SKILL.md`],
+        job: '初稿写好后，分别读口播、抖音正文、五页图文和小红书笔记。删掉空铺垫、假对比和重复总结。拗口的段落按眼前的动作重讲，回读并对照原稿核准事实、条件和确定程度。',
       },
     },
     speech: [
@@ -155,7 +159,8 @@ function rankLenses<Id extends string>(choices: Candidate<Id>[], previous: (stri
   // Newest first. Stay inside the feasible pool: no comparison is invented for novelty.
   const score = ({id, fit}: Candidate<Id>) => fit - previous.slice(0, 3).reduce((penalty, item, i) =>
     penalty + (item === id ? [5, 2, 1][i]! : 0), 0);
-  return [...choices].sort((a, b) => score(b) - score(a)).map(({fit: _, ...brief}) => brief);
+  return [...choices].sort((a, b) => score(b) - score(a))
+    .map(({id, ask, anchors, payoff, skill}) => ({id, ask, anchors, payoff, skill}));
 }
 
 /** Board → two distinct writing options per surface. No model, file reads or external

@@ -241,6 +241,14 @@ test('direction command includes the writing handoff and check blocks pointer-on
     assert.equal(direction.status, 0, direction.stderr);
     const brief = JSON.parse(direction.stdout).hooks.writing_brief;
     assert.equal(brief.promise.subject.text, board.topics[0].practice.subject);
+    const pass = brief.edit_pass.humanizer;
+    assert.deepEqual(pass.references, [
+      '.pi/reference-library/humanizer/SKILL.md',
+      '.pi/reference-library/humanizer-zh/skills/humanizer-zh/SKILL.md',
+    ]);
+    for (const path of pass.references) await readFile(join(cwd, path), 'utf8');
+    assert.match(pass.job, /口播.*抖音正文.*五页图文.*小红书笔记/);
+    assert.match(pass.job, /确定程度/);
     const draft = await fixture();
     draft.copy.douyin.body = '具体操作方法请看视频。';
     const path = join(dir,'episode.json');
