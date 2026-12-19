@@ -48,7 +48,7 @@ test('provides no direct live publication command', () => {
   }
 });
 
-test('one public post without audience evidence or a test receipt passes select and production preflight', async () => {
+test('legacy single-post boards remain inspectable but cannot enter production', async () => {
   const area = join(cwd, '.scratch');
   await mkdir(area, { recursive: true });
   const temp = await mkdtemp(join(area, 'life-source-only-test-'));
@@ -92,7 +92,7 @@ test('one public post without audience evidence or a test receipt passes select 
       const result = cli(mode, '--board', boardPath,
         '--episode', 'tests/life-editorial/screenshot-ocr.json', '--config', configPath);
       assert.equal(result.status, 1);
-      assert.match(result.stderr, /制作配置须使用现行 2\.0\.0 单路中文配音配置/);
+      assert.match(result.stderr, mode === 'run' ? /7\.0\.0/ : /制作配置须使用现行 2\.0\.0 单路中文配音配置/);
     }
   } finally {
     await rm(temp, { recursive: true, force: true });
@@ -107,10 +107,12 @@ test('preview CLI exports video and verified note pages without a motion review 
   const output = join(area, 'life-preview');
   const receipt = `input/life/practice/${id}.json`;
   try {
-    const board = JSON.parse(await readFile(join(cwd, 'tests/life/board.example.json'), 'utf8'));
-    const episode = JSON.parse(await readFile(join(cwd, 'tests/life-editorial/screenshot-ocr.json'), 'utf8'));
+    const board = JSON.parse(await readFile(join(cwd, 'tests/life/board.creator.json'), 'utf8'));
+    const episode = JSON.parse(await readFile(join(cwd, 'tests/life/episode.creator.json'), 'utf8'));
+    board.topics[0].practice.test = JSON.parse(await readFile(join(cwd, 'tests/life/board.example.json'), 'utf8')).topics[0].practice.test;
     const now = new Date().toISOString();
     board.topics[0].id = id;
+    board.topics[0].solution.resource.checked_at = now;
     // These are explicitly synthetic fixture observations, never production demand evidence.
     for (const observation of board.topics[0].observations) observation.observed_at = observation.signal_at = now;
     episode.id = id;
@@ -296,10 +298,19 @@ test('preview CLI exports video and verified note pages without a motion review 
     assert.equal(archived.practice.community.url, practice.community.url);
     assert.equal(archived.practice.test.visible_result, practice.test.visible_result);
     assert.equal(archived.practice.test.sha256, practice.test.sha256);
+    assert.equal(archived.selection_brief.evidence_level, 'L2');
+    assert.ok(!('publish_checklist' in archived));
+    assert.equal(archived.production.scenes.length, episode.scenes.length);
+    assert.ok(archived.production.peak_db > -90);
+    assert.equal(archived.production.black_intervals, 0);
     const publishingCopy = await readFile(join(delivery.directory, id, '抖音', '发布素材.md'), 'utf8');
     assert.ok(publishingCopy.includes(episode.copy.douyin.title));
     assert.doesNotMatch(publishingCopy, /Reddit 原帖|独立复现|原帖作者/);
     assert.ok(!publishingCopy.includes(episode.copy.xhs.title));
+    for (const [document, copy] of [[publishingCopy, episode.copy.douyin], [markdown, episode.copy.xhs]]) {
+      assert.doesNotMatch(document, /^## 话题/m);
+      assert.ok(document.includes(`${copy.body}\n#${copy.topics.join(' #')}\n`));
+    }
     await writeFile(join(note,'03-机制.jpg'), 'tampered');
     const tampered = cli('verify-preview','--id', id);
     assert.equal(tampered.status, 1);
@@ -320,7 +331,7 @@ test('exposes public-source, discovery and fact collection routes', () => {
   const result = cli('sources');
   assert.equal(result.status, 0, result.stderr);
   const {board_version, order, routes, inbox} = JSON.parse(result.stdout);
-  assert.equal(board_version, '6.3.0');
+  assert.equal(board_version, '7.0.0');
   assert.equal(inbox, undefined);
   assert.deepEqual(order, ['community-original','peer-trend']);
   assert.ok(routes.some((x: {role: string}) => x.role === 'reported_case'));

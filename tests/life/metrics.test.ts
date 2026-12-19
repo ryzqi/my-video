@@ -22,6 +22,30 @@ const base: LifeMetricRecord = {
 const content = { pillar: 'everyday' as const, topic: '图片 OCR 识别' };
 const recordedAt = '2026-12-01T12:30:00+08:00';
 
+test('funnel snapshots preserve measurement definitions and compare only observed, matched samples', () => {
+  const context = {source:'后台作品分析',definition:'发布以来累计',denominators:{open_rate:'封面曝光', '5s_retention':'有效播放'},currency:'CNY'};
+  const metrics = {impressions:2000,open_rate:0.1,'5s_retention':0.5,avg_watch_seconds:9.2,revenue:12.50,leads:2};
+  const row = {...base,metrics,context,search_queries:['截图提取文字']};
+  assert.throws(()=>validateLifeMetricRecord({...base,metrics}),/context/);
+  assert.throws(()=>validateLifeMetricRecord({...row,metrics:{...metrics,open_rate:15}}),/0.*1/);
+  assert.throws(()=>validateLifeMetricRecord({...row,context:{...context,denominators:{}}}),/分母/);
+  assert.throws(()=>validateLifeMetricRecord({...row,context:{...context,currency:undefined}}),/币种/);
+  assert.throws(()=>validateLifeMetricRecord({...row,metrics:{...metrics,leads:1.5}}),/整数/);
+  const histories = Array.from({length:6},(_,i)=>{
+    const item = validateLifeMetricRecord({...row,content_id:'ocr-'+i,post_url:base.post_url+i,
+      metrics:{...metrics,open_rate:i===0?0.01:0.1}, context:i===5 ? {...context,definition:'自然日'} : context});
+    return appendLifeMetricRecord(undefined,item,content,recordedAt);
+  });
+  const report = buildLifeMetricsReport(histories);
+  assert.equal(report.groups.length,2);
+  assert.equal(report.groups.find(g=>g.sample_count===5)?.medians.open_rate?.median,0.1);
+  assert.deepEqual(report.posts[0]?.search_queries,row.search_queries);
+  assert.match(renderLifeMetricsMarkdown(report),/封面曝光/);
+  assert.match(renderLifeMetricsMarkdown(report),/12.50 CNY/);
+  assert.deepEqual(report.diagnostics.map(d=>d.content_id),['ocr-0']);
+  assert.deepEqual(buildLifeMetricsReport(histories.slice(0,4)).diagnostics,[]);
+});
+
 test('metric records require real non-negative values and explicit time zones', () => {
   assert.deepEqual(validateLifeMetricRecord(base), base);
   assert.throws(() => validateLifeMetricRecord({ ...base, metrics: { views: -1 } }), /非负安全整数/);

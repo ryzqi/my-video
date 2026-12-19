@@ -6,6 +6,7 @@ import { command, projectOutput, chooseFont, draw, writeTextLines, wrap, layoutU
 import { lifePaletteFor, prepareCoverArt, type LifeVisual } from './motion.ts';
 import { alternateNoteCover, preparePrintCover } from './note-cover.ts';
 import { prepareProofImages } from './proof-images.ts';
+import { LIFE_BRAND } from './visual-contract.ts';
 
 export const LIFE_NOTE_FILES = ['01-封面.jpg', '02-对照.jpg', '03-机制.jpg', '04-例子.jpg', '05-行动.jpg'] as const;
 const width = 1080, height = 1440;
@@ -67,7 +68,7 @@ export async function renderLifeNote(input: {
     await prepareCoverArt(join(work, 'prop.pam'), input.prop, p);
     const needsCrops = pages.some(({page}) => page.cover_layout === 'split-proof' || page.cover_layout === 'contact-sheet');
     const files = needsCrops && input.coverVisual ? await prepareProofImages(work, [input.coverVisual], ffmpeg, command) : new Map<string,string>();
-    const [brand] = await writeTextLines(work, 'brand', ['普通人的 AI 实操']);
+    const [brand] = await writeTextLines(work, 'brand', [LIFE_BRAND]);
     const box = (x: number, y: number, w: number, h: number, fill: string) =>
       `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=0x${fill}:t=fill`;
     for (const [renderIndex, {page, index, name}] of pages.entries()) {

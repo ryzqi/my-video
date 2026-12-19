@@ -1,0 +1,128 @@
+{
+  "schema_version": "1.0.0",
+  "edits": [],
+  "comments": [],
+  "experiments": [
+    {
+      "id": "experiment-001",
+      "platform": "douyin",
+      "variable": "hook",
+      "hypothesis": "办公文件先给结果，能让观众更早理解用途。",
+      "a": "问题先行",
+      "b": "结果先行",
+      "metric": "5s_retention",
+      "posts": []
+    },
+    {
+      "id": "experiment-002",
+      "platform": "douyin",
+      "variable": "visual",
+      "hypothesis": "整理文件时，界面细节能帮助观众找到操作入口。",
+      "a": "经授权的界面裁片",
+      "b": "图解",
+      "metric": "completion_rate",
+      "posts": []
+    },
+    {
+      "id": "experiment-003",
+      "platform": "douyin",
+      "variable": "visual",
+      "hypothesis": "同一工具入口突出一处，能减少寻找时间。",
+      "a": "局部焦点",
+      "b": "完整画面",
+      "metric": "completion_rate",
+      "posts": []
+    },
+    {
+      "id": "experiment-004",
+      "platform": "xhs",
+      "variable": "visual",
+      "hypothesis": "把同一处错误并排展示，便于下次复查。",
+      "a": "前后对照",
+      "b": "逐步解释",
+      "metric": "save_rate",
+      "posts": []
+    },
+    {
+      "id": "experiment-005",
+      "platform": "douyin",
+      "variable": "motion",
+      "hypothesis": "讲 Agent 工作流时，逐步显示流向能让人跟上步骤。",
+      "a": "动态路径",
+      "b": "静态关系图",
+      "metric": "completion_rate",
+      "posts": []
+    },
+    {
+      "id": "experiment-006",
+      "platform": "douyin",
+      "variable": "motion",
+      "hypothesis": "重复任务沿用同一输入，能减少切镜时找对象的时间。",
+      "a": "同一对象承接",
+      "b": "更换画面",
+      "metric": "avg_watch_seconds",
+      "posts": []
+    },
+    {
+      "id": "experiment-007",
+      "platform": "xhs",
+      "variable": "cover",
+      "hypothesis": "学习资料整理的首图先给结果，能帮助读者判断用途。",
+      "a": "结果型",
+      "b": "痛点型",
+      "metric": "open_rate",
+      "posts": []
+    },
+    {
+      "id": "experiment-008",
+      "platform": "xhs",
+      "variable": "visual",
+      "hypothesis": "核查生成内容时，原文对照便于读者保存复用。",
+      "a": "原文对照",
+      "b": "核对清单",
+      "metric": "save_rate",
+      "posts": []
+    },
+    {
+      "id": "experiment-009",
+      "platform": "douyin",
+      "variable": "copy",
+      "hypothesis": "在同样的工具比较中，直接示范操作更有助于持续关注。",
+      "a": "操作型",
+      "b": "故事型",
+      "metric": "follow_rate",
+      "posts": []
+    },
+    {
+      "id": "experiment-010",
+      "platform": "douyin",
+      "variable": "visual",
+      "hypothesis": "本地工作流按步骤拆开讲，能降低理解难度。",
+      "a": "分段解释",
+      "b": "总图引导",
+      "metric": "completion_rate",
+      "posts": []
+    },
+    {
+      "id": "experiment-011",
+      "platform": "xhs",
+      "variable": "copy",
+      "hypothesis": "新工具标题用实际任务词更容易被搜索到。",
+      "a": "场景标题",
+      "b": "结果标题",
+      "metric": "search_traffic",
+      "posts": []
+    },
+    {
+      "id": "experiment-012",
+      "platform": "douyin",
+      "variable": "ending",
+      "hypothesis": "综合任务收尾留下可用清单，能帮助观众判断后续价值。",
+      "a": "检查清单",
+      "b": "下一步行动",
+      "metric": "follow_rate",
+      "posts": []
+    }
+  ],
+  "commercial": []
+}

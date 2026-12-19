@@ -3,10 +3,18 @@ import { COMMUNITY_PLATFORMS, communityPostIdentity } from './community.ts';
 import { isIP } from 'node:net';
 import { SOLUTION_KINDS, solutionPlanProblems, type LifeSolution } from './solution.ts';
 import { entryPlanProblems, type LifeEntryPlan } from './attention.ts';
-import { PRACTICE_ROUTES, PRACTICE_CATEGORIES, practiceProblems, type Practice } from './practice.ts';
+import { PRACTICE_ROUTES, PRACTICE_CATEGORIES, communityProblems, practiceProblems, type Practice } from './practice.ts';
 import { LIFE_PILLARS, LIFE_RISK_FACTORS, detectLifeRiskMarkers } from './editorial.ts';
 
-export const LIFE_TOPIC_BOARD_VERSION = '6.3.0';
+export const LIFE_TOPIC_BOARD_VERSION = '7.0.0';
+export const CONTENT_PILLARS = ['task', 'workflow', 'pitfall', 'discovery'] as const;
+const CREATOR_RANKING = {
+  order: ['eligible', 'community-original', 'evidence-level', 'score', 'clarity-and-visual', 'starter-access', 'distinct-contexts', 'demand', 'original-published-at', 'id'],
+  weights: {demand:25, audience:20, utility:15, visual:15, differentiation:10, freshness:10, series:5},
+  shortlist: '只在同等级同分且可展示性、上手门槛和情境分相同的组内优先不同任务和渠道。',
+  score_role: '编辑排序参考，不能预测传播概率。付费、赞助和佣金不参与排序。',
+} as const;
+// Reproduce archived board rankings for migration only.
 /** This is an editorial ordering policy, not a forecast of audience size or likes. */
 export const LIFE_TOPIC_RANKING_POLICY = {
   order: ['eligible', 'community-original', 'clarity-and-visual', 'starter-access', 'distinct-contexts', 'optional-demand', 'original-published-at', 'id'],
@@ -182,6 +190,8 @@ function independentSignals(signals: Signal[], requiredCase?: string): Signal[] 
 
 type RankedTopic = {
   practice: Practice;
+  score: number;
+  selection_brief: {evidence_level?: string};
   score_parts: { clarity: number; visual: number; starter: number; breadth: number };
 };
 const visibility = (row: RankedTopic) => row.score_parts.clarity + row.score_parts.visual;
@@ -203,6 +213,8 @@ function variedShortlist<T extends RankedTopic>(ranked: T[]): T[] {
     const first = remaining[0]!;
     let best = first, variety = -1;
     for (const row of remaining) {
+      if (first.selection_brief.evidence_level && (row.score !== first.score
+        || row.selection_brief.evidence_level !== first.selection_brief.evidence_level)) break;
       if (visibility(row) !== visibility(first) || row.score_parts.starter !== first.score_parts.starter
         || row.score_parts.breadth !== first.score_parts.breadth) break;
       const value = (tasks.has(task(row)) ? 0 : 2) + (channels.has(channel(row)) ? 0 : 1);
@@ -217,10 +229,26 @@ function variedShortlist<T extends RankedTopic>(ranked: T[]): T[] {
   return picks;
 }
 
+function communityRecord(rawCommunity:Dict) {
+  return {
+    platform: pick(rawCommunity.platform, COMMUNITY_PLATFORMS, 'practice.community.platform'),
+    kind: pick(rawCommunity.kind, ['discovery', 'pitfall'] as const, 'practice.community.kind'),
+    url: evidenceUrl(rawCommunity.url, 'practice.community.url'),
+    author: str(rawCommunity.author, 100, 'practice.community.author'),
+    origin: slug(rawCommunity.origin, 'practice.community.origin'),
+    source_title: substantive(rawCommunity.source_title, 160, 'practice.community.source_title'),
+    published_at: new Date(instant(rawCommunity.published_at, 'practice.community.published_at')).toISOString(),
+    observed_at: new Date(instant(rawCommunity.observed_at, 'practice.community.observed_at')).toISOString(),
+    condition: substantive(rawCommunity.condition, 240, 'practice.community.condition'),
+    observation: substantive(rawCommunity.observation, 240, 'practice.community.observation'),
+  };
+}
+
 export function selectLifeTopics(input: unknown, asOf: string) {
   const ref = instant(asOf, 'as_of');
   const board = record(input, '选题板');
-  if (board.schema_version !== LIFE_TOPIC_BOARD_VERSION) fail('请用 6.3.0 重新采集需求板，记录公开原帖、整理角度和事实边界；不伪造旧记录');
+  const current = board.schema_version === LIFE_TOPIC_BOARD_VERSION;
+  if (!current && board.schema_version !== '6.3.0') fail('请用 7.0.0 重新采集需求板，记录公开原帖、独立中文需求与事实边界');
   if (board.fixture !== undefined && typeof board.fixture !== 'boolean') fail('fixture');
   const history = list(board.history ?? [], 0, 64, 'history').map((raw) => {
     const row = record(raw, 'history item');
@@ -232,6 +260,18 @@ export function selectLifeTopics(input: unknown, asOf: string) {
   const seenPremises = new Set(history.filter(row => row.premise !== undefined).map(row => row.premise));
   const seen = new Set<string>();
   const fixture = board.fixture === true;
+  const leads = current ? list(board.leads ?? [],0,60,'leads').map(raw=>{
+    const lead = record(raw,'lead');
+    const id = slug(lead.id,'lead.id');
+    if (seen.has(id) || seenHistory.has(id)) fail(`重复话题 ID ${id}`);
+    seen.add(id);
+    const task = substantive(lead.task,180,'lead.task');
+    const community = communityRecord(record(lead.community,'lead.community'));
+    const problems = communityProblems(community,ref);
+    if (problems.length) fail(problems.join('。'));
+    return {id,community,selection_brief:{task,evidence_level:'L0',decision:'candidate'},
+      disposition:'candidate',eligible:false,reasons:['先核独立中文需求、竞品与事实，再转入 topics']};
+  }) : [];
   const rows = list(board.topics, 0, 60, 'topics').map(raw => {
     const row = record(raw, 'topic');
     const id = slug(row.id, 'topic.id');
@@ -239,6 +279,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     seen.add(id);
     const premise_key = slug(row.premise_key, 'topic.premise_key');
     const pillar = pick(row.pillar, PILLARS, 'topic.pillar');
+    const content_pillar = current ? pick(row.content_pillar, CONTENT_PILLARS, 'topic.content_pillar') : undefined;
     const topic = str(row.topic, 120, 'topic.topic');
     const audience = substantive(row.audience, 120, 'topic.audience');
     const payoff = substantive(row.payoff, 160, 'topic.payoff');
@@ -338,18 +379,7 @@ export function selectLifeTopics(input: unknown, asOf: string) {
         barrier: substantive(rawReach.barrier, 180, 'practice.reach.barrier'),
       },
       ...(test ? { test } : {}),
-      ...(rawCommunity ? {community: {
-        platform: pick(rawCommunity.platform, COMMUNITY_PLATFORMS, 'practice.community.platform'),
-        kind: pick(rawCommunity.kind, ['discovery', 'pitfall'] as const, 'practice.community.kind'),
-        url: evidenceUrl(rawCommunity.url, 'practice.community.url'),
-        author: str(rawCommunity.author, 100, 'practice.community.author'),
-        origin: slug(rawCommunity.origin, 'practice.community.origin'),
-        source_title: substantive(rawCommunity.source_title, 160, 'practice.community.source_title'),
-        published_at: new Date(instant(rawCommunity.published_at, 'practice.community.published_at')).toISOString(),
-        observed_at: new Date(instant(rawCommunity.observed_at, 'practice.community.observed_at')).toISOString(),
-        condition: substantive(rawCommunity.condition, 240, 'practice.community.condition'),
-        observation: substantive(rawCommunity.observation, 240, 'practice.community.observation'),
-      }} : {}),
+      ...(rawCommunity ? {community:communityRecord(rawCommunity)} : {}),
       ...(rawPeer ? {peer: {
         url: evidenceUrl(rawPeer.url, 'practice.peer.url'),
         source_title: substantive(rawPeer.source_title, 160, 'practice.peer.source_title'),
@@ -388,13 +418,26 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       key => [key, substantive(card[key], 240, `topic.angle.${key}`)],
     )) as Record<typeof ANGLE_FIELDS[number], string>;
     const rawGap = record(row.gap, 'topic.gap');
+    const gapNote = (key: string) => !current || rawGap[key] === undefined ? undefined
+      : substantive(rawGap[key], 240, `topic.gap.${key}`);
     const gap = {
+      attention: gapNote('attention'), unanswered: gapNote('unanswered'),
+      save_reason: gapNote('save_reason'), series: gapNote('series'),
       common_answer: substantive(rawGap.common_answer, 240, 'topic.gap.common_answer'),
       new_angle: substantive(rawGap.new_angle, 240, 'topic.gap.new_angle'),
       references: list(rawGap.references, 0, 8, 'topic.gap.references').map(raw => {
         const r = record(raw, 'topic.gap reference');
         return { url: evidenceUrl(r.url, 'topic.gap.url'), observation: substantive(r.observation, 240, 'topic.gap.observation') };
       }),
+    };
+    const checks = current && row.verification !== undefined ? record(row.verification, 'verification') : undefined;
+    const verification = checks && {
+      facts: pick(checks.facts, ['checked','pending'] as const, 'verification.facts'),
+      cost: pick(checks.cost, ['known','unknown'] as const, 'verification.cost'),
+      demonstration: pick(checks.demonstration, ['honest','fabricated'] as const, 'verification.demonstration'),
+      result_url: checks.result_url === undefined ? undefined : evidenceUrl(checks.result_url, 'verification.result_url'),
+      input_excerpt: checks.input_excerpt === undefined ? undefined : substantive(checks.input_excerpt,240,'verification.input_excerpt'),
+      result_excerpt: checks.result_excerpt === undefined ? undefined : substantive(checks.result_excerpt,240,'verification.result_excerpt'),
     };
     const observations = list(row.observations, 0, 16, 'topic.observations').map(signal);
     if (new Set(observations.map(e => e.id)).size !== observations.length) fail(`重复的需求证据 ID：${id}`);
@@ -406,8 +449,13 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     });
     const sourcePages = new Set([practice.community?.url, practice.peer?.url, practice.peer?.trend_url]
       .filter((url): url is string => Boolean(url)).map(lifeEvidenceKey));
+    const factPages = new Set(decision.fact_basis.map(r => lifeEvidenceKey(r.url)));
+    if (solution.resource) factPages.add(lifeEvidenceKey(solution.resource.official_url));
+    const nonDemand = new Set([...factPages,...gap.references.map(r => lifeEvidenceKey(r.url))]);
     const direct = independentSignals(usable.filter(s => s.market === 'zh' && s.origin !== 'creator-self'
       && s.origin !== practice.community?.origin && !sourcePages.has(lifeEvidenceKey(s.url))
+      && (!current || (!nonDemand.has(lifeEvidenceKey(s.url))
+        && normalize(s.excerpt) !== normalize(practice.community?.observation ?? practice.peer?.hook ?? '')))
       && directDemand(s)), decision.case_id);
     const directPages = new Set(observations.map(x => lifeEvidenceKey(x.url)));
     const depthInputs = [depth.without_product, depth.bearer, depth.repeated_loss, depth.boundary].map(normalize);
@@ -429,8 +477,28 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       clarity,
       visual,
     };
-    const score = Object.values(score_parts).reduce((sum, v) => sum + v, 0);
-    const reasons = [...entryPlanProblems(entry), ...solutionPlanProblems(solution, ref), ...practiceProblems(practice, solution, ref)];
+    const sourceTime = practice.community?.published_at;
+    const competition = gap.references.some(r => {
+      const key = lifeEvidenceKey(r.url);
+      if (factPages.has(key) || isReferencePage(r.url)) return false;
+      return !sourcePages.has(key) || (practice.route === 'peer-trend' && practice.peer && key === lifeEvidenceKey(practice.peer.url));
+    });
+    const questions = [gap.attention, gap.unanswered, gap.save_reason].filter((v): v is string => !!v);
+    const compared = competition && questions.length === 3
+      && new Set([gap.common_answer, gap.new_angle, ...questions].map(normalize)).size === 5;
+    const weights = CREATOR_RANKING.weights;
+    const editorial_score = current ? {
+      demand: Math.min(weights.demand, 10 * direct.length + 5 * Number(direct.some(caseSignal))),
+      audience: Math.min(weights.audience, 4 * Math.min(contexts.length, 3) + 4 * score_parts.starter),
+      utility: clarity * weights.utility / 3,
+      visual: visual * weights.visual / 3,
+      differentiation: compared ? weights.differentiation : 0,
+      freshness: sourceTime ? Math.round(weights.freshness * Math.max(0, Math.min(1, 1 - (ref - Date.parse(sourceTime)) / (336 * HOUR_MS)))) : 0,
+      series: gap.series && normalize(gap.series) !== normalize(practice.task) ? weights.series : 0,
+    } : undefined;
+    const score = Object.values(editorial_score ?? score_parts).reduce((sum, v) => sum + v, 0);
+    const holds: string[] = [];
+    const reasons = [...entryPlanProblems(entry), ...solutionPlanProblems(solution, ref, current ? 'defer' : 'reject'), ...practiceProblems(practice, solution, ref)];
     if (practice.route === 'peer-trend' && practice.peer && (isReferencePage(practice.peer.url) ||
       (practice.peer.trend_url && lifeEvidenceKey(practice.peer.url) === lifeEvidenceKey(practice.peer.trend_url)))) {
       reasons.push('热点看板不能当作同行原作，须打开并记录不同的原作页面');
@@ -458,13 +526,43 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       ...decision.options.flatMap(o => [o.when, o.action, o.outcome]), ...Object.values(angle), practice.task, practice.test?.visible_result ?? '', practice.community?.observation ?? '', gap.new_angle, ...Object.values(entry.douyin), ...Object.values(entry.xhs), solution.name, solution.first_step, solution.fit, solution.limit, solution.fallback, solution.resource?.access ?? ''].join('\n'))) {
       if (!review_flags.includes(flag)) review_flags.push(flag);
     }
-    let disposition: 'rejected' | 'review' | 'ready';
+    if (current) {
+      if (!direct.length) holds.push('L0 线索待补独立中文需求，原帖、竞品、官方资料不能代替真实需求');
+      if (!compared) holds.push('补同题原页和竞品五问，互动不可见时记录未知');
+      if (verification?.facts !== 'checked') holds.push('关键事实待核');
+      if (verification?.cost !== 'known' || (solution.resource && !solution.resource.cost)) holds.push('成本或付费条件待核');
+      if (verification?.demonstration === 'fabricated') reasons.push('不能靠虚构经历或伪造画面说明结果');
+      const result = verification?.result_url;
+      const excerpts = [verification?.input_excerpt,verification?.result_excerpt].filter((t):t is string=>!!t);
+      if (excerpts.length === 2 && normalize(excerpts[0]!) === normalize(excerpts[1]!)) {
+        reasons.push('分别记录演示的输入条件和实际结果');
+      }
+      if ((result || excerpts.length) && !decision.fact_basis.some(f => result && lifeEvidenceKey(f.url) === lifeEvidenceKey(result)
+        && excerpts.every(text=>f.finding.includes(text)))) {
+        reasons.push('演示输入与操作结果必须来自 decision.fact_basis 的同一条 finding');
+      }
+      if (solution.resource && sourcePages.has(lifeEvidenceKey(solution.resource.official_url))) {
+        reasons.push('发现页不能同时充当官方条件核验页');
+      }
+    }
+    const evidence_level = !current ? undefined : !direct.length ? 'L0'
+      : !reasons.length && verification?.facts === 'checked' && verification.cost === 'known'
+        && solution.resource?.cost && ((verification.input_excerpt && verification.result_excerpt) || practice.test) ? 'L2' : 'L1';
+    let disposition: 'rejected' | 'review' | 'candidate' | 'ready';
     if (reasons.length > 0) disposition = 'rejected';
     else if (review_flags.length > 0) disposition = 'review';
+    else if (holds.length) disposition = 'candidate';
     else disposition = 'ready';
-    if (disposition === 'review') reasons.push('达到立意与证据门槛，但须人工复核，不进入自动出片');
+    if (disposition === 'review') reasons.push('须人工复核，不进入自动出片');
+    reasons.push(...holds);
     // Carry the actual task and its limit into writing. No new facts or 'tested' claims are synthesized here.
     const selection_brief = {
+      content_pillar, evidence_level,
+      decision: !current ? 'migration_only' : disposition === 'ready' ? 'greenlight' : disposition,
+      ...(current ? {pain: angle.tension, visual_proof: angle.first_frame, competition_gap: gap.new_angle,
+        platform_fit: {douyin:entry.douyin.early_payoff, xhs:entry.xhs.page2_payoff},
+        official_sources: solution.resource ? [solution.resource.official_url] : [],
+        limitations: [solution.limit, explanation.limit], verification} : {}),
       audience, task: practice.task, payoff,
       distinct_contexts: contexts,
       audience_fit: {
@@ -483,12 +581,14 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       fact_urls: decision.fact_basis.map(f => f.url),
       local_test_recorded: Boolean(practice.test),
     };
-    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, depth, entry, solution, practice, review_flags, disposition, decision, angle, gap, score, score_parts, selection_brief,
+    return { id, premise_key, pillar, topic, audience, payoff, format, track, lane, depth, entry, solution, practice, review_flags, disposition, decision, angle, gap, score, score_parts, editorial_score, selection_brief,
       independent: direct.length, corroborated_by: direct.map(s => s.id), direct_demand: direct.map(s => s.id),
       markets: [...new Set(direct.map(s => s.market))], observations, usable, reasons, eligible: !reasons.length };
   });
   rows.sort((a, b) => Number(b.eligible) - Number(a.eligible)
     || Number(a.practice.route === 'peer-trend') - Number(b.practice.route === 'peer-trend')
+    || (current ? Number(b.selection_brief.evidence_level === 'L2') - Number(a.selection_brief.evidence_level === 'L2')
+      || b.score - a.score : 0)
     || visibility(b) - visibility(a)
     || b.score_parts.starter - a.score_parts.starter
     || b.score_parts.breadth - a.score_parts.breadth
@@ -512,10 +612,14 @@ export function selectLifeTopics(input: unknown, asOf: string) {
       row.reasons.push('本轮同一原帖、工具、任务与判断条件已占位；换标题或 ID 不构成新选题');
     }
     else { topics.add(key); premises.add(row.premise_key); if (sourceTask) sourceTasks.add(sourceTask); }
+    if (current && !row.eligible) row.selection_brief.decision = 'rejected';
   }
   const candidates = rows.filter(x => x.eligible);
   const originals = candidates.filter(x => x.practice.route === 'community-original');
   const shortlist = variedShortlist(originals.length ? originals : candidates);
+  if (current) for (const row of candidates) {
+    if (!shortlist.includes(row)) row.selection_brief.decision = 'reserve';
+  }
   // Zero rows means no recorded candidates, not that a platform was searched or had no results.
   const coverage = (group: typeof rows) => ({
     recorded_topics: group.length,
@@ -527,13 +631,14 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     shortlisted_topics: group.filter(x => shortlist.includes(x)).length,
   });
   const source_coverage = {
-    scope: 'board-only' as const,
+    scope: 'board-only' as const, discovery_leads:leads.length,
     note: '只统计板上的候选，0 不等于搜过或没有结果。独立需求按题查看 audience_fit.demand，不累加为全网热度。',
     community: COMMUNITY_PLATFORMS.map(platform => ({ platform, ...coverage(rows.filter(row =>
       row.practice.route === 'community-original' && row.practice.community?.platform === platform)) })),
     peer: coverage(rows.filter(row => row.practice.route === 'peer-trend')),
   };
-  return { schema_version: LIFE_TOPIC_BOARD_VERSION, ranking_policy: LIFE_TOPIC_RANKING_POLICY, as_of: new Date(ref).toISOString(), fixture,
+  return { schema_version: current ? LIFE_TOPIC_BOARD_VERSION : '6.3.0', ranking_policy: current ? CREATOR_RANKING : LIFE_TOPIC_RANKING_POLICY, as_of: new Date(ref).toISOString(), fixture,
+    candidate_pool: [...leads,...rows.filter(x => x.disposition === 'candidate')],
     shortlist, source_coverage,
     review_queue: rows.filter(x => x.disposition === 'review'), rows };
 }

@@ -1,7 +1,17 @@
 import type { LifePillar } from './editorial.ts';
+import { checkFields, choice, line as text, plainMarkdown } from './records.ts';
+import { CONTENT_PILLARS } from './selection.ts';
 
 export const LIFE_METRIC_PLATFORMS = ['douyin', 'xhs'] as const;
-export const LIFE_METRIC_FIELDS = ['views', 'likes', 'comments', 'shares', 'saves', 'follows'] as const;
+const basic = ['views', 'likes', 'comments', 'shares', 'saves', 'follows'] as const;
+const proportions = ['cover_ctr','open_rate','2s_exit_rate','5s_retention','completion_rate'] as const;
+export const LIFE_METRIC_FIELDS = [...basic, 'impressions', ...proportions, 'avg_watch_seconds',
+  'profile_visits','search_traffic','clicks','leads','conversions','revenue'] as const;
+type Measurement = {
+  context?: {source:string; definition:string; denominators:Record<string,string>; currency?:string};
+  search_queries?: string[];
+};
+type Column = typeof CONTENT_PILLARS[number];
 export const LIFE_METRIC_MIN_COMPARABLE_SAMPLES = 5;
 export const LIFE_LIKES_GOAL = 1_000;
 const GOAL_OBSERVATION_HOURS = 168;
@@ -13,7 +23,7 @@ export type LifeMetricField = typeof LIFE_METRIC_FIELDS[number];
 export type LifeMetricValues = Partial<Record<LifeMetricField, number>>;
 export type LifeMetricWindow = typeof LIFE_METRIC_WINDOWS[number];
 
-export interface LifeMetricRecord {
+export interface LifeMetricRecord extends Measurement {
   schema_version: '1.0.0';
   content_id: string;
   platform: LifeMetricPlatform;
@@ -23,13 +33,14 @@ export interface LifeMetricRecord {
   metrics: LifeMetricValues;
 }
 
-export interface LifeMetricSnapshot {
+export interface LifeMetricSnapshot extends Measurement {
   observed_at: string;
   recorded_at: string;
   metrics: LifeMetricValues;
 }
 
 export interface LifeMetricHistory {
+  content_pillar?: Column;
   schema_version: '1.0.0';
   content_id: string;
   platform: LifeMetricPlatform;
@@ -40,7 +51,8 @@ export interface LifeMetricHistory {
   snapshots: LifeMetricSnapshot[];
 }
 
-export interface LifeMetricPostReport {
+export interface LifeMetricPostReport extends Measurement {
+  content_pillar?: Column;
   content_id: string;
   platform: LifeMetricPlatform;
   post_url: string;
@@ -54,6 +66,8 @@ export interface LifeMetricPostReport {
 }
 
 export interface LifeMetricReportGroup {
+  context?: Measurement['context'];
+  content_pillar?: Column;
   platform: LifeMetricPlatform;
   pillar: LifePillar;
   window: LifeMetricWindow;
@@ -82,37 +96,26 @@ export interface LifeMetricReport {
   groups: LifeMetricReportGroup[];
   likes_goal_groups: LifeLikesGoalGroup[];
   posts: LifeMetricPostReport[];
+  diagnostics: {content_id:string;platform:LifeMetricPlatform;review:string[]}[];
 }
 
 type JsonObject = Record<string, unknown>;
 const fail = (path: string, message: string): never => {
   throw new Error(`发布数据 ${path}：${message}`);
 };
-const object = (raw: unknown, path: string, keys: string[]): JsonObject => {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fail(path, '必须是 JSON 对象');
-  const row = raw as JsonObject;
-  for (const key of Object.keys(row)) if (!keys.includes(key)) fail(`${path}.${key}`, '未知字段');
-  for (const key of keys) if (!Object.hasOwn(row, key)) fail(`${path}.${key}`, '缺少字段');
-  return row;
-};
-const text = (raw: unknown, path: string, max: number): string => {
-  if (typeof raw !== 'string' || !raw.trim() || raw !== raw.trim() || raw.length > max
-    || /[\x00-\x1f\x7f]/u.test(raw)) return fail(path, `必须是 1–${max} 个字符的单行文本`);
-  return raw;
-};
-const contentId = (raw: unknown, path: string): string => {
+export const contentId = (raw: unknown, path: string): string => {
   const value = text(raw, path, 48);
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value)
     || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/iu.test(value)) return fail(path, '选题 ID 格式无效');
   return value;
 };
-const timestamp = (raw: unknown, path: string): string => {
+export const timestamp = (raw: unknown, path: string): string => {
   const value = text(raw, path, 40);
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/u.test(value)
     || !Number.isFinite(Date.parse(value))) return fail(path, '必须是带时区的 ISO 8601 日期时间');
   return value;
 };
-const platform = (raw: unknown, path: string): LifeMetricPlatform => {
+export const platform = (raw: unknown, path: string): LifeMetricPlatform => {
   if (typeof raw !== 'string' || !LIFE_METRIC_PLATFORMS.includes(raw as LifeMetricPlatform)) {
     return fail(path, `平台必须是 ${LIFE_METRIC_PLATFORMS.join('、')} 之一`);
   }
@@ -124,7 +127,7 @@ const pillar = (raw: unknown, path: string): LifePillar => {
   }
   return raw as LifePillar;
 };
-const postUrl = (raw: unknown, path: string): string => {
+export const postUrl = (raw: unknown, path: string): string => {
   const value = text(raw, path, 2000);
   let url: URL;
   try { url = new URL(value); } catch { return fail(path, '必须是有效的公开帖子 URL'); }
@@ -139,7 +142,12 @@ const metricValues = (raw: unknown, path: string): LifeMetricValues => {
   const result: LifeMetricValues = {};
   for (const [key, value] of Object.entries(row)) {
     if (!LIFE_METRIC_FIELDS.includes(key as LifeMetricField)) return fail(`${path}.${key}`, '未知指标');
-    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return fail(`${path}.${key}`, '必须是非负安全整数或相应的比例、秒数、金额');
+    if (proportions.some(k => k === key)) {
+      if (value > 1) fail(key,'比例必须在 0 到 1 之间');
+    } else if (key === 'revenue') {
+      if (!Number.isSafeInteger(Math.round(value * 100)) || Math.round(value * 100) / 100 !== value) fail(key,'金额最多两位小数');
+    } else if (key !== 'avg_watch_seconds' && !Number.isSafeInteger(value)) {
       return fail(`${path}.${key}`, '必须是非负安全整数；缺失指标请省略，不要填 0');
     }
     result[key as LifeMetricField] = value;
@@ -147,18 +155,42 @@ const metricValues = (raw: unknown, path: string): LifeMetricValues => {
   if (!Object.keys(result).length) return fail(path, '至少填写一个实际可见的指标');
   return result;
 };
+function measurement(row: JsonObject, path: string): Measurement & {metrics:LifeMetricValues} {
+  const metrics = metricValues(row.metrics, path + '.metrics');
+  if (row.context === undefined) {
+    if (row.search_queries !== undefined || Object.keys(metrics).some(key=>!basic.some(k=>k===key))) {
+      fail(path + '.context','扩展指标须记录数据来源、口径和分母');
+    }
+    return {metrics};
+  }
+  const data = checkFields(row.context,'context',['source','definition','denominators'],['currency']);
+  const inputs = checkFields(data.denominators,'context.denominators',[],proportions);
+  const denominators: Record<string,string> = {};
+  for (const key of proportions) {
+    if (metrics[key] !== undefined && inputs[key] === undefined) fail(key,'须记录比例分母');
+    if (inputs[key] !== undefined) denominators[key] = text(inputs[key],key,100);
+  }
+  const currency = data.currency === undefined ? undefined : text(data.currency,'currency',3);
+  if ((metrics.revenue !== undefined && !currency) || (currency && !/^[A-Z]{3}$/.test(currency))) fail('currency','收入需要三位大写币种代码');
+  const context = {source:text(data.source,'context.source',120),definition:text(data.definition,'context.definition',200),
+    denominators,...(currency ? {currency} : {})};
+  if (row.search_queries === undefined) return {metrics,context};
+  if (!Array.isArray(row.search_queries) || !row.search_queries.length || row.search_queries.length > 50) return fail('search_queries','填写 1–50 项脱敏任务词');
+  return {metrics,context,search_queries:row.search_queries.map(q=>text(q,'search_queries',80))};
+}
+
 const validateSnapshot = (raw: unknown, path: string): LifeMetricSnapshot => {
-  const row = object(raw, path, ['observed_at', 'recorded_at', 'metrics']);
+  const row = checkFields(raw, path, ['observed_at', 'recorded_at', 'metrics'],['context','search_queries']);
   const observed_at = timestamp(row.observed_at, `${path}.observed_at`);
   const recorded_at = timestamp(row.recorded_at, `${path}.recorded_at`);
   if (Date.parse(recorded_at) < Date.parse(observed_at)) fail(`${path}.recorded_at`, '录入时间不能早于数据观察时间');
-  return { observed_at, recorded_at, metrics: metricValues(row.metrics, `${path}.metrics`) };
+  return { observed_at, recorded_at, ...measurement(row,path) };
 };
 
 export function validateLifeMetricRecord(raw: unknown): LifeMetricRecord {
-  const row = object(raw, 'record', [
+  const row = checkFields(raw, 'record', [
     'schema_version', 'content_id', 'platform', 'post_url', 'published_at', 'observed_at', 'metrics',
-  ]);
+  ], ['context','search_queries']);
   if (row.schema_version !== '1.0.0') fail('schema_version', '仅支持 1.0.0');
   const published_at = timestamp(row.published_at, 'published_at');
   const observed_at = timestamp(row.observed_at, 'observed_at');
@@ -170,14 +202,14 @@ export function validateLifeMetricRecord(raw: unknown): LifeMetricRecord {
     post_url: postUrl(row.post_url, 'post_url'),
     published_at,
     observed_at,
-    metrics: metricValues(row.metrics, 'metrics'),
+    ...measurement(row,'record'),
   };
 }
 
 export function validateLifeMetricHistory(raw: unknown): LifeMetricHistory {
-  const row = object(raw, 'history', [
+  const row = checkFields(raw, 'history', [
     'schema_version', 'content_id', 'platform', 'post_url', 'published_at', 'pillar', 'topic', 'snapshots',
-  ]);
+  ],['content_pillar']);
   if (row.schema_version !== '1.0.0') fail('history.schema_version', '仅支持 1.0.0');
   const published_at = timestamp(row.published_at, 'history.published_at');
   if (!Array.isArray(row.snapshots) || row.snapshots.length < 1 || row.snapshots.length > 1000) {
@@ -195,6 +227,7 @@ export function validateLifeMetricHistory(raw: unknown): LifeMetricHistory {
     post_url: postUrl(row.post_url, 'history.post_url'),
     published_at,
     pillar: pillar(row.pillar, 'history.pillar'),
+    ...(row.content_pillar === undefined ? {} : {content_pillar:choice(row.content_pillar,CONTENT_PILLARS,'content_pillar')}),
     topic: text(row.topic, 'history.topic', 100),
     snapshots,
   };
@@ -203,7 +236,7 @@ export function validateLifeMetricHistory(raw: unknown): LifeMetricHistory {
 export function appendLifeMetricRecord(
   previous: LifeMetricHistory | undefined,
   record: LifeMetricRecord,
-  content: { pillar: LifePillar; topic: string },
+  content: { pillar: LifePillar; topic: string; content_pillar?: Column },
   recordedAt = new Date().toISOString(),
 ): LifeMetricHistory {
   const recorded_at = timestamp(recordedAt, 'recorded_at');
@@ -213,7 +246,7 @@ export function appendLifeMetricRecord(
   if (previous && (
     previous.content_id !== record.content_id || previous.platform !== record.platform
     || previous.post_url !== record.post_url || previous.published_at !== record.published_at
-    || previous.pillar !== content.pillar || previous.topic !== content.topic
+    || previous.pillar !== content.pillar || previous.topic !== content.topic || previous.content_pillar !== content.content_pillar
   )) {
     fail('history', '选题、平台、帖子链接或发布时间与已有记录不一致；不同帖子必须使用不同选题 ID');
   }
@@ -221,7 +254,8 @@ export function appendLifeMetricRecord(
   if (snapshots.some(item => item.observed_at === record.observed_at)) {
     fail('observed_at', '该观察时间已有快照；请勿重复计数');
   }
-  snapshots.push({ observed_at: record.observed_at, recorded_at, metrics: record.metrics });
+  snapshots.push({ observed_at: record.observed_at, recorded_at, metrics: record.metrics,
+    context:record.context,search_queries:record.search_queries });
   snapshots.sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at));
   return validateLifeMetricHistory({
     schema_version: '1.0.0',
@@ -230,6 +264,7 @@ export function appendLifeMetricRecord(
     post_url: record.post_url,
     published_at: record.published_at,
     pillar: content.pillar,
+    content_pillar:content.content_pillar,
     topic: content.topic,
     snapshots,
   });
@@ -252,6 +287,23 @@ const rate = (posts: LifeMetricPostReport[], fields: LifeMetricField[]): { media
   return values.length ? { median: median(values), samples: values.length } : undefined;
 };
 
+function diagnose(post: LifeMetricPostReport, medians: LifeMetricReportGroup['medians'],
+  save: LifeMetricReportGroup['rates']['save'], follow: LifeMetricReportGroup['rates']['follow']) {
+  const compare = (v: number|undefined, baseline?: {samples:number;median:number}) =>
+    v === undefined || !baseline || baseline.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? undefined : Math.sign(v-baseline.median);
+  const delta = (key:LifeMetricField) => compare(post.metrics[key],medians[key]);
+  const saving = compare(rate([post],['saves'])?.median,save);
+  const following = compare(rate([post],['follows'])?.median,follow);
+  const review:string[] = [];
+  if (delta('impressions') === -1) review.push('曝光偏低，检查任务词与目标读者');
+  if ((delta('impressions') ?? -1) >= 0 && (delta('cover_ctr') === -1 || delta('open_rate') === -1)) review.push('检查封面结果和标题是否一致');
+  if (delta('2s_exit_rate') === 1 || delta('5s_retention') === -1) review.push('回看开场是否及时兑现，核对首屏对象');
+  if (((delta('completion_rate') ?? -1) >= 0 || (delta('avg_watch_seconds') ?? -1) >= 0) && saving === -1) review.push('检查步骤、用例与可保存的清单');
+  if (saving === 1 && following === -1) review.push('检查同系列的关注理由');
+  if (following === 1 && post.metrics.revenue === 0 && delta('revenue') !== undefined) review.push('复核产品匹配和收入归因窗口');
+  return review;
+}
+
 export function buildLifeMetricsReport(
   histories: LifeMetricHistory[],
   generatedAt = new Date().toISOString(),
@@ -265,7 +317,8 @@ export function buildLifeMetricsReport(
     identities.add(identity);
   }
   const posts: LifeMetricPostReport[] = validated.map(history => {
-    const latest = history.snapshots.at(-1) ?? fail('history.snapshots', '缺少数据快照');
+    const latest = history.snapshots.findLast(s=>Date.parse(s.observed_at)<=Date.parse(generated_at));
+    if (!latest) return undefined;
     const exactAgeHours = (Date.parse(latest.observed_at) - Date.parse(history.published_at)) / 3_600_000;
     const age_hours = Math.round(exactAgeHours * 100) / 100;
     return {
@@ -273,6 +326,8 @@ export function buildLifeMetricsReport(
       platform: history.platform,
       post_url: history.post_url,
       pillar: history.pillar,
+      content_pillar:history.content_pillar,
+      context:latest.context, search_queries:latest.search_queries,
       topic: history.topic,
       published_at: history.published_at,
       observed_at: latest.observed_at,
@@ -280,18 +335,19 @@ export function buildLifeMetricsReport(
       window: ageWindow(exactAgeHours),
       metrics: latest.metrics,
     };
-  }).sort((a, b) => a.platform.localeCompare(b.platform) || a.window.localeCompare(b.window)
+  }).filter(post=>post!==undefined).sort((a, b) => a.platform.localeCompare(b.platform) || a.window.localeCompare(b.window)
     || a.content_id.localeCompare(b.content_id));
 
   const buckets = new Map<string, LifeMetricPostReport[]>();
   for (const post of posts) {
-    const key = `${post.platform}:${post.pillar}:${post.window}`;
+    const key = JSON.stringify([post.platform,post.pillar,post.content_pillar,post.window,post.context]);
     const group = buckets.get(key) ?? [];
     group.push(post);
     buckets.set(key, group);
   }
-  const groups: LifeMetricReportGroup[] = [...buckets.entries()].map(([key, groupPosts]) => {
-    const [groupPlatform, groupPillar, groupWindow] = key.split(':') as [LifeMetricPlatform, LifePillar, LifeMetricWindow];
+  const diagnostics: LifeMetricReport['diagnostics'] = [];
+  const groups: LifeMetricReportGroup[] = [...buckets.values()].map(groupPosts => {
+    const first = groupPosts[0]!;
     const medians: LifeMetricReportGroup['medians'] = {};
     for (const field of LIFE_METRIC_FIELDS) {
       const values = groupPosts.flatMap(post => post.metrics[field] === undefined ? [] : [post.metrics[field]!]);
@@ -301,10 +357,12 @@ export function buildLifeMetricsReport(
     const engagement = rate(groupPosts, ['likes', 'comments', 'shares']);
     const save = rate(groupPosts, ['saves']);
     const follow = rate(groupPosts, ['follows']);
+    for (const post of groupPosts) {
+      const review = diagnose(post,medians,save,follow);
+      if (review.length) diagnostics.push({content_id:post.content_id,platform:post.platform,review});
+    }
     return {
-      platform: groupPlatform,
-      pillar: groupPillar,
-      window: groupWindow,
+      platform:first.platform, pillar:first.pillar, window:first.window, context:first.context, content_pillar:first.content_pillar,
       sample_count: groupPosts.length,
       small_sample: groupPosts.length < LIFE_METRIC_MIN_COMPARABLE_SAMPLES,
       medians,
@@ -348,7 +406,7 @@ export function buildLifeMetricsReport(
   const likes_goal_groups = [...goals.values()].sort((a, b) =>
     LIFE_METRIC_PLATFORMS.indexOf(a.platform) - LIFE_METRIC_PLATFORMS.indexOf(b.platform)
     || a.pillar.localeCompare(b.pillar));
-  return { generated_at, post_count: posts.length, groups, likes_goal_groups, posts };
+  return { generated_at, post_count: posts.length, groups, likes_goal_groups, posts, diagnostics };
 }
 
 const platformLabel = (platform: LifeMetricPlatform) => platform === 'douyin' ? '抖音' : '小红书';
@@ -381,13 +439,24 @@ export function renderLifeMetricsMarkdown(report: LifeMetricReport): string {
   lines.push('');
   const fieldLabels: Record<LifeMetricField, string> = {
     views: '播放/阅读', likes: '点赞', comments: '评论', shares: '分享', saves: '收藏', follows: '涨粉',
+    impressions:'曝光',cover_ctr:'封面点击率',open_rate:'打开率','2s_exit_rate':'2 秒退出率','5s_retention':'5 秒留存率',
+    avg_watch_seconds:'平均观看秒数',completion_rate:'完播率',profile_visits:'主页访问',search_traffic:'搜索流量',
+    clicks:'点击',leads:'线索',conversions:'转化',revenue:'收入',
   };
   for (const group of report.groups) {
     lines.push(`## ${platformLabel(group.platform)} · ${group.pillar} · ${windowLabel(group.window)}`, '');
+    if (group.content_pillar) lines.push(`- 栏目为 ${group.content_pillar}`);
+    if (group.context) {
+      lines.push(`- 来自 ${plainMarkdown(group.context.source)}，按「${plainMarkdown(group.context.definition)}」统计`);
+      for (const [key,denominator] of Object.entries(group.context.denominators)) lines.push(`- ${key} 的分母为 ${plainMarkdown(denominator)}`);
+    }
     lines.push(`- 样本数：${group.sample_count}${group.small_sample ? '（样本不足，仅供参考；不据此推导规律）' : ''}`);
     for (const field of LIFE_METRIC_FIELDS) {
       const value = group.medians[field];
-      if (value) lines.push(`- ${fieldLabels[field]}中位数：${count(value.median)}（${value.samples} 条有该指标${value.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
+      if (!value) continue;
+      const shown = field === 'revenue' ? `${value.median.toFixed(2)} ${group.context?.currency}`
+        : proportions.some(k=>k===field) ? percent(value.median) : count(value.median);
+      lines.push(`- ${fieldLabels[field]}中位数为 ${shown}（${value.samples} 条有该指标${value.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '，样本不足' : ''}）`);
     }
     if (group.rates.like) lines.push(`- 点赞率中位数：${percent(group.rates.like.median)}（${group.rates.like.samples} 条具备播放与点赞数据${group.rates.like.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
     if (group.rates.engagement) lines.push(`- 互动率中位数：${percent(group.rates.engagement.median)}（${group.rates.engagement.samples} 条具备播放、点赞、评论、分享完整数据${group.rates.engagement.samples < LIFE_METRIC_MIN_COMPARABLE_SAMPLES ? '；样本不足' : ''}）`);
@@ -402,6 +471,11 @@ export function renderLifeMetricsMarkdown(report: LifeMetricReport): string {
     const v = (field: LifeMetricField) => post.metrics[field] === undefined ? '—' : count(post.metrics[field]!);
     lines.push(`| ${post.content_id} | ${platformLabel(post.platform)} | ${post.pillar} | ${post.topic.replace(/\|/gu, '\\|')} | ${count(post.age_hours)}h | ${v('views')} | ${v('likes')} | ${v('comments')} | ${v('shares')} | ${v('saves')} | ${v('follows')} |`);
   }
-  lines.push('', '解释限制：样本数达到 5 只是最低比较门槛，不代表因果关系；仍应优先比较同平台、相近任务和相近发布时长的内容。');
+  lines.push('', '## 复盘线索', '', '只在至少五条同口径观测内与中位数比较。仍需核对任务和流量来源，不能推断因果。');
+  for (const post of report.posts) if (post.search_queries) {
+    lines.push(`- ${platformLabel(post.platform)} / ${post.content_id} 的搜索词包括 ${post.search_queries.map(plainMarkdown).join('、')}`);
+  }
+  for (const item of report.diagnostics) lines.push(`- ${platformLabel(item.platform)} / ${item.content_id} 建议${item.review.join('。')}`);
+  if (!report.diagnostics.length) lines.push('当前无可比的异常提示。');
   return lines.join('\n') + '\n';
 }

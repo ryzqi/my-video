@@ -1,0 +1,188 @@
+{
+  "schema_version": "7.0.0",
+  "fixture": true,
+  "topics": [
+    {
+      "id": "screenshot-ocr-demo",
+      "pillar": "everyday",
+      "topic": "截图里的字怎么复制？先换清晰原图再识字",
+      "audience": "收到聊天缩略图需要复制一行文字的普通手机用户",
+      "payoff": "能判断该换原图还是直接识字，遇到识别错误知道怎么核对",
+      "format": "demo",
+      "track": "evergreen",
+      "clarity": 3,
+      "visual": 3,
+      "observations": [
+        {
+          "platform": "xhs",
+          "kind": "comments",
+          "provenance": "first_party",
+          "url": "https://example.com/life-test-fixture",
+          "observed_at": "2026-12-03T12:00:00Z",
+          "note": "仅测试结构，不是真实评论。",
+          "id": "fixture-question",
+          "origin": "fixture-channel-a",
+          "market": "zh",
+          "signal_at": "2026-12-03T11:15:00Z",
+          "window": "夹具模拟大陆中文评论样本，非真实统计",
+          "excerpt": "夹具模拟：群里一张通知缩略图，想复制地址却把门牌号识别错了",
+          "intent": "decision",
+          "role": "audience_case",
+          "consequence": "模拟：错抄门牌号，后来不得不打电话确认地址"
+        },
+        {
+          "id": "fixture-query",
+          "origin": "fixture-channel-b",
+          "market": "zh",
+          "platform": "search",
+          "kind": "search",
+          "provenance": "official",
+          "intent": "problem",
+          "url": "https://example.net/life-test-query?q=screenshot-ocr",
+          "observed_at": "2026-12-03T12:37:00Z",
+          "signal_at": "2026-12-03T12:00:00Z",
+          "note": "仅用于演示独立证据结构，不是已取得的公开数据。",
+          "window": "夹具模拟：中文常青搜索词与地区，非真实观测",
+          "excerpt": "夹具模拟：搜截图文字怎么复制和聊天图识字出错的解法",
+          "role": "audience_intent"
+        }
+      ],
+      "premise_key": "screenshot-ocr-original-quality",
+      "angle": {
+        "moment": "聊天通知图只有缩略图，字太小却要复制到备忘录",
+        "tension": "手打耗时，直接识别又会把英文或数字抄错",
+        "stakes": "通知时间或地址写错之后，同事还得重新确认",
+        "mechanism": "输入已经压糊时，识字读的是剩下的像素而不是清楚的原稿",
+        "counterpoint": "如果原图也糊或已经找不到，不把猜出来的字当作事实",
+        "actionable_step": "回到聊天里拿清楚的原图，再在手机上或本机工具中识字",
+        "first_frame": "把糊图和清晰原图放在同一张手机卡片的两侧",
+        "reveal": "把同一行通知文字读成可以选中复制的文本"
+      },
+      "gap": {
+        "common_answer": "模拟同题内容只列出多个截图识字入口",
+        "new_angle": "用同一句话的原图和缩小图对照，再单独核对通知里的时间和数字",
+        "references": [
+          {
+            "url": "https://example.com/fixture-price-article",
+            "observation": "模拟同题原作讲手机长按文字，但未处理压缩图的识别失败"
+          },
+          {
+            "url": "https://example.net/fixture-waste-article",
+            "observation": "模拟同题原作只展示识别成功结果，没有提供清晰度对照"
+          }
+        ],
+        "attention": "夹具未提供互动数字，收藏量未知",
+        "unanswered": "通知日期错一位，怎样定位输入图的问题",
+        "save_reason": "留作收到下一张通知时的原图核对清单",
+        "series": "下期核对扫描表格里错位的门牌号码"
+      },
+      "lane": "ai-practice",
+      "decision": {
+        "cost_axis": "time",
+        "case_id": "fixture-question",
+        "hidden_cost": "抄错通知的日期后，还要找原消息重做一次",
+        "hinge": "清晰版本是否还拿得到，决定先换图还是改用人工确认",
+        "model": "用同一个英文样本生成两个清晰度版本，保持识字引擎与语言不变来对照",
+        "options": [
+          {
+            "when": "聊天中还能找到清楚的原始截图",
+            "action": "对清楚的图启用识字并对照原文",
+            "outcome": "示例里能够得到可选择的英文文本"
+          },
+          {
+            "when": "只剩下明显发虚而且噪声很多的缩略图",
+            "action": "找发送者确认文字或者手抄可读部分",
+            "outcome": "关键日期和号码不把识别猜测当真"
+          }
+        ],
+        "fact_basis": [
+          {
+            "url": "https://tesseract-ocr.github.io/tessdoc/ImproveQuality.html",
+            "finding": "官方质量指南说明分辨率和噪声等会影响 OCR；本地示例不能外推到所有截图和语言。"
+          }
+        ]
+      },
+      "depth": {
+        "scope": "human-outcome",
+        "outcome": "document-work",
+        "pressure": "time-conflict",
+        "without_product": "不使用识字工具时，收到缩略通知的人也必须准确抄出关键信息",
+        "bearer": "负责转发通知并把地址整理到备忘录里的普通用户",
+        "repeated_loss": "每次误抄同类通知的门牌号或日期都要重新联系确认",
+        "boundary": "截图虽然窄但文字像素仍然充足时，不必一律重找图片",
+        "explanation": {
+          "why": "同一条通知往群里一发常被缩成小图，OCR 没有办法恢复已丢失的笔画，只能从模糊图猜字",
+          "discriminator": "保持识字工具和语言不变，看小图和原图的文字是否能分别完整读出",
+          "lever": "可以向发件人要原图，或从手机相册重新导出清晰截图再识别",
+          "limit": "这里只能说明这两个英文样本条件下结果不同，不能保证所有中文截图和字体",
+          "proof_kind": "recorded-contrast",
+          "fact_url": "https://tesseract-ocr.github.io/tessdoc/ImproveQuality.html"
+        }
+      },
+      "review_flags": [],
+      "entry": {
+        "douyin": {
+          "opening": "聊天缩略图识字，日期可能认错",
+          "first_image": "同一条通知按缩略图与原图列两种判断：找原图，或识字再核对",
+          "early_payoff": "先找清晰原图，再识字"
+        },
+        "xhs": {
+          "search_term": "截图文字怎么复制",
+          "cover": "截图文字怎么复制？",
+          "page2_payoff": "缩略图和原图先分开看"
+        }
+      },
+      "solution": {
+        "kind": "open-source",
+        "name": "Tesseract",
+        "first_step": "先找到清晰原图",
+        "fit": "能拿到清晰原图且需要把图片里的字转成可复制的文本",
+        "limit": "缩略图太糊就别硬识别",
+        "fallback": "不想安装时先试手机相册自带识字，日期或门牌号仍建议对原图核一下",
+        "resource": {
+          "official_url": "https://github.com/tesseract-ocr/tesseract",
+          "checked_at": "2026-12-03T12:00:00.000Z",
+          "access": "本地使用需要先装命令行和相应语言包",
+          "cost": "软件免费，需要设备与安装时间",
+          "account": "不用登录，需自己安装相应语言包",
+          "privacy": "本地识别不需要把图传给云服务",
+          "license": "Apache-2.0"
+        }
+      },
+      "practice": {
+        "route": "community-original",
+        "category": "open-source",
+        "subject": "Tesseract",
+        "task": "想知道截图文字怎么复制，又怕通知内容认错",
+        "reach": {
+          "contexts": [
+            "聊天里的活动通知太小，需要复制地点",
+            "商品照片里有一行货号，需要准确抄出来"
+          ],
+          "search": "截图文字怎么复制",
+          "barrier": "想降低门槛时先试手机相册识字，桌面开源方案有安装成本",
+          "start": "guided"
+        },
+        "community": {
+          "platform": "reddit",
+          "kind": "pitfall",
+          "url": "https://www.reddit.com/r/fixture/comments/abc123/fake/",
+          "author": "fixture",
+          "origin": "fixture-forum",
+          "source_title": "模拟论坛遇到的具体截图识字问题",
+          "published_at": "2026-12-03T10:00:00Z",
+          "observed_at": "2026-12-03T11:30:00Z",
+          "condition": "样本模拟在聊天截图里查找重要的门牌号码",
+          "observation": "截图发虚，模拟识别输出不是原本的号码"
+        }
+      },
+      "content_pillar": "pitfall",
+      "verification": {
+        "facts": "checked",
+        "cost": "known",
+        "demonstration": "honest"
+      }
+    }
+  ],
+  "history": []
+}

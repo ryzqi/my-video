@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { exportLifeDelivery, lifeDeliveryDate, lifeInventory, locateLifeDelivery, verifyLifeDelivery } from '../../src/life/delivery.ts';
 import { LIFE_NOTE_FILES } from '../../src/life/note.ts';
+import { reviewPublication } from '../../src/life/publication.ts';
 
 const area = fileURLToPath(new URL('../../.scratch/', import.meta.url));
 const state = 'exported_not_published';
@@ -31,6 +32,17 @@ test('local receipt covers exactly two platform folders, original facts and inte
     const dir = await exportLifeDelivery({ assembled, outputDir, id, date, state });
     const delivery = await verifyLifeDelivery(outputDir, id, state);
     assert.deepEqual(delivery.hashes, { ...await lifeInventory(assembled) });
+    const initial = reviewPublication(delivery,'douyin');
+    assert.equal(initial.pending.length,7);
+    assert.equal(initial.record.checks.ai_content_disclosure,'pending');
+    const checked = {...initial.record, relationships:['sponsor'],
+      checks:Object.fromEntries(initial.pending.map(key=>[key,'confirmed']))};
+    assert.throws(()=>reviewPublication(delivery,'xhs',checked),/不匹配/);
+    assert.throws(()=>reviewPublication(delivery,'douyin',{...checked,delivery_sha256:'different'}),/不匹配/);
+    assert.throws(()=>reviewPublication(delivery,'douyin',checked),/披露/);
+    const complete = {...checked,disclosure:'正文首行明确标注了品牌合作'};
+    assert.deepEqual(reviewPublication(delivery,'douyin',complete).pending,[]);
+    assert.deepEqual(reviewPublication(delivery,'douyin',{...complete,checks:{...checked.checks,ai_content_disclosure:'pending'}}).pending,['ai_content_disclosure']);
     assert.equal(Object.keys(delivery.hashes).length, 12);
     const meta = join(dir, '.life', id);
     assert.deepEqual((await readdir(meta)).sort(), ['editorial.json','receipt.json','selection.json','zh-subtitles.srt']);

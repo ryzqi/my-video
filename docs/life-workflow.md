@@ -1,15 +1,15 @@
-# 普通人的 AI 实操 · 生产与分发
+# 普通人的 AI 实操实验室 · 生产与分发
 
-用 AI 工具、Skill 和开源项目帮普通人做完一件事。只从 X、Reddit 及技术论坛近 14 日公开原帖找题，不读取个人经历；一条可读原帖即可作为选题依据，不要求本机复现或独立中文需求；没有可用社区原帖才用公开同行和热点找线索。以前的生活选题研究只作历史参考，不再按教育、收入、健康的配额找题。详见 [选题与来源记录](ai-practice-workflow.md)；Pi 如何发现技能见[技能目录](../.pi/README.md)。
+用 AI 工具、Skill 和开源项目帮普通人做完一件事。只从 X、Reddit 及技术论坛近 14 日公开原帖找题，不读取个人经历；一条可读原帖只入候选池，立项再核独立中文需求、竞品缺口、事实与成本，本机复现可选；没有可用社区原帖才用公开同行和热点找线索。以前的生活选题研究只作历史参考，不再按教育、收入、健康的配额找题。详见 [选题与来源记录](ai-practice-workflow.md)；Pi 如何发现技能见[技能目录](../.pi/README.md)。
 
-日常只调用一次 `/skill:life-video-pipeline 自动选题并制作一期`，也可在同一句指定公开搜索的题材，不必先填表。主 Skill 负责调研、按公开原帖整理内容、写稿、生成两端本地素材并核验，不发布；本机实测为可选项。也可用「续跑 <选题 ID>」恢复本轮尚未交付的 V6 材料；已交付后的改稿按[续跑与修订](#续跑与修订)另存版本，历史成片不覆盖。过时或旧版未交付选题须重新过现行闸门，不仅换标题。另一个工具 Skill 仍只在明确指定执行旧的专项工具路径时使用，不作为默认第二入口。
+日常只调用一次 `/skill:life-video-pipeline 自动选题并制作一期`，也可在同一句指定公开搜索的题材，不必先填表。主 Skill 负责调研、按公开原帖整理内容、写稿、生成两端本地素材并核验，不发布；本机实测为可选项。也可用「续跑 <选题 ID>」恢复本轮尚未交付的材料；已交付后的改稿按[续跑与修订](#续跑与修订)另存版本，历史成片不覆盖。过时或旧版未交付选题须重新过现行闸门，不仅换标题。另一个工具 Skill 仍只在明确指定执行旧的专项工具路径时使用，不作为默认第二入口。
 
 以下为技能内部命令，以及手动排错入口：
 
 ```powershell
 npm run life -- select --board input/life/topics.json
 npm run life -- direction --board input/life/topics.json --id <id>
-npm run life -- check --episode input/life/episode.json
+npm run life -- check --episode input/life/episode.json --board input/life/topics.json
 npm run life -- layout --episode input/life/episode.json
 npm run life -- storyboard --episode input/life/episode.json --out .scratch/本轮新样张目录
 npm run life -- run --board input/life/topics.json --episode input/life/episode.json --config config/life.cosyvoice.example.json
@@ -17,6 +17,8 @@ npm run life -- verify --id <id>
 ```
 
 ## 需求输入与事实账本
+
+本轮用 [7.0.0 选题板](../tests/life/board.creator.json)和 [2.0.0 扩展稿件](../tests/life/episode.creator.json)。`content_pillar` 记录任务、工作流、踩坑或新发现，`pillar` 继续表示应用场景。只有 `selection_brief.decision=greenlight` 才制作。`check --episode` 可单独校稿，配音前带 `--board` 复核入围资格、两端承诺、机制和例子引用、正文事实、可见证据与可选实测回执。通过会返回 `preflight_passed`，实际 `run` 重新检查。夹具通过不授予正式制作资格。
 
 见 [选题与来源记录工作流](ai-practice-workflow.md)和[主 Skill 采集规范](../.pi/skills/life-video-pipeline/references/topic-research.md)。`npm run life -- sources` 给出按平台、任务和信号用途拆开的采集路线，不会自行爬取；登录不可达时回退其他公开入口。`select` 返回 `selection_brief`，把任务、可演示差异、第一步和边界一起交给写作；用 `audience_fit` 看门槛与日常场景，`source_coverage` 只汇报提交材料，不是全网采样；条目分数不是传播预测。来源、官方事实与可选测试范围分开记入内部档案；两端分享从原帖整理的方法、条件和替代步骤，不写成创作者亲历。没有本机实测时，不使用“亲测”等表述；原帖链接随交付提供。公开文案、图片和视频不加「自造」「自绘示意」「练习页」「不是软件截图」等样本制作标签，样本性质与实测范围如实留内部；不因此假称真实案例、实拍界面或亲历。孩子、健康、财务和涉及敏感数据的主题仍按风险审查，不能以 AI 工具包装绕过。
 
@@ -68,15 +70,16 @@ life verify 按日期定位并校验 8.0.0 本地回执（含抖音封面），�
 
 ## 发布与复盘
 
-本项目止于本地文件交付。由操作者在两平台官方入口分别上传；不自动登录、填表、上传、排期、发布或读取外部发布服务数据库。复盘用操作者提供的平台原始数据，抖音和小红书按同平台内容比较，缺失字段不当作零。
+常规制作由主技能自行选题、改稿、看样张和选封面，遇到 `review_queue` 跳过并继续选题。`verify` 一次核对两端路径、文件清单与 SHA-256。成功返回 `verified_export_not_published`，按 `public_files` 两组项目相对路径交付，无需人工确认。`files` 包括内部证据，`delivery_sha256` 对应整套文件哈希。失败时按原因修复或报告缺口，不能以确认代替校验。平台声明和历史记录见[经营手册](creator-business.md)。工具不登录、发布或连接账号。
 
 发布后可使用 [发布数据复盘](life-metrics.md) 追加真实数据快照，并生成按平台、内容支柱与观察时长分组的报告。第 7 天千赞达标单独按平台统计，同时观察收藏和关注转化；没有实际观测就不下结论。数据只保存在本机 `input/life/metrics/`，不会改动正式交付回执。
 
 ## 生产核验与恢复
 
-- 在已有候选之间比较熟悉度、操作门槛和看得懂的结果。把同一发布稿的多处转发只算一次，榜单热度不是观众遇到过的问题。- 保留当轮已核验的选题和原发证据，尽早记录已读来源、缺口与淘汰原因。先确认公开原帖可读且足以整理成实用任务；不要求本机实测或独立中文需求。从本轮可读线索[比较选题角度](../.pi/skills/life-video-pipeline/references/topic-research.md#比较选题角度)。一条原帖足够，优先能让人看见结果、少做返工且有新意的任务。选定后只补官方条件和事实边界，不重复搜已解决的问题。正文已取得但展示截断时回读已有结果，不重新抓全量内容。
-- 先按[公开字段预检](../.pi/skills/life-video-pipeline/references/editorial.md#公开表达与内部证据)检查两端文案、旁白、画面字（含内容面板）和五页卡片，再用 `life check` 查稿件（`visual_notes` 提示哪些主镜缺可读证据，不阻断旧稿）、`life layout` 展开实际字幕行和图文断行。用 `life storyboard` 在配音前检查抖音各镜和小红书各页的主体、可读性和具体例子。填完两端再制作；结构检查通过不替代人工语义和视觉核对。视频预览仅用于明确预览或排错。
+- 对照[选题角度](../.pi/skills/life-video-pipeline/references/topic-research.md#比较选题角度)比较是否少一次返工、结果是否看得见。独立中文需求按来源、页面、渠道和摘录去重。保留原文、时间、缺口与淘汰原因。已有正文时回读记录，避免重复抓取。
+- 先按[公开字段预检](../.pi/skills/life-video-pipeline/references/editorial.md#公开表达与内部证据)检查两端文案、旁白、画面字（含内容面板）和五页卡片，再用 `life check` 查稿件（`visual_notes` 提示哪些主镜缺可读证据，不阻断旧稿）、`life layout` 展开实际字幕行和图文断行。用 `life storyboard` 在配音前检查抖音各镜和小红书各页的主体、可读性和具体例子。填完两端再制作；主技能还要核对语义和实际画面。视频预览仅用于明确预览或排错。
 - `run` 成功后按[交付规范](../.pi/skills/life-video-pipeline/references/distribution.md)验收一次：已有完整解码证据，再做 `verify` 哈希核验，读两端文案、看五张实际 JPG；无变化或疑点就停止。不为补元数据重跑成功的配音，模型真实后端如未留存就记未知。
+- `selection.json` 中的 `production` 保存时长、音频峰值和逐镜帧范围，起始帧计入，结束帧不计入。`beats_seconds` 为镜内计划节拍，具体图层可能另有限时。全片解码同时检查持续至少 0.10 秒且 99% 近黑的片段、成片峰值是否高于 −55 dB。检查不能证明内容易懂。新模板首次完整验收，复杂镜头抽看开头、关键动作、遮挡及结果停留，普通期保留静态排版复核。
 - 本轮测试、样音、日志和临时作业须在确认结束并获得明确清理授权后才删除；没有授权就保留。正式素材、模型、字体及归属不明文件不在清理范围。历史执行记录可在 Git 历史查看，不作为现行操作步骤。
 
 ### 续跑与修订

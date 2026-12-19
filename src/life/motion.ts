@@ -16,6 +16,7 @@ export interface LifeVisual {
   panels?: LifePanel[];
   /** Computed after wrapping, never accepted from editorial JSON. */
   studioPoster?: boolean;
+  followSteps?: boolean;
 }
 type Colour = string;
 type Palette = { paper: Colour; ink: Colour; soft: Colour; field: Colour; line: Colour; punch: Colour; accent: Colour; white: Colour };
@@ -616,8 +617,8 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
     labelSlots.push(...[0, 1].map(i => ({x: count === 2 ? 292 + i * 372 : 488, y: 993, beat: i})));
   }
   // Motion is attached to a task object, not an episode-wide pulse loop. The marker moves only when the narrated action changes.
-  if (look === 'workflow' && visual.layout === 'steps' && labelSlots.length >= 2) {
-    const nodeX = visual.panels ? 514 : 122, x = nodeX + 16;
+  if ((look === 'workflow' || visual.followSteps) && visual.layout === 'steps' && labelSlots.length >= 2) {
+    const x = labelSlots[0]!.x - 195 + 16;
     const file = await art('route-cursor', 26, 26, a => {
       a.disc(13,13,12.5,p.ink); a.disc(13,13,7.5,p.accent); a.disc(13,13,3.2,p.ink);
     });
@@ -632,7 +633,10 @@ export async function prepareMotion(work: string, prefix: string, visual: LifeVi
   }
   if (look === 'studio' && !visual.studioPoster) {
     // Move an entire registered surface, its crop, annotations and glyphs together.
-    for (const layer of layers) layer.y -= 220;
+    for (const layer of layers) {
+      layer.y -= 220;
+      if (layer.track) layer.track = layer.track.map(stop => ({...stop,y:stop.y-220}));
+    }
     for (const slot of [...labelSlots,...textSlots]) slot.y -= 220;
   }
   return {look, background, palette:p, layers, labelSlots, textSlots, hero:layers[0]!, prop:visual.prop, fixedSurface:!!visual.panels,evidenceReady:opening&&!!visual.panels};

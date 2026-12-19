@@ -93,7 +93,7 @@ export async function locateLifeDelivery(output: string, id: string): Promise<{ 
 
 export async function verifyLifeDelivery(output: string, id: string, state: DeliveryState): Promise<LifeDelivery> {
   const located = await locateLifeDelivery(output, id);
-  if (!located) throw new Error('未找到选题交付：' + id);
+  if (!located) throw new Error(`未找到选题交付：${id}`);
   const { directory: dir, date } = located;
   if (!date) throw new Error('历史交付不由现行流程重新核验或转换，原文件保持不变');
   const meta = join(dir, '.life', id);
@@ -126,8 +126,11 @@ export async function verifyLifeDelivery(output: string, id: string, state: Deli
   const verified: Record<string, string> = {};
   for (const [source, target] of Object.entries(paths)) {
     const file = join(dir, target);
+    const digest = target.startsWith(`${id}/`)
+      ? publicFiles[target.slice(id.length + 1)]
+      : metaFiles[target.slice(`.life/${id}/`.length)];
     if (!(await lstat(file)).isFile() || relative(await realpath(dir), await realpath(file)).split(sep).join('/') !== target ||
-        typeof hashes[source] !== 'string' || await hash(file) !== hashes[source]) throw new Error('交付缺文件或哈希发生改动：' + target);
+        typeof hashes[source] !== 'string' || digest !== hashes[source]) throw new Error(`交付缺文件或哈希发生改动：${target}`);
     verified[source] = hashes[source];
   }
   return { id, directory: dir, state, hashes: verified, paths };
@@ -167,10 +170,10 @@ export async function exportLifeDelivery(input: {
       await link(join(input.assembled, source), to);
       if (!internal) created.push(to);
     }
-    await writeFile(join(staged, 'receipt.json'), JSON.stringify({
+    await writeFile(join(staged, 'receipt.json'), `${JSON.stringify({
       schema_version: '8.0.0', id: input.id, state: input.state, date: input.date,
       paths, hashes,
-    }, null, 2) + '\n', { flag: 'wx' });
+    }, null, 2)}\n`, { flag: 'wx' });
     await rename(staged, meta);
     return dest;
   } catch (error) {

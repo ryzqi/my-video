@@ -24,21 +24,25 @@ export type Practice = {
 
 const target = (a: string | undefined, b: string) => attentionKey(a ?? '').includes(attentionKey(b));
 
+export function communityProblems(post: CommunityExperience | undefined, now:number) {
+  const problems: string[] = [];
+  if (!post || communityPostIdentity(post.url)?.platform !== post.platform) {
+    return ['社区路线必须记录匹配的平台原帖，搜索页、转发或短链不能过闸'];
+  }
+  const published = Date.parse(post.published_at), observed = Date.parse(post.observed_at);
+  if (published > observed || observed > now || now - published > 14 * 86_400_000) {
+    problems.push('社区原帖原发不得超过 14 日；重新看到旧帖不算新发现');
+  }
+  if (attentionKey(post.condition) === attentionKey(post.observation)) problems.push('分开记录原作者的触发条件与观察结果');
+  return problems;
+}
+
 export function practiceProblems(practice: Practice, solution: LifeSolution, now: number): string[] {
   const { test, reach, peer, route, category, subject } = practice;
   const problems: string[] = [];
   if (test && Date.parse(test.tested_at) > now) problems.push('实测记录时间不能晚于当前时间');
   if (route === 'community-original') {
-    const post = practice.community;
-    if (!post || communityPostIdentity(post.url)?.platform !== post.platform) {
-      problems.push('社区路线必须记录匹配的平台原帖，搜索页、转发或短链不能过闸');
-    } else {
-      const published = Date.parse(post.published_at), observed = Date.parse(post.observed_at);
-      if (published > observed || observed > now || now - published > 14 * 86_400_000) {
-        problems.push('社区原帖原发不得超过 14 日；重新看到旧帖不算新发现');
-      }
-      if (attentionKey(post.condition) === attentionKey(post.observation)) problems.push('分开记录原作者的触发条件与观察结果');
-    }
+    problems.push(...communityProblems(practice.community,now));
   } else if (practice.community) {
     problems.push('已录入社区原帖时使用 community-original 路线，不能降成热点复写');
   }

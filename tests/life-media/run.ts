@@ -4,7 +4,7 @@ import { readFile, mkdtemp, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { diagramBeats } from '../../src/life/motion.ts';
 import { projectRoot } from '../../src/lib/fsx.ts';
-import { renderLifeCovers, renderLifeVideo, lifeTtsMode, prepareLifeScenes, type LifeMediaInput } from '../../src/life/media.ts';
+import { inspectLifeVideo, renderLifeCovers, renderLifeVideo, lifeTtsMode, prepareLifeScenes, type LifeMediaInput } from '../../src/life/media.ts';
 
 const area = join(projectRoot(), '.scratch');
 await mkdir(area, { recursive: true });
@@ -31,6 +31,14 @@ try {
     'compressed shot must leave a settled final frame instead of dropping steps');
   const result = await renderLifeVideo(input);
   assert.deepEqual(result.motion, {renderer: 'evidence-reading-v7', matched: 1, handoffs: 0});
+  const ffmpeg = input.ffmpeg ?? 'ffmpeg';
+  for (const [colour,sound,error] of [['black','sine',/黑屏/],['white','anullsrc',/静音/]] as const) {
+    const file = colour+'.mp4';
+    const encoded = spawnSync(ffmpeg,['-v','error','-f','lavfi','-i',`color=c=${colour}:s=160x90:r=30`,
+      '-f','lavfi','-i',sound,'-t','0.5','-c:v','libx264','-c:a','aac',file],{cwd:temp,encoding:'utf8',windowsHide:true});
+    assert.equal(encoded.status,0,encoded.stderr);
+    await assert.rejects(inspectLifeVideo(ffmpeg,temp,file),error);
+  }
   assert.ok(result.durationSeconds > 3 && result.durationSeconds < 30);
   assert.ok((await stat(result.videoPath)).size > 10_000);
   const srt = await readFile(result.subtitlePath, 'utf8');

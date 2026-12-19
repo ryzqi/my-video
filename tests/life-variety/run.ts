@@ -7,6 +7,7 @@ import {mkdir, mkdtemp, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {assertLifeNarrativeReady} from '../../src/life/editorial.ts';
+import {chooseLifeCreativeDirection} from '../../src/life/creative-direction.ts';
 import {renderLifeVideo} from '../../src/life/media.ts';
 
 const cwd = fileURLToPath(new URL('../../', import.meta.url));
@@ -51,6 +52,12 @@ for (const [name, look, cover] of [
     ];
     draft.scenes[4]!.visual!.panels = [{title:'按需要买',lines:['先比单价','再看用量'],focus:1}];
   }
+  // 先验证无历史时的自动选择，再锁定本轮样张，避免本机正式作品改变对照。
+  const direction = chooseLifeCreativeDirection(draft);
+  assert.equal(direction.videoLook, look);
+  assert.equal(direction.noteCover, cover);
+  draft.video_look = direction.videoLook;
+  draft.xhs_cards![0]!.cover_layout = direction.noteCover;
   const input = join(dest, name, 'episode.json');
   await writeFile(input, JSON.stringify(draft));
   const {stdout} = await run(process.execPath, ['src/life/cli.ts','storyboard','--episode',input,'--out',story], {cwd,timeout:90_000});

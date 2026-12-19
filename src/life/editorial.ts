@@ -47,6 +47,7 @@ export interface LifeScene {
   /** Internal transition note, never an overlay or a line of narration. */
   bridge?: string;
   visual?: LifeVisualBrief;
+  visual_action?: ReturnType<typeof visualAction>;
 }
 
 export const LIFE_NOTE_ROLES = ['cover', 'compare', 'explain', 'example', 'action'] as const;
@@ -75,8 +76,8 @@ export interface LifeEditorial {
   hook_lenses?: LifeHookPair;
   xhs_cards?: LifeNoteCard[];
   copy: {
-    douyin: { title: string; body: string; topics: string[] };
-    xhs: { title: string; body: string; topics: string[] };
+    douyin: { title: string; body: string; topics: string[]; claim_ids?: string[] };
+    xhs: { title: string; body: string; topics: string[]; claim_ids?: string[] };
   };
 }
 
@@ -184,8 +185,21 @@ const visualBrief = (raw: unknown, label: string): LifeVisualBrief => {
   return { layout, prop, labels, ...panels };
 };
 
+function visualAction(raw: unknown, path: string) {
+  const row = object(raw, path, ['visual_type','viewer_question','visual_proof','start_state','action','end_state','emotional_beat'], ['emotional_beat']);
+  const field = (key: string, min = 3) => string(row[key], `${path}.${key}`, min, 120, true);
+  const start_state = field('start_state'), action = field('action'), end_state = field('end_state');
+  distinct([start_state, action, end_state].map(skeletonText), path);
+  return {
+    visual_type: oneOf(row.visual_type, ['screen-demo','before-after','process','focus','scene','kinetic-type'] as const, `${path}.visual_type`),
+    viewer_question: field('viewer_question'), visual_proof: field('visual_proof', 1),
+    start_state, action, end_state,
+    ...(row.emotional_beat === undefined ? {} : {emotional_beat:field('emotional_beat',2)}),
+  };
+}
+
 const scene = (raw: unknown, label: string): LifeScene => {
-  const extra = ['detail', 'beat', 'bridge', 'visual'];
+  const extra = ['detail', 'beat', 'bridge', 'visual', 'visual_action'];
   const row = object(raw, label, ['narration', 'headline', 'claim_ids', ...extra], extra);
   const local = (value: unknown, key: string, min: number, max: number) => {
     const path = `${label}.${key}`;
@@ -199,6 +213,7 @@ const scene = (raw: unknown, label: string): LifeScene => {
     ...(row.beat === undefined ? {} : { beat: oneOf(row.beat, LIFE_SCENE_BEATS, `${label}.beat`) }),
     ...(row.bridge === undefined ? {} : { bridge: local(row.bridge, 'bridge', 5, 90) }),
     ...(row.visual === undefined ? {} : { visual: visualBrief(row.visual, `${label}.visual`) }),
+    ...(row.visual_action === undefined ? {} : {visual_action:visualAction(row.visual_action, `${label}.visual_action`)}),
     claim_ids: ids(row.claim_ids, `${label}.claim_ids`, 0, 12),
   };
 };
@@ -302,11 +317,15 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
   const rawCopy = object(row.copy, 'copy', ['douyin', 'xhs']);
   const domesticCopy = (platform: 'douyin' | 'xhs') => {
     const path = `copy.${platform}`;
-    const copy = object(rawCopy[platform], path, ['title', 'body', 'topics']);
+    const copy = object(rawCopy[platform], path, ['title', 'body', 'topics', 'claim_ids'], ['claim_ids']);
     const title = zhText(string(copy.title, `${path}.title`, 4, platform === 'xhs' ? 20 : 30, true), `${path}.title`);
     const body = zhText(string(copy.body, `${path}.body`, 8, platform === 'xhs' ? 900 : 350), `${path}.body`);
     if (/https?:\/\/|www\.|微信号|评论区领|私信我/iu.test(title + '\n' + body)) fail(path, '发布文案不能包含站外导流');
-    return { title, body, topics: tagList(copy.topics, `${path}.topics`, platform === 'douyin' ? 5 : 8) };
+    const topics = tagList(copy.topics, `${path}.topics`, platform === 'douyin' ? 5 : 8);
+    const claim_ids = copy.claim_ids === undefined ? undefined : ids(copy.claim_ids, `${path}.claim_ids`, 1, 12);
+    if (claim_ids) checkPercents([title,body,...topics].join('\n'), new Set(claim_ids.flatMap(key =>
+      percentTokens((byClaim.get(key) ?? fail(path, `未知事实 ${key}`)).zh))), path);
+    return {title,body,topics,...(claim_ids ? {claim_ids} : {})};
   };
   const copy: LifeEditorial['copy'] = { douyin: domesticCopy('douyin'), xhs: domesticCopy('xhs') };
   const normalized = (value: string) => value.normalize('NFKC').replace(/[\p{P}\p{Z}\s]/gu, '').toLowerCase();
@@ -390,6 +409,31 @@ export function assertLifeNarrativeReady(raw: unknown): LifeEditorial {
     fail(path, '例子或收尾应回到开场道具，交代原始问题的结果，而不是换题结束');
   }
   return draft;
+}
+
+/** Current commissioning checks are separate so that archived editorial files remain readable. */
+export function assertCreatorStoryboard(draft: LifeEditorial): void {
+  for (const [index, scene] of draft.scenes.entries()) {
+    const path = `scenes[${index}].visual_action`;
+    const plan = scene.visual_action ?? fail(path, '逐镜写出问题、动作、前后状态和可读证据');
+    const visual = scene.visual ?? fail(path, '缺少画面');
+    const panels = visual.panels ?? [];
+    const visible = [scene.headline, scene.detail, ...visual.labels ?? [], ...panels.flatMap(p => [p.title, ...p.lines])];
+    if (!visible.some(line => line?.includes(plan.visual_proof))) fail(path,'visual_proof 须逐字来自本镜画面，不能只在旁白里');
+    if (['hook','mechanism','example'].includes(scene.beat ?? '') && !panels.length) fail(path,'开场、机制与例子需要可见任务面板');
+    if (plan.visual_type === 'screen-demo' && !panels.some(p => p.image_sha256)) fail(path,'界面引导必须提供可核验的本地裁片');
+    if (plan.visual_type === 'before-after' && !(panels.length === 2 || panels.some(p => p.before_sha256))) fail(path,'前后对照需要双面板或同位前后裁片');
+    if (plan.visual_type === 'process' && visual.layout !== 'steps') fail(path,'流程镜使用 steps 标示各节点');
+    if (plan.visual_type === 'focus' && !panels.some(p => p.focus !== undefined)) fail(path,'焦点镜需要在面板指定 focus');
+    if (scene.beat === 'example' && !scene.claim_ids.length) fail(path,'例子要绑定事实');
+  }
+  for (const [platform, copy] of Object.entries(draft.copy)) {
+    if (!copy.claim_ids?.length) fail(`copy.${platform}.claim_ids`, '标明本平台正文依据');
+  }
+  const examples = new Set(draft.scenes.filter(s => s.beat === 'example').flatMap(s => s.claim_ids));
+  if (!draft.xhs_cards?.find(c => c.role === 'example')?.claim_ids.some(id => examples.has(id))) {
+    fail('xhs_cards','两端例子至少共享一项有据事实');
+  }
 }
 
 /** Local automated handoff is low-risk only; there is deliberately no approval override in this input. */

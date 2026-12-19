@@ -102,6 +102,13 @@ test('workflow cursor travels between the authored actions, away from the output
   assert.ok(cursor.track.every(stop=>stop.x > 500));
   assert.ok(plan.textSlots.every(slot=>slot.x < 500));
   assert.equal(cursor.y,cursor.track.at(-1)!.y,'static storyboard equals the last registered action');
+  for (const look of ['studio','documentary','kinetic-type','proof-board'] as const) {
+    const narrated = prepareLifeScenes([{headline:'按条件核对',narration:'先找文件。再认出地址。核对门牌号。',visual,
+      visual_action:{visual_type:'process'}}], 'zh-CN',look)[0]!;
+    const flow=await prepareMotion(dir,look,narrated.visual,lifePaletteFor('screen',look),'stub',false,new Map(),look);
+    const path=flow.layers.find(layer=>layer.track)?.track;
+    assert.deepEqual(path?.map(stop=>[stop.x+13,stop.y+13]),flow.labelSlots.map(slot=>[slot.x-166,slot.y]));
+  }
 });
 
 test('later evidence entrances share one transform for surface, crop and glyphs, while opening proof is already visible', async t => {

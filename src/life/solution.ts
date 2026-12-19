@@ -12,7 +12,7 @@ export interface LifeSolution {
   resource?: { official_url: string; checked_at: string; access: string; license?: string; cost?: string; account?: string; privacy?: string };
 }
 
-export function solutionPlanProblems(solution: LifeSolution, asOf: number): string[] {
+export function solutionPlanProblems(solution: LifeSolution, asOf: number, costPolicy: 'reject'|'defer' = 'reject'): string[] {
   const { kind, first_step, fit, limit, fallback, resource } = solution;
   const problems: string[] = [];
   if (/^(?:(?:自行学习|保持自律|科学管理|提升认知|保持耐心|合理安排|理性消费|多沟通|去了解一下|上网找教程))+(?:就(?:行|好)|即可)?$/u.test(attentionKey(first_step))) {
@@ -24,8 +24,10 @@ export function solutionPlanProblems(solution: LifeSolution, asOf: number): stri
   }
   if (kind !== 'method' && !resource) problems.push('工具、Skill、软件、网站或书籍需提供官方原页、核对时间及访问条件');
   if (kind === 'open-source' && !resource?.license) problems.push('开源推荐必须核实仓库或项目的开源许可证');
-  if (['ai-tool', 'skill', 'open-source'].includes(kind) && (!resource?.cost || !resource?.account || !resource?.privacy)) {
-    problems.push('AI 工具、Skill 和开源项目须注明费用、账号或设备门槛及隐私去向');
+  if (['ai-tool', 'skill', 'open-source'].includes(kind)) {
+    if (!resource?.account || !resource?.privacy || (costPolicy === 'reject' && !resource.cost)) {
+      problems.push('AI 工具、Skill 和开源项目须注明费用、账号或设备门槛及隐私去向');
+    }
   }
   if (resource) {
     const age = asOf - Date.parse(resource.checked_at);

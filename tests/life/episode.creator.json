@@ -1,0 +1,311 @@
+{
+  "schema_version": "2.0.0",
+  "id": "screenshot-ocr-demo",
+  "pillar": "everyday",
+  "video_look": "studio",
+  "topic": "截图里的字怎么复制？先换清晰原图再识字",
+  "risk": "low",
+  "risk_factors": [],
+  "sources": [
+    {
+      "id": "ocr-image-quality",
+      "kind": "primary",
+      "url": "https://tesseract-ocr.github.io/tessdoc/ImproveQuality.html",
+      "title": "Tesseract ImproveQuality guide",
+      "accessed_at": "2026-12-03",
+      "excerpt": "Rescaling and noise removal may affect OCR results."
+    }
+  ],
+  "claims": [
+    {
+      "id": "image-quality",
+      "source_ids": [
+        "ocr-image-quality"
+      ],
+      "zh": "分辨率和噪声等输入条件会影响光学字符识别。"
+    }
+  ],
+  "copy": {
+    "douyin": {
+      "title": "同一行字，为什么一张截图识别不出来？",
+      "body": "聊天图里的字看不清，别急着复制。先找原图，识别完把日期和号码对一遍。",
+      "topics": [
+        "截图识字",
+        "开源工具"
+      ],
+      "claim_ids": [
+        "image-quality"
+      ]
+    },
+    "xhs": {
+      "title": "截图文字怎么复制？先找回原图",
+      "body": "截图识字后日期不对？先确认用的是不是聊天缩略图，换清晰原图再提取。\n1. 回到原消息或相册，找到清晰原图。\n2. 用已有的相册识字功能提取文字；装了 Tesseract，也可用它做图片文字识别。\n3. 对照原图核一遍日期和号码。\n如果只有小图又看不清，请发送者补原图或把关键信息打出来。",
+      "topics": [
+        "截图文字",
+        "图片转文字"
+      ],
+      "claim_ids": [
+        "image-quality"
+      ]
+    }
+  },
+  "scenes": [
+    {
+      "narration": "聊天缩略图识字，日期可能认错。先找清晰原图，再识字。",
+      "headline": "先找清晰原图，再识字",
+      "detail": "同一张通知，先看字形还辨不辨得清",
+      "claim_ids": [],
+      "beat": "hook",
+      "visual": {
+        "layout": "compare",
+        "prop": "photo",
+        "labels": [
+          "缩略图",
+          "清晰图"
+        ],
+        "panels": [
+          {
+            "title": "聊天缩略图",
+            "lines": [
+              "笔画挤在一起",
+              "回原消息找图"
+            ],
+            "focus": 1
+          },
+          {
+            "title": "原图",
+            "lines": [
+              "还能分清字形",
+              "提取后再核对"
+            ],
+            "focus": 1
+          }
+        ]
+      },
+      "visual_action": {
+        "visual_type": "before-after",
+        "viewer_question": "哪里先出错？",
+        "visual_proof": "回原消息找图",
+        "start_state": "聊天通知只有小图",
+        "action": "并列小图和清晰图的笔画",
+        "end_state": "发现可以回消息找原图"
+      }
+    },
+    {
+      "narration": "最怕的不是复制不了，是它像模像样地认错了。通知里的门牌号少一位，人就可能走错地方。",
+      "headline": "最怕的是认错还没发现",
+      "detail": "日期与号码要对一遍",
+      "claim_ids": [],
+      "beat": "stakes",
+      "visual": {
+        "layout": "moment",
+        "prop": "photo",
+        "labels": [
+          "核对原文"
+        ],
+        "panels": [
+          {
+            "title": "原文核对",
+            "lines": [
+              "原文门牌号 1207",
+              "识别成 127，少了 0"
+            ],
+            "focus": 1
+          }
+        ]
+      },
+      "bridge": "保留两个图片框，把焦点推到地址里的数字。",
+      "visual_action": {
+        "visual_type": "focus",
+        "viewer_question": "错一个数字会怎样？",
+        "visual_proof": "识别成 127",
+        "start_state": "地址看上去完整",
+        "action": "标出对照原文时缺失的一位",
+        "end_state": "门牌号需要再核一次"
+      }
+    },
+    {
+      "narration": "手机收到的缩略图，笔画容易缩成一团。识字看的是图里留下的笔画，丢掉的字不一定能猜回来。",
+      "headline": "笔画少了，工具只能猜",
+      "detail": "看字边有没有糊成一团",
+      "claim_ids": [
+        "image-quality"
+      ],
+      "beat": "mechanism",
+      "visual": {
+        "layout": "explain",
+        "prop": "photo",
+        "labels": [
+          "图像质量"
+        ],
+        "panels": [
+          {
+            "title": "识字靠什么",
+            "lines": [
+              "小图里，笔画会挤在一起",
+              "放大后仍看不清，就找原图"
+            ],
+            "focus": 1,
+            "focus_path": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      "bridge": "沿用通知图，把注意力从数字移到笔画是否分得开。",
+      "visual_action": {
+        "visual_type": "focus",
+        "viewer_question": "为什么要换原图？",
+        "visual_proof": "笔画会挤在一起",
+        "start_state": "通知缩成小图",
+        "action": "顺着识字条件读到选图方法",
+        "end_state": "看不清时换图"
+      }
+    },
+    {
+      "narration": "比如这条归还提醒。要是小图没读出字，换原图后读到了周五，就把星期和原图对一遍。",
+      "headline": "周五归还，核对星期",
+      "detail": "先看有没有读出字，再核对具体星期",
+      "claim_ids": [
+        "image-quality"
+      ],
+      "beat": "example",
+      "visual": {
+        "layout": "compare",
+        "prop": "photo",
+        "labels": [
+          "缩略图识字",
+          "原图识字"
+        ],
+        "panels": [
+          {
+            "title": "归还提醒",
+            "lines": [
+              "没有读出文字"
+            ],
+            "focus": 0
+          },
+          {
+            "title": "归还提醒",
+            "lines": [
+              "RETURN",
+              "BY FRIDAY"
+            ],
+            "focus": 1
+          }
+        ]
+      },
+      "bridge": "保留同一行归还提醒，展示两种清晰度下的文字结果。",
+      "visual_action": {
+        "visual_type": "before-after",
+        "viewer_question": "识字后要核对哪个词？",
+        "visual_proof": "BY FRIDAY",
+        "start_state": "小图读不到字",
+        "action": "对照原图提取的星期",
+        "end_state": "定位到归还日是周五"
+      }
+    },
+    {
+      "narration": "先找到清晰原图，再去相册识字，装了 Tesseract 也可以用。缩略图太糊就别硬识别，关键数字要核一遍。",
+      "headline": "先换图，再核对",
+      "detail": "没有原图就问发送的人",
+      "claim_ids": [],
+      "beat": "takeaway",
+      "visual": {
+        "layout": "resolve",
+        "prop": "photo",
+        "labels": [
+          "回去找原图"
+        ]
+      },
+      "bridge": "清晰图留下，提示去聊天或相册找同一张。",
+      "visual_action": {
+        "visual_type": "kinetic-type",
+        "viewer_question": "下次先做什么？",
+        "visual_proof": "先换图",
+        "start_state": "只有聊天缩略图",
+        "action": "突出先找原图的行动",
+        "end_state": "有原图再识字核对"
+      }
+    }
+  ],
+  "xhs_cards": [
+    {
+      "role": "cover",
+      "cover_layout": "contact-sheet",
+      "headline": "截图文字怎么复制？",
+      "detail": "识别结果不对，先换一张更清楚的图。",
+      "items": [],
+      "claim_ids": []
+    },
+    {
+      "role": "compare",
+      "headline": "先分清手里是哪一张图",
+      "detail": "缩略图和原图先分开看。",
+      "items": [
+        {
+          "label": "聊天里的小图",
+          "text": "文字发虚，先回到原消息找清晰图。"
+        },
+        {
+          "label": "相册里的原图",
+          "text": "还能辨清字形，就直接试相册识字。"
+        }
+      ],
+      "claim_ids": []
+    },
+    {
+      "role": "explain",
+      "headline": "工具读的是剩下的笔画",
+      "detail": "缩图之后有些笔画挤成一团，工具容易认错。",
+      "items": [
+        {
+          "label": "输入决定上限",
+          "text": "把图片放大看看，字的笔画还连不连得上。"
+        },
+        {
+          "label": "再核结果",
+          "text": "日期和号码不要让工具替你猜。"
+        }
+      ],
+      "claim_ids": [
+        "image-quality"
+      ]
+    },
+    {
+      "role": "example",
+      "headline": "通知里的归还日怎么核",
+      "detail": "以同一行英文提醒为例。先找出可复制的文字，再核对星期。",
+      "items": [
+        {
+          "label": "缩略图识字",
+          "text": "没有读出文字，先从原消息找回清晰图。"
+        },
+        {
+          "label": "原图识字",
+          "text": "对照 RETURN BY FRIDAY 这一行，确认说的是周五。"
+        }
+      ],
+      "claim_ids": [
+        "image-quality"
+      ]
+    },
+    {
+      "role": "action",
+      "headline": "下一次先做这两件事",
+      "detail": "装了 Tesseract 可用它，不想安装就试相册识字。",
+      "items": [
+        {
+          "label": "先找原图",
+          "text": "先找到清晰原图。缩略图太糊就别硬识别。"
+        },
+        {
+          "label": "最后确认",
+          "text": "号码和日期对一遍，没有原图就问发送者。"
+        }
+      ],
+      "claim_ids": []
+    }
+  ]
+}

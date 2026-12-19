@@ -4,7 +4,9 @@ import { assertPracticeReceipt, practiceDraftProblems, type Practice } from './p
 import { lstat, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lifeEvidenceKey, selectLifeTopics } from './selection.ts';
+import { CONTENT_PILLARS, LIFE_TOPIC_BOARD_VERSION, lifeEvidenceKey, selectLifeTopics } from './selection.ts';
+import { choice } from './records.ts';
+import { creatorReport } from './creator.ts';
 import { LIFE_TOPIC_SOURCES } from './topic-sources.ts';
 import { audienceFirstLine, entryDraftProblems, planLifeHooks } from './attention.ts';
 import { solutionDraftProblems } from './solution.ts';
@@ -13,28 +15,31 @@ import { prepareLifeNote, renderLifeNote } from './note.ts';
 import { formatLifePublishingCopy } from './publishing-copy.ts';
 import { reviewLifeWriting } from './writing.ts';
 import { exportLifeDelivery, lifeDeliveryDate, locateLifeDelivery, verifyLifeDelivery } from './delivery.ts';
-import { appendLifeMetricRecord, buildLifeMetricsReport, renderLifeMetricsMarkdown, validateLifeMetricHistory, validateLifeMetricRecord, type LifeMetricHistory } from './metrics.ts';
-import { validateLifeEditorial, type LifeEditorial } from './editorial.ts';
+import { LIFE_METRIC_PLATFORMS, appendLifeMetricRecord, buildLifeMetricsReport, renderLifeMetricsMarkdown, validateLifeMetricHistory, validateLifeMetricRecord, type LifeMetricHistory } from './metrics.ts';
+import { assertCreatorStoryboard, validateLifeEditorial, type LifeEditorial } from './editorial.ts';
+import { deliveryDigest, reviewPublication } from './publication.ts';
 import { chooseLifeCreativeDirection, LIFE_LOOK_PLAYBOOK, openingEcho, readRecentLifeDirections,
   type LifeCreativeDirection } from './creative-direction.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const usage = `普通人的 AI 实操
+const usage = `普通人的 AI 实操实验室
 
   npm run life -- sources
   npm run life -- practice-proof --receipt <input/life/practice/记录.json>
   npm run life -- select --board <项目内 JSON>
   npm run life -- direction --board <项目内 JSON> --id <已入围选题 ID>
-  npm run life -- check --episode <项目内 JSON>
+  npm run life -- check --episode <项目内 JSON> [--board <选题板 JSON>]
   npm run life -- layout --episode <项目内 JSON>
   npm run life -- storyboard --episode <项目内 JSON> --out <项目内新目录>
   npm run life -- run --board <项目内 JSON> --episode <项目内 JSON> --config <本机可信配置 JSON>
   npm run life -- preview --board <项目内 JSON> --episode <项目内 JSON> --config <本机可信配置 JSON>
   npm run life -- verify --id <选题 ID>
   npm run life -- verify-preview --id <选题 ID>
+  npm run life -- publish-check --id <选题 ID> --platform <douyin|xhs> [--record <可选的历史记录 JSON>]
   npm run life -- metrics add --record <真实平台数据 JSON>
   npm run life -- metrics report
+  npm run life -- creator report --record <本地复盘 JSON> --out <新目录>
 
 run 制作抖音视频和小红书图文到 output/本机日期/选题ID/，不登录或发布。
 metrics 只记录操作者提供的发布数据，不连接平台账号。
@@ -90,7 +95,7 @@ async function verifyPractice(chosen: {practice: Practice}) {
 }
 const readJson = async (path: string): Promise<unknown> => JSON.parse(await readFile(path, 'utf8'));
 const input = async (path: string) => readJson(await projectPath(path));
-const write = (path: string, data: unknown) => writeFile(path, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' });
+const write = (path: string, data: unknown) => writeFile(path, `${JSON.stringify(data, null, 2)}\n`, { flag: 'wx' });
 const json = (data: unknown) => console.log(JSON.stringify(data, null, 2));
 type Voice = { ttsExecutable: string; ttsArgs: string[]; fontFile?: string };
 type Config = { voice: Voice; ffmpeg?: string; ffprobe?: string };
@@ -151,6 +156,32 @@ async function writeLifeStoryboard(draft: LifeEditorial, destination: string, di
   }
 }
 
+async function readMetricHistories(): Promise<LifeMetricHistory[]> {
+  const historyRoot = await localDirectory('input/life/metrics/history');
+  const histories: LifeMetricHistory[] = [];
+  const entries = await readdir(historyRoot, { withFileTypes: true });
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.isSymbolicLink() || !safeId.test(entry.name)) {
+      throw new Error('发布数据历史目录包含非法条目');
+    }
+    const dir = join(historyRoot, entry.name);
+    for (const file of await readdir(dir, { withFileTypes: true })) {
+      if (!file.isFile() || file.isSymbolicLink() || !/^(?:douyin|xhs)\.json$/u.test(file.name)) {
+        throw new Error('发布数据历史文件名或类型无效');
+      }
+      const historyPath = join(dir, file.name);
+      const info = await lstat(historyPath);
+      if (!info.isFile() || info.isSymbolicLink() || info.size > 1_048_576) throw new Error('发布数据历史必须是小于 1 MB 的普通文件');
+      const history = validateLifeMetricHistory(await readJson(historyPath));
+      if (history.content_id !== entry.name || `${history.platform}.json` !== file.name) {
+        throw new Error('发布数据历史路径与内容不一致');
+      }
+      histories.push(history);
+    }
+  }
+  return histories;
+}
+
 export async function lifeMain(args: string[]): Promise<number> {
   const [command = 'help', ...tail] = args;
   if (command === 'help' || command === '--help') { console.log(usage); return 0; }
@@ -180,7 +211,7 @@ export async function lifeMain(args: string[]): Promise<number> {
     if (!chosen) throw new Error('创意策划只接受已入围选题（shortlist）');
     await verifyPractice(chosen);
     const recent = await readRecentLifeDirections(join(root, 'output'), id);
-    json({id, looks: LIFE_LOOK_PLAYBOOK, recent, hooks: planLifeHooks(chosen, recent.flatMap(row => row.hooks ? [row.hooks] : []))});
+    json({id, selection_brief:chosen.selection_brief, looks: LIFE_LOOK_PLAYBOOK, recent, hooks: planLifeHooks(chosen, recent.flatMap(row => row.hooks ? [row.hooks] : []))});
     return 0;
   }
   if (command === 'layout' || command === 'storyboard') {
@@ -199,7 +230,7 @@ export async function lifeMain(args: string[]): Promise<number> {
     json({
       id: draft.id, direction,
       scenes: scenes.map((scene, i) => ({
-        scene: i + 1, headline: scene.headline, detail: scene.detail,
+        scene: i + 1, headline: scene.headline, detail: scene.detail, visual_action:draft.scenes[i]!.visual_action,
         captions: scene.captionLines, visual: scene.visual,
       })),
       note: prepareLifeNote(cards, direction.noteCover),
@@ -207,7 +238,11 @@ export async function lifeMain(args: string[]): Promise<number> {
     return 0;
   }
   if (command === 'check' || command === 'run' || command === 'preview') {
-    const opt = flags(tail, command === 'check' ? ['--episode'] : ['--board','--episode','--config']);
+    const paired = command === 'check' && tail.includes('--board');
+    const required = ['--episode'];
+    if (paired || command !== 'check') required.push('--board');
+    if (command !== 'check') required.push('--config');
+    const opt = flags(tail, required);
     const { assertLifeNarrativeReady, assertLifePublicationAllowed } = await import('./editorial.ts');
     const draft = assertLifeNarrativeReady(await input(opt('--episode')));
     const cards = draft.xhs_cards;
@@ -217,7 +252,7 @@ export async function lifeMain(args: string[]): Promise<number> {
     const repeatsOpeningOf = openingEcho(firstLine(draft), direction.recent);
     const writing = reviewLifeWriting(draft);
     const blockers = writing.issues.filter(issue => issue.level === 'error');
-    if (command === 'check') {
+    if (command === 'check' && (!paired || draft.risk !== 'low' || blockers.length)) {
       if (draft.risk === 'low') {
         prepareLifeScenes(draft.scenes, 'zh-CN');
       }
@@ -227,9 +262,10 @@ export async function lifeMain(args: string[]): Promise<number> {
           ? [{ scene: index + 1, beat, code: 'missing_task_visual',
             fix: '用具体文件、数字或可比较的状态给观众看这一镜的变化；说明不了就改镜头，不用图标代替。' }]
           : []);
+      const writingDecision = blockers.length ? 'revise_writing' : 'structure_checked';
       json({ id: draft.id, risk: draft.risk, sources: draft.sources.length, claims: draft.claims.length, xhs_pages: cards.length, direction,
         ...(visualNotes.length ? {visual_notes: visualNotes} : {}), ...(repeatsOpeningOf ? {repeats_opening_of: repeatsOpeningOf} : {}),
-        decision: draft.risk !== 'low' ? 'human_review_required' : blockers.length ? 'revise_writing' : 'structure_checked', writing });
+        decision: draft.risk === 'low' ? writingDecision : 'human_review_required', writing });
       return draft.risk === 'low' && !blockers.length ? 0 : 2;
     }
     assertLifePublicationAllowed(draft);
@@ -238,8 +274,10 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
     if (!safeId.test(draft.id) || draft.id.startsWith('selftest-')) throw new Error('正式制作需要非夹具选题 ID');
     const selected = selectLifeTopics(await input(opt('--board')), new Date().toISOString());
     const preview = command === 'preview';
-    if (!preview && selected.fixture) throw new Error('测试需求板不能用于正式交付，请用 life preview');
+    if (command === 'run' && selected.fixture) throw new Error('测试需求板不能用于正式交付，请用 life preview');
     if (selected.review_queue.some(x => x.id === draft.id)) throw new Error('选题需要人工复核，不得出片');
+    const held = selected.candidate_pool.find(x => x.id === draft.id);
+    if (held) throw new Error(`选题暂缓：${held.reasons.join('。')}`);
     const chosen = selected.shortlist.find(x => x.id === draft.id);
     if (!chosen || chosen.pillar !== draft.pillar || chosen.topic !== draft.topic) throw new Error('稿件未对应当前入围选题，或选题信息不一致');
     const entryProblems = entryDraftProblems(chosen.entry, draft);
@@ -266,6 +304,23 @@ ${entryProblems.join('\n')}`);
     if (!cards.find(card => card.role === 'explain')!.claim_ids.some(id => videoMechanism.has(id))) {
       throw new Error('小红书机制页须与抖音机制分镜共享同一条有据的机制事实');
     }
+    if (selected.schema_version === LIFE_TOPIC_BOARD_VERSION) {
+      assertCreatorStoryboard(draft);
+      const verification = chosen.selection_brief.verification;
+      const result = verification?.result_url;
+      if (result) {
+        const sources = new Set(draft.sources.filter(s => s.kind === 'primary' && lifeEvidenceKey(s.url) === lifeEvidenceKey(result)
+          && (!verification.input_excerpt || s.excerpt.includes(verification.input_excerpt))
+          && (!verification.result_excerpt || s.excerpt.includes(verification.result_excerpt))).map(s => s.id));
+        const claims = draft.claims.filter(c => c.source_ids.some(id => sources.has(id)));
+        if (!claims.some(c => draft.scenes.some(s => s.beat === 'example' && s.claim_ids.includes(c.id))
+          && cards.some(card => card.role === 'example' && card.claim_ids.includes(c.id)))) {
+          throw new Error('公开结果出处须保留对应的输入和结果摘录，并绑定两端例子共享的事实');
+        }
+      }
+    } else if (!preview || !selected.fixture) {
+      throw new Error('旧板仅供回看与夹具预览，正式制作请迁移至 7.0.0 并核对独立中文需求');
+    }
     const solutionProblems = solutionDraftProblems(chosen.solution, draft);
     if (solutionProblems.length) throw new Error(`解决方法未落地：
 ${solutionProblems.join('\n')}`);
@@ -273,7 +328,13 @@ ${solutionProblems.join('\n')}`);
     if (practiceProblems.length) throw new Error(`标题需重写：
 ${practiceProblems.join('\n')}`);
     await verifyPractice(chosen);
-    prepareLifeScenes(draft.scenes, 'zh-CN');
+    prepareLifeScenes(draft.scenes, 'zh-CN', direction.videoLook);
+    if (paired) {
+      json({id:draft.id,decision:'preflight_passed',fixture:selected.fixture,selection_brief:chosen.selection_brief,
+        ...(repeatsOpeningOf ? {repeats_opening_of:repeatsOpeningOf} : {}),
+        direction,writing});
+      return 0;
+    }
     const c = config(await input(opt('--config')));
     const { renderLifeVideo } = await import('./media.ts');
     const output = await localDirectory(preview ? '.scratch/life-preview' : 'output');
@@ -292,10 +353,12 @@ ${practiceProblems.join('\n')}`);
         coverLayout: direction.noteCover, coverVisual: coverEvidence(draft) });
       await writeFile(join(note, '笔记.md'), formatLifePublishingCopy('xhs', draft.copy.xhs), { flag: 'wx' });
       const videoDir = join(assembled, 'video');
-      await renderLifeVideo({ ...common, ...c.voice, language: 'zh-CN', scenes: draft.scenes, outputDir: videoDir, look: direction.videoLook });
+      const media = await renderLifeVideo({ ...common, ...c.voice, language: 'zh-CN', scenes: draft.scenes, outputDir: videoDir, look: direction.videoLook });
       await writeFile(join(videoDir, 'copy.md'), formatLifePublishingCopy('douyin', draft.copy.douyin), { flag: 'wx' });
       await write(join(assembled, 'editorial.json'), draft);
-      await write(join(assembled, 'selection.json'), { ...chosen, selected_at: selected.as_of, creative_direction: {
+      await write(join(assembled, 'selection.json'), { ...chosen, board_version:selected.schema_version,
+        production: {...media.inspection, duration_seconds: media.durationSeconds, motion:media.motion},
+        selected_at: selected.as_of, creative_direction: {
         videoLook: direction.videoLook, noteCover: direction.noteCover, source: direction.source, firstLine: firstLine(draft),
         ...(draft.hook_lenses ? {hooks: draft.hook_lenses} : {}),
       } });
@@ -306,13 +369,49 @@ ${practiceProblems.join('\n')}`);
       await rm(lock, { recursive: true, force: true });
     }
   }
-  if (command === 'verify' || command === 'verify-preview') {
-    const id = flags(tail, ['--id'])('--id');
+  if (command === 'verify' || command === 'verify-preview' || command === 'publish-check') {
+    const single = command === 'publish-check';
+    const submitted = single && tail.includes('--record');
+    const required = single ? ['--id','--platform'] : ['--id'];
+    if (submitted) required.push('--record');
+    const opt = flags(tail, required);
+    const id = opt('--id');
+    const platform = single ? choice(opt('--platform'), LIFE_METRIC_PLATFORMS, 'platform') : undefined;
     if (!safeId.test(id)) throw new Error('选题 ID 无效');
     const preview = command === 'verify-preview';
     const output = await localDirectory(preview ? '.scratch/life-preview' : 'output');
     const delivery = await verifyLifeDelivery(output, id, preview ? 'preview_not_publishable' : 'exported_not_published');
-    json({ id, status: preview ? 'verified_preview_not_publishable' : 'verified_export_not_published', files: Object.keys(delivery.hashes).length });
+    const files = Object.keys(delivery.hashes).length;
+    if (preview) {
+      json({ id, status: 'verified_preview_not_publishable', files });
+      return 0;
+    }
+    if (platform && submitted) {
+      const review = reviewPublication(delivery, platform, await input(opt('--record')));
+      json(review);
+      return review.pending.length ? 2 : 0;
+    }
+    const group = (folder: string) => Object.values(delivery.paths)
+      .filter(path => path.startsWith(`${id}/${folder}/`))
+      .map(path => relative(root, join(delivery.directory, path)));
+    const publicFiles = { douyin: group('抖音'), xhs: group('小红书') };
+    json({ id, status: 'verified_export_not_published', files, delivery_sha256: deliveryDigest(delivery),
+      platform, public_files: platform ? publicFiles[platform] : publicFiles });
+    return 0;
+  }
+  if (command === 'creator' && tail[0] === 'report') {
+    const opt = flags(tail.slice(1), ['--record','--out']);
+    const destination = resolve(root,opt('--out'));
+    if (within(join(root,'output'),destination) || destination === join(root,'output')) {
+      throw new Error('内部复盘不能写入公开交付目录');
+    }
+    const {report,profile,editorial} = creatorReport(await input(opt('--record')),await readMetricHistories());
+    const dir = await projectOutput(destination,{createNew:true});
+    await write(join(dir,'creator-report.json'),report);
+    await write(join(dir,'editorial-feedback.json'),editorial);
+    await writeFile(join(dir,'style-profile.md'),profile,{flag:'wx'});
+    json({status:'local_report',path:relative(root,dir),edits:report.edits.length,
+      topics:report.feedback.next_topics.length,experiments:report.experiments.length,entries:report.commercial.entries.length});
     return 0;
   }
   if (command === 'metrics') {
@@ -326,6 +425,9 @@ ${practiceProblems.join('\n')}`);
       const delivery = await verifyLifeDelivery(output, record.content_id, 'exported_not_published');
       const editorialPath = join(delivery.directory, delivery.paths['editorial.json']!);
       const editorial = validateLifeEditorial(await readJson(editorialPath));
+      const selection = mapping(await readJson(join(delivery.directory,delivery.paths['selection.json']!)));
+      const content_pillar = selection.board_version === LIFE_TOPIC_BOARD_VERSION
+        ? choice(mapping(selection.selection_brief).content_pillar,CONTENT_PILLARS,'content_pillar') : undefined;
       const historyDir = await localDirectory(`input/life/metrics/history/${record.content_id}`);
       const historyPath = join(historyDir, `${record.platform}.json`);
       const lock = join(historyDir, `.${record.platform}.lock`);
@@ -350,9 +452,9 @@ ${practiceProblems.join('\n')}`);
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
         }
-        const history = appendLifeMetricRecord(previous, record, { pillar: editorial.pillar, topic: editorial.topic });
+        const history = appendLifeMetricRecord(previous, record, { pillar: editorial.pillar, topic: editorial.topic, content_pillar });
         const temp = join(historyDir, `.${record.platform}-${process.pid}-${Date.now()}.tmp`);
-        await writeFile(temp, JSON.stringify(history, null, 2) + '\n', { flag: 'wx' });
+        await write(temp, history);
         try { await rename(temp, historyPath); }
         catch (error) { await rm(temp, { force: true }); throw error; }
         json({ status: 'recorded', content_id: record.content_id, platform: record.platform,
@@ -364,34 +466,13 @@ ${practiceProblems.join('\n')}`);
     }
     if (action === 'report') {
       flags(metricArgs, []);
-      const historyRoot = await localDirectory('input/life/metrics/history');
-      const histories: LifeMetricHistory[] = [];
-      const entries = await readdir(historyRoot, { withFileTypes: true });
-      for (const entry of entries) {
-        if (!entry.isDirectory() || entry.isSymbolicLink() || !safeId.test(entry.name)) {
-          throw new Error('发布数据历史目录包含非法条目');
-        }
-        const dir = join(historyRoot, entry.name);
-        for (const file of await readdir(dir, { withFileTypes: true })) {
-          if (!file.isFile() || file.isSymbolicLink() || !/^(?:douyin|xhs)\.json$/u.test(file.name)) {
-            throw new Error('发布数据历史文件名或类型无效');
-          }
-          const historyPath = join(dir, file.name);
-          const info = await lstat(historyPath);
-          if (!info.isFile() || info.isSymbolicLink() || info.size > 1_048_576) throw new Error('发布数据历史必须是小于 1 MB 的普通文件');
-          const history = validateLifeMetricHistory(await readJson(historyPath));
-          if (history.content_id !== entry.name || `${history.platform}.json` !== file.name) {
-            throw new Error('发布数据历史路径与内容不一致');
-          }
-          histories.push(history);
-        }
-      }
+      const histories = await readMetricHistories();
       const report = buildLifeMetricsReport(histories);
       const reportDir = await localDirectory('input/life/metrics');
       const reportPath = join(reportDir, 'report.md');
       await writeFile(reportPath, renderLifeMetricsMarkdown(report), 'utf8');
       json({ status: report.post_count ? 'report_ready' : 'no_data', posts: report.post_count,
-        groups: report.groups, likes_goal_groups: report.likes_goal_groups, report: relative(root, reportPath) });
+        groups: report.groups, likes_goal_groups: report.likes_goal_groups, diagnostics:report.diagnostics, report: relative(root, reportPath) });
       return 0;
     }
     throw new Error('用法：life metrics add --record <JSON>，或 life metrics report');

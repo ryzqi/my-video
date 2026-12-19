@@ -6,7 +6,7 @@ import type {LifeNoteCard, LifeNoteCoverLayout} from './editorial.ts';
 import {draw, wrap, writeTextLines} from './media.ts';
 import type {LifeVisual} from './motion.ts';
 import {proofKey} from './proof-images.ts';
-import {layoutUnits, proofViewport} from './visual-contract.ts';
+import {LIFE_BRAND, layoutUnits, proofViewport} from './visual-contract.ts';
 
 type PrintCover = Exclude<LifeNoteCoverLayout, 'headline-first' | 'illustration-first'>;
 type PrintPage = {headline: string[]; detail: string[]};
@@ -91,7 +91,7 @@ export async function preparePrintCover(input: {layout: PrintCover; work: string
     block(page.headline, x, y, size, width, step, ink, true);
   const deck = (x: number, y: number, width: number, ink: string) => block(page.detail, x, y, 43, width, 55, ink);
   const art = (file: string, x: number, y: number, w: number, h: number) => images.push({file,x,y,w,h});
-  const brand = '普通人的 AI 实操';
+  const brand = LIFE_BRAND;
   let plate: Plate;
 
   if (layout === 'split-proof') {

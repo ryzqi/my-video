@@ -7,12 +7,16 @@ import { readingShift, sameEvidenceStage, surfaceTiming, surfaceTransform, bridg
 import { LIFE_MOBILE } from './mobile-layout.ts';
 import type { LifeVideoLook } from './creative-direction.ts';
 import { prepareProofImages } from './proof-images.ts';
-import { layoutUnits, parseLifePanels } from './visual-contract.ts';
+import { LIFE_BRAND, layoutUnits, parseLifePanels } from './visual-contract.ts';
+import type { LifeScene } from './editorial.ts';
 export { layoutUnits } from './visual-contract.ts';
 export type { LifeVisual } from './motion.ts';
 
 export type LifeLanguage = 'zh-CN';
-export interface LifeMediaScene { narration: string; headline: string; detail?: string; visual?: LifeVisual }
+export interface LifeMediaScene {
+  narration: string; headline: string; detail?: string; visual?: LifeVisual;
+  visual_action?: Pick<NonNullable<LifeScene['visual_action']>,'visual_type'>;
+}
 export interface LifeMediaInput {
   look?: LifeVideoLook;
   language: LifeLanguage;
@@ -26,7 +30,12 @@ export interface LifeMediaInput {
   ttsArgs?: string[];
   fontFile?: string;
 }
-export interface LifeMediaResult { videoPath: string; coverPath: string; subtitlePath: string; durationSeconds: number; motion: { renderer: typeof LIFE_MOTION_RENDERER; matched: number; handoffs: number } }
+export interface LifeMediaResult {
+  videoPath: string; coverPath: string; subtitlePath: string; durationSeconds: number;
+  motion: { renderer: typeof LIFE_MOTION_RENDERER; matched: number; handoffs: number };
+  inspection: { peak_db:number; black_intervals:number; fps:number; subtitle_count:number;
+    scenes: {scene:number; start_frame:number; end_frame:number; cue_frames:number[]; beats_seconds:number[]}[] };
+}
 
 const { width, height, safe, caption } = LIFE_MOBILE;
 const FPS = 30;
@@ -44,7 +53,7 @@ export function lifeTtsMode(args: string[]): 'batch' | 'cue' {
 const clean = (text: string): string => text.normalize('NFC').replace(/[\r\n\t\u0000-\u001F]/gu, ' ').replace(/\s+/gu, ' ').trim();
 const captionText = (text: string): string => text.replaceAll('<', '‹').replaceAll('>', '›').replaceAll('{', '｛').replaceAll('}', '｝');
 
-export function command(file: string, args: string[], cwd: string, timeoutMs = 180_000): Promise<string> {
+export function command(file: string, args: string[], cwd: string, timeoutMs = 180_000, stream: 'stdout'|'stderr' = 'stdout'): Promise<string> {
   return new Promise((ok, fail) => {
     const child = spawn(file, args, { cwd, shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '', stderr = '', timedOut = false;
@@ -55,10 +64,20 @@ export function command(file: string, args: string[], cwd: string, timeoutMs = 1
     child.on('error', error => { clearTimeout(timer); fail(error); });
     child.on('close', (code, signal) => {
       clearTimeout(timer);
-      if (code === 0 && !timedOut) ok(stdout);
+      if (code === 0 && !timedOut) ok(stream === 'stderr' ? stderr : stdout);
       else fail(new Error(`${file} ${timedOut ? 'timed out' : `failed (${code ?? signal})`}: ${stderr.slice(-2500)}`));
     });
   });
+}
+
+/** Keep the full decode check. Inspect sustained black frames and the final encoded audio in that same pass. */
+export async function inspectLifeVideo(ffmpeg: string, work: string, file: string) {
+  const report = await command(ffmpeg, ['-v','info','-hide_banner','-nostats','-xerror','-i',file,
+    '-vf','blackdetect=d=0.10:pic_th=0.99:pix_th=0.02','-af','volumedetect','-f','null','-'],work,180_000,'stderr');
+  if (/black_start:/u.test(report)) throw new Error('成片出现连续黑屏，请核对镜头衔接');
+  const peak_db = Number(/max_volume:\s*(-?[\d.]+) dB/u.exec(report)?.[1]);
+  if (!Number.isFinite(peak_db) || peak_db <= -55) throw new Error('成片静音、音量过低或缺少音频测量');
+  return {peak_db,black_intervals:0};
 }
 
 function assertBelow(root: string, target: string): void {
@@ -220,6 +239,7 @@ export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLangua
       if (headline.length < 1 || headline.length > 3 || detail.length > 4 || cues.length < 1 || cues.length > 8) throw new Error('分镜文字为空或过长，请缩短画面文案和旁白');
       if (captionLines.some(lines => lines.length > 3)) throw new Error('字幕超过三行；请拆短旁白');
       const visual = parseVisual(scene.visual, index, scenes.length);
+      if (scene.visual_action?.visual_type === 'process') visual.followSteps = true;
       const path = visual.panels?.[0]?.focus_path;
       if (path && (path.length > cues.length || cues.slice(0, path.length).some(cue => !/[\p{L}\p{N}]/u.test(cue)))) {
         throw new Error('focus_path 每一行都需要一句有内容的旁白；按顺序对应前几句或仅保留 focus');
@@ -328,7 +348,7 @@ export async function renderLifeStoryboard(input: Pick<LifeMediaInput, 'scenes' 
   const committed: string[] = [];
   try {
     await prepareFonts(work,await chooseFont('zh-CN', input.fontFile),input.look);
-    await writeFile(join(work, 'brand.txt'), '普通人的 AI 实操');
+    await writeFile(join(work, 'brand.txt'), LIFE_BRAND);
     const palette = lifePaletteFor(parsed[0]!.visual.prop,input.look);
     const backgroundFor = sceneBackground(work,palette,input.look);
     const verified = await prepareProofImages(work, parsed.map(s => s.visual), input.ffmpeg ?? 'ffmpeg', command);
@@ -371,7 +391,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
   const committed: string[] = [];
   try {
     await prepareFonts(work,font,input.look);
-    await writeFile(join(work, 'brand.txt'), '普通人的 AI 实操');
+    await writeFile(join(work, 'brand.txt'), LIFE_BRAND);
     const verified = await prepareProofImages(work, parsed.map(s => s.visual), ffmpeg, command);
     if (ttsMode === 'batch') {
       const jobFile = join(work, 'speech-job.json');
@@ -382,6 +402,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       await command(tts, ttsArgs.map(arg => arg === '{jobFile}' ? jobFile : arg), projectRoot(), 600_000);
     }
     const clips: string[] = [], wavs: string[] = [], captions: string[] = [];
+    const timings: LifeMediaResult['inspection']['scenes'] = [];
     let frames = 0;
     const palette = lifePaletteFor(parsed[0]!.visual.prop,input.look);
     const backgroundFor = sceneBackground(work,palette,input.look);
@@ -431,6 +452,8 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       const beats = diagramBeats(audioCues.map(cue => cue.cueFrames),
         Math.max(1, scene.visual.labels?.length ?? 0, ...plan.layers.map(layer => layer.before && audioCues.length > 1 ? 2 : (layer.beat ?? 0) + 1)), FPS);
       const duration = (decodedFrames - frames) / FPS;
+      timings.push({scene:index+1,start_frame:frames,end_frame:decodedFrames,
+        cue_frames:audioCues.map(c=>c.cueFrames),beats_seconds:beats});
       let sceneFrames = 0;
       for (const [cueIndex, {prefix, audio, cueFrames}] of audioCues.entries()) {
         const clip = `${prefix}.mp4`;
@@ -543,12 +566,13 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     if (video?.codec_name !== 'h264' || video.width !== width || video.height !== height || video.sample_aspect_ratio !== '1:1' || video.pix_fmt !== 'yuv420p'
       || Math.abs(rendered.duration - duration) > 0.12 || audio?.codec_name !== 'aac' || audio.sample_rate !== String(HZ)) throw new Error('成片未通过视频规格、音轨或时长检查');
     await assertFaststart(join(work, 'video.mp4'));
-    await command(ffmpeg, ['-v', 'error', '-xerror', '-i', 'video.mp4', '-f', 'null', '-'], work);
+    const quality = await inspectLifeVideo(ffmpeg,work,'video.mp4');
     for (const [name, path] of [['video.mp4',videoPath], ['captions.srt',subtitlePath], ['cover.jpg',coverPath]] as const) {
       await copyFile(join(work, name), path, constants.COPYFILE_EXCL);
       committed.push(path);
     }
-    return { videoPath, coverPath, subtitlePath, durationSeconds: rendered.duration, motion };
+    return { videoPath, coverPath, subtitlePath, durationSeconds: rendered.duration, motion,
+      inspection:{...quality,fps:FPS,subtitle_count:captions.length,scenes:timings} };
   } catch (error) {
     await Promise.all(committed.map(path => rm(path, { force: true })));
     throw error;
@@ -592,7 +616,7 @@ export async function renderLifeCovers(input: LifeCoverInput): Promise<Partial<R
   const paths: Partial<Record<LifeCoverPlatform, string>> = {};
   try {
     await copyFile(font, join(work, 'font.bin'));
-    await writeFile(join(work, 'brand.txt'), '普通人的 AI 实操');
+    await writeFile(join(work, 'brand.txt'), LIFE_BRAND);
     for (const platform of platforms) {
       const { width, height, extension, palette } = COVER_SPECS[platform];
       const portrait = height > width;
