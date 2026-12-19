@@ -77,8 +77,9 @@ try {
   const out = join(dir, 'storyboard');
   const rendered = await cli('storyboard', '--episode', episode, '--out', out);
   assert.equal(rendered.status, 0, rendered.stderr);
-  const {images, note} = JSON.parse(rendered.stdout) as {
+  const {images, note, overview} = JSON.parse(rendered.stdout) as {
     images: string[];
+    overview: { muted: string; note: string };
     note: { images: string[]; coverLayout: string; alternateCover: { layout: string; image: string } };
   };
   assert.equal(images.length, draft.scenes.length);
@@ -87,7 +88,13 @@ try {
   const noteDir = join(out, '小红书');
   assert.deepEqual(note.images, LIFE_NOTE_FILES.map(name => join(noteDir, name)));
   assert.deepEqual((await readdir(noteDir)).sort(), [...LIFE_NOTE_FILES, `封面备选-${note.alternateCover.layout}.jpg`].sort());
-  const proofs = [...images, ...note.images, note.alternateCover.image];
+  const proofs = [...images, ...note.images, note.alternateCover.image, overview.muted, overview.note];
+  for (const path of [overview.muted, overview.note]) {
+    assert.equal(join(out, path === overview.muted ? '去字幕分镜.png' : '图文总览.png'), path);
+    const grid = await readFile(path);
+    assert.equal(grid.readUInt32BE(16), 3 * 360 + 2 * 12);
+    assert.equal(grid.readUInt32BE(20), path === overview.muted ? 2 * 352 + 12 : 2 * 480 + 12);
+  }
   const hash = async (path: string) => createHash('sha256').update(await readFile(path)).digest('hex');
   const before = await Promise.all(proofs.map(hash));
   assert.notEqual(await hash(note.images[0]!), await hash(note.alternateCover.image));
@@ -143,6 +150,13 @@ try {
   const renderCompare = async (cards: typeof draft.xhs_cards, directory: string) => renderLifeNote({
     cards, prop:'photo', outputDir: join(dir, directory), fontFile:join(cwd,'assets/fonts/NotoSansSC-VF.ttf'),
   });
+  for (const [cards, expected] of [[compactCards, 'columns'], [longCards, 'stacked']] as const) {
+    const file = join(dir, expected + '.json');
+    await writeFile(file, JSON.stringify({...draft, xhs_cards: cards}));
+    const result = await cli('layout', '--episode', file);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).note[1].comparison_layout, expected);
+  }
   const columns = await renderCompare(compactCards, 'compare-columns');
   const stacked = await renderCompare(longCards, 'compare-stacked');
   const cropColor = (path: string) => {

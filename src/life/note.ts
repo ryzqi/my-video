@@ -36,10 +36,17 @@ export function prepareLifeNote(cards: LifeNoteCard[], routedCover?: LifeNoteCov
       if (lines.length < 1 || lines.length > rows) throw new Error(`小红书第 ${index + 1} 页 ${field} 排不下，请缩短文案（最多 ${rows} 行）`);
       return lines;
     };
+    // 双栏放不下完整条件时整页改用上下对照。预览与成图共享同一套断行。
+    const columns = role === 'compare' ? items.map(item => wrap(item.text, 11, layoutUnits)) : [];
+    const paired = columns.length === 2 && items.every((item, j) =>
+      layoutUnits(item.label) <= 11 && columns[j]!.length <= 5 &&
+      columns[j]!.every(line => layoutUnits(line) <= 11 && !/^[，。！？；、：）】]/u.test(line)));
     return {
+      ...(role === 'compare' ? {comparison_layout: paired ? 'columns' : 'stacked'} : {}),
       role, ...(role === 'cover' ? {cover_layout: cover_layout ?? routedCover ?? 'headline-first'} : {}),
       headline: split(headline, index === 0 ? 12 : 15, 2, '标题'), detail: split(detail, 24, 3, '说明'),
-      items: items.map(item => ({label: split(item.label, 13, 1, '对照标签'), text: split(item.text, 21, 3, '对照说明')})),
+      items: items.map((item, j) => ({label: split(item.label, 13, 1, '对照标签'),
+        text: paired ? columns[j]! : split(item.text, 21, 3, '对照说明')})),
     };
   });
 }
@@ -91,20 +98,14 @@ export async function renderLifeNote(input: {
           ...title.map((file, row) => draw(file, cover ? 72 : 59, 85, (cover?.titleY ?? 281) + row * 90, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)),
           ...deck.map((file, row) => draw(file, 39, 89, (cover?.detailY ?? 404) + (title.length - 1) * 80 + row * 52, p.ink, 0, `:borderw=1:bordercolor=0x${p.ink}`)),
         ];
-        // A comparison can be read across at a glance only if both complete
-        // answers fit. Never reduce the font or silently drop a condition to fit.
-        const columns = page.role === 'compare' ? input.cards[index]!.items.map(item =>
-          wrap(item.text, 11, layoutUnits)) : [];
-        const paired = columns.length === 2 && page.items.every((item, j) =>
-          layoutUnits(item.label[0]!) <= 11 && columns[j]!.length <= 5 &&
-          columns[j]!.every(line => layoutUnits(line) <= 11 && !/^[，。！？；、：）】]/u.test(line)));
+        const paired = page.comparison_layout === 'columns';
         const ordinals = page.role === 'action'
           ? await writeTextLines(work, `${prefix}-ordinals`, ['01', '02'])
           : [];
         for (const [j, item] of page.items.entries()) {
           const y = 702 + j * 272;
           const label = (await writeTextLines(work, `${prefix}-i${j}-label`, item.label))[0]!;
-          const rows = await writeTextLines(work, `${prefix}-i${j}-body`, paired ? columns[j]! : item.text);
+          const rows = await writeTextLines(work, `${prefix}-i${j}-body`, item.text);
           const accent = j === 0 ? p.accent : p.punch;
           if (paired) {
             const x = 86 + 466 * j;

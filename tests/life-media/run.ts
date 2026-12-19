@@ -187,6 +187,9 @@ try {
   for (const args of [['{jobFile}', '{output}'], ['{jobFile}', '{jobFile}'], ['{language}', '{output}']]) {
     assert.throws(() => lifeTtsMode(args), /TTS 参数/);
   }
+  process.env.LIFE_TEST_WRONG_RECEIPT = '1';
+  await assert.rejects(() => renderLifeVideo({ ...batchInput, outputDir: join(temp, 'wrong-receipt') }), /回执与批量作业不符/);
+  delete process.env.LIFE_TEST_WRONG_RECEIPT;
   process.env.LIFE_TEST_MISSING = '1';
   await assert.rejects(() => renderLifeVideo({ ...batchInput, outputDir: join(temp, 'missing') }), /ENOENT/);
   delete process.env.LIFE_TEST_MISSING;
@@ -213,6 +216,7 @@ try {
   await assert.rejects(() => renderLifeVideo({ ...input, outputDir: '..' }), /项目目录内/);
   console.log('Chinese renders with fixture audio, 9:16 MP4/SRT, mobile UI margins and three subtitle lines, scene motion + cue and shot continuity, two cover formats, silent-input rejection and project path boundary passed.');
 } finally {
+  delete process.env.LIFE_TEST_WRONG_RECEIPT;
   delete process.env.LIFE_TEST_SILENCE;
   delete process.env.LIFE_TEST_MISSING;
   if (process.env.LIFE_TEST_KEEP === '1') console.log(temp);

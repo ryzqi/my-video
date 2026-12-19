@@ -69,7 +69,7 @@ const instant = (value: unknown, name: string): number => {
   return Number.isFinite(Date.parse(time)) && Number.isFinite(day.valueOf()) && day.toISOString().startsWith(date)
     ? Date.parse(time) : fail(name);
 };
-const evidenceUrl = (value: unknown, name: string): string => {
+export const evidenceUrl = (value: unknown, name: string): string => {
   let url: URL;
   try { url = new URL(str(value, 2000, name)); } catch { return fail(name); }
   const host = url.hostname.replace(/\.$/, '');

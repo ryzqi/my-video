@@ -198,6 +198,6 @@ export async function preparePrintCover(input: {layout: PrintCover; work: string
     base = 'stock' + i;
   }
   graph.push(`[${base}]` + slots.map((s,i) => draw(files[i]!,s.size,s.x,s.y,s.ink,0,
-    s.strong ? `:borderw=1:bordercolor=0x${s.ink}` : '')).join(',') + ',setsar=1[out]');
+    `:borderw=${s.strong ? 2 : 1}:bordercolor=0x${s.ink}`)).join(',') + ',setsar=1[out]');
   return {inputArgs: [bg, ...images.map(s => s.file)].flatMap(file => ['-i',file]), graph: graph.join(';')};
 }

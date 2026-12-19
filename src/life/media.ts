@@ -34,7 +34,9 @@ export interface LifeMediaResult {
   videoPath: string; coverPath: string; subtitlePath: string; durationSeconds: number;
   motion: { renderer: typeof LIFE_MOTION_RENDERER; matched: number; handoffs: number };
   inspection: { peak_db:number; black_intervals:number; fps:number; subtitle_count:number;
-    scenes: {scene:number; start_frame:number; end_frame:number; cue_frames:number[]; beats_seconds:number[]}[] };
+    voice?: Awaited<ReturnType<typeof readVoiceSummary>>;
+    scenes: {scene:number; start_frame:number; end_frame:number; cue_frames:number[]; beats_seconds:number[];
+      cues: {id:string; start_ms:number; end_ms:number; spoken_ms:number}[]}[] };
 }
 
 const { width, height, safe, caption } = LIFE_MOBILE;
@@ -144,6 +146,24 @@ export function wrap(text: string, width: number, measure = units, stickClosing 
     line = line ? line + chunk : chunk.trimStart();
   }
   if (line.trim()) result.push(line.trim());
+  // 末行只有一两个汉字时，先按停顿，再按词边界重排最后两行。保留原文、字号和行数。
+  const tail = result.at(-1), previous = result.at(-2);
+  if (previous && tail && /^\p{Script=Han}{1,2}\p{P}*$/u.test(tail) && text.trimEnd().endsWith(previous + tail)) {
+    const joined = previous + tail;
+    const breaks = Array.from(new Intl.Segmenter('zh-CN', {granularity:'word'}).segment(joined))
+      .filter(({index, isWordLike}) => isWordLike && index > 0 && index < previous.length
+        && /\p{Script=Han}/u.test(joined[index]!) && !/[\s（《“「]$/u.test(joined.slice(0, index)))
+      .map(({index}) => {
+        const left = joined.slice(0, index), right = joined.slice(index);
+        const a = measure(left), b = measure(right);
+        const score = Math.abs(a - b) - (/[，。！？；、：]$/u.test(left) ? width / 2 : 0);
+        return {left, right, a, b, score};
+      })
+      .filter(({a,b}) => a >= 3 && b >= 3 && b <= width)
+      .sort((a,b) => a.score - b.score);
+    const best = breaks[0];
+    if (best) result.splice(-2, 2, best.left, best.right);
+  }
   return result;
 }
 
@@ -373,6 +393,42 @@ export async function renderLifeStoryboard(input: Pick<LifeMediaInput, 'scenes' 
   }
 }
 
+/** 只用已渲染的静帧核对画面。去掉字幕区，保留标题、证据与说明。 */
+export async function renderLifeOverview(output: string, ffmpeg: string, scenes: string[], pages?: string[]) {
+  const sheet = async (images: string[], name: string, filter: string) => {
+    const cells = images.map((_, i) => `[${i}:v]${filter},setsar=1,format=rgb24[c${i}]`);
+    const joinCells = images.map((_, i) => `[c${i}]`).join('') + `concat=n=${images.length}:v=1:a=0,` +
+      `tile=3x${Math.ceil(images.length / 3)}:nb_frames=${images.length}:padding=12:color=0x272C31[grid]`;
+    await command(ffmpeg, ['-v','error','-n','-filter_complex_threads','2', ...images.flatMap(file => ['-i',file]),
+      '-filter_complex',[...cells,joinCells].join(';'),'-map','[grid]','-frames:v','1','-threads','1',name], output);
+    return join(output, name);
+  };
+  const muted = await sheet(scenes, '去字幕分镜.png', `crop=iw:1056:0:${caption.y - 1056},scale=360:352`);
+  const note = pages && await sheet(pages, '图文总览.png', 'scale=360:480');
+  return {muted, note};
+}
+
+// 保留本批次的真实测量。内部作业路径、参考音配置及全文不进入交付摘要。
+async function readVoiceSummary(work: string, segments: {id:string; output:string}[]) {
+  const file = join(work, 'tts_result.json');
+  const data = await readFile(file, 'utf8').catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if (data === undefined) return; // 通用 PCM 提供方不生成 CosyVoice 回执。
+  const receipt = JSON.parse(data);
+  const {engine, device_used, sample_rate, acoustic, decoder, synthesis, peak_vram_mib, peak_vram_reserved_mib, load_s} = receipt;
+  if (engine?.name !== 'cosyvoice3' || typeof engine.model !== 'string' || !Number.isFinite(engine.speed)
+    || !['cpu','cuda'].includes(device_used) || sample_rate !== 24000 || !Array.isArray(receipt.segments)
+    || receipt.segments.length !== segments.length || !Array.isArray(receipt.failures) || receipt.failures.length
+    || segments.some(({id, output}, i) => receipt.segments[i]?.id !== id || receipt.segments[i].out_path !== output)
+    || ![acoustic, decoder, synthesis].every(row => typeof row?.backend === 'string')
+    || ![peak_vram_mib, peak_vram_reserved_mib, load_s].every(Number.isFinite)) {
+    throw new Error('CosyVoice3 配音回执与批量作业不符');
+  }
+  return {engine:engine.name, model:engine.model, speed:engine.speed, segments:segments.length, device_used, sample_rate,
+    acoustic, decoder, synthesis, peak_vram_mib, peak_vram_reserved_mib, load_s};
+}
+
 export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaResult> {
   const { language, scenes } = input;
   const parsed = prepareLifeScenes(scenes, language, input.look);
@@ -393,6 +449,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
     await prepareFonts(work,font,input.look);
     await writeFile(join(work, 'brand.txt'), LIFE_BRAND);
     const verified = await prepareProofImages(work, parsed.map(s => s.visual), ffmpeg, command);
+    let voice: LifeMediaResult['inspection']['voice'];
     if (ttsMode === 'batch') {
       const jobFile = join(work, 'speech-job.json');
       const segments = parsed.flatMap((scene, index) => scene.cues.map((text, cueIndex) => ({
@@ -400,6 +457,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       })));
       await writeFile(jobFile, JSON.stringify({ schema_version: '1.0.0', language, segments }));
       await command(tts, ttsArgs.map(arg => arg === '{jobFile}' ? jobFile : arg), projectRoot(), 600_000);
+      voice = await readVoiceSummary(work, segments);
     }
     const clips: string[] = [], wavs: string[] = [], captions: string[] = [];
     const timings: LifeMediaResult['inspection']['scenes'] = [];
@@ -424,6 +482,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       const bridge = previous && !previous.plan.fixedSurface && !plan.fixedSurface ? bridgeHero(previous.plan, plan, previous.pose) : undefined;
       if (bridge) motion[bridge.kind === 'match' ? 'matched' : 'handoffs']++;
       const audioCues: {prefix: string; audio: string; cueFrames: number}[] = [];
+      const cues: LifeMediaResult['inspection']['scenes'][number]['cues'] = [];
       let decodedFrames = frames;
       for (const [cueIndex, cue] of scene.cues.entries()) {
         const prefix = `${scenePrefix}-c${cueIndex}`;
@@ -438,7 +497,9 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         if (source.streams.length !== 1 || source.streams[0]?.codec_type !== 'audio' || !source.streams[0].codec_name?.startsWith('pcm_')
           || source.duration < 0.2 || source.duration > MAX_CUE_SECONDS) throw new Error('TTS 必须为每句输出 0.2–12 秒 PCM WAV');
         const cueFrames = Math.ceil(source.duration * FPS);
+        const start_ms = Math.round(decodedFrames * 1000 / FPS);
         decodedFrames += cueFrames;
+        cues.push({id:prefix, start_ms, end_ms:Math.round(decodedFrames * 1000 / FPS), spoken_ms:Math.round(source.duration * 1000)});
         if (decodedFrames > MAX_VIDEO_SECONDS * FPS) throw new Error('视频超过 180 秒');
         // Check actual amplitude; an empty/silent track is a provider failure, not valid dubbing.
         const volumeLog = join(work, `${prefix}-amplitude.txt`);
@@ -453,7 +514,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         Math.max(1, scene.visual.labels?.length ?? 0, ...plan.layers.map(layer => layer.before && audioCues.length > 1 ? 2 : (layer.beat ?? 0) + 1)), FPS);
       const duration = (decodedFrames - frames) / FPS;
       timings.push({scene:index+1,start_frame:frames,end_frame:decodedFrames,
-        cue_frames:audioCues.map(c=>c.cueFrames),beats_seconds:beats});
+        cues, cue_frames:audioCues.map(c=>c.cueFrames),beats_seconds:beats});
       let sceneFrames = 0;
       for (const [cueIndex, {prefix, audio, cueFrames}] of audioCues.entries()) {
         const clip = `${prefix}.mp4`;
@@ -545,9 +606,9 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
           '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(FPS), clip], work);
         sceneFrames += cueFrames;
         clips.push(clip); wavs.push(audio);
-        const start = Math.round(frames * 1000 / FPS);
+        const {start_ms, end_ms} = cues[cueIndex]!;
         frames += cueFrames;
-        captions.push(`${captions.length + 1}\n${srtTime(start)} --> ${srtTime(Math.round(frames * 1000 / FPS))}\n${lines.join('\n')}\n`);
+        captions.push(`${captions.length + 1}\n${srtTime(start_ms)} --> ${srtTime(end_ms)}\n${lines.join('\n')}\n`);
       }
       previous = { plan, pose: heroPose(plan.hero, (sceneFrames - 1) / FPS, bridge?.from) };
     }
@@ -572,7 +633,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       committed.push(path);
     }
     return { videoPath, coverPath, subtitlePath, durationSeconds: rendered.duration, motion,
-      inspection:{...quality,fps:FPS,subtitle_count:captions.length,scenes:timings} };
+      inspection:{...quality,voice,fps:FPS,subtitle_count:captions.length,scenes:timings} };
   } catch (error) {
     await Promise.all(committed.map(path => rm(path, { force: true })));
     throw error;

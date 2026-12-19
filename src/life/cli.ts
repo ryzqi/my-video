@@ -4,13 +4,13 @@ import { assertPracticeReceipt, practiceDraftProblems, type Practice } from './p
 import { lstat, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONTENT_PILLARS, LIFE_TOPIC_BOARD_VERSION, lifeEvidenceKey, selectLifeTopics } from './selection.ts';
+import { CONTENT_PILLARS, LIFE_TOPIC_BOARD_VERSION, evidenceUrl, lifeEvidenceKey, selectLifeTopics } from './selection.ts';
 import { choice } from './records.ts';
 import { creatorReport } from './creator.ts';
 import { LIFE_TOPIC_SOURCES } from './topic-sources.ts';
 import { audienceFirstLine, entryDraftProblems, planLifeHooks } from './attention.ts';
 import { solutionDraftProblems } from './solution.ts';
-import { lifeTtsMode, prepareLifeScenes, projectOutput, renderLifeStoryboard } from './media.ts';
+import { lifeTtsMode, prepareLifeScenes, projectOutput, renderLifeStoryboard, renderLifeOverview } from './media.ts';
 import { prepareLifeNote, renderLifeNote } from './note.ts';
 import { formatLifePublishingCopy } from './publishing-copy.ts';
 import { reviewLifeWriting } from './writing.ts';
@@ -147,8 +147,10 @@ async function writeLifeStoryboard(draft: LifeEditorial, destination: string, di
     const note = cards && await renderLifeNote({cards, prop: draft.scenes[0]!.visual!.prop,
       outputDir: join(outputDir, '小红书'), fontFile: c.voice.fontFile, ffmpeg: c.ffmpeg, ffprobe: c.ffprobe,
       compareCovers: true, coverLayout: direction.noteCover, coverVisual: coverEvidence(draft)});
-    json({id: draft.id, status: 'static_layout_only', direction, images, ...(note ? {note} : {}),
-      scope: note ? '抖音停稳分镜与最长字幕、小红书五页及备选封面，均为配音前排版样张。'
+    const overview = await renderLifeOverview(outputDir, c.ffmpeg ?? 'ffmpeg', images,
+      note && [...note.images, ...(note.alternateCover ? [note.alternateCover.image] : [])]);
+    json({id: draft.id, status: 'static_layout_only', direction, images, overview, ...(note ? {note} : {}),
+      scope: note ? '去字幕总览只截取主体区。图文总览依次为五页和备选封面。逐镜原图保留最长字幕。'
         : '与正式渲染共用构图和文字；每镜停稳状态与最长字幕，不证明语音或运动质量。'});
   } catch (error) {
     await rm(outputDir, {recursive: true, force: true});
@@ -226,7 +228,7 @@ export async function lifeMain(args: string[]): Promise<number> {
     }
     const cards = draft.xhs_cards;
     if (!cards) throw new Error('排版需有五页独立 xhs_cards');
-    const scenes = prepareLifeScenes(draft.scenes, 'zh-CN');
+    const scenes = prepareLifeScenes(draft.scenes, 'zh-CN', direction.videoLook);
     json({
       id: draft.id, direction,
       scenes: scenes.map((scene, i) => ({
@@ -254,7 +256,7 @@ export async function lifeMain(args: string[]): Promise<number> {
     const blockers = writing.issues.filter(issue => issue.level === 'error');
     if (command === 'check' && (!paired || draft.risk !== 'low' || blockers.length)) {
       if (draft.risk === 'low') {
-        prepareLifeScenes(draft.scenes, 'zh-CN');
+        prepareLifeScenes(draft.scenes, 'zh-CN', direction.videoLook);
       }
       // Advisory only: a deliberate transitional shot or an existing episode stays renderable.
       const visualNotes = draft.scenes.flatMap(({beat, visual}, index) =>
@@ -329,8 +331,17 @@ ${solutionProblems.join('\n')}`);
 ${practiceProblems.join('\n')}`);
     await verifyPractice(chosen);
     prepareLifeScenes(draft.scenes, 'zh-CN', direction.videoLook);
+    const evidenceMap = draft.scenes.map((scene, index) => {
+      const sources = new Set(draft.claims.filter(claim => scene.claim_ids.includes(claim.id)).flatMap(claim => claim.source_ids));
+      return {
+        scene: index + 1, beat: scene.beat, visual_proof: scene.visual_action?.visual_proof, claim_ids: scene.claim_ids,
+        source_urls: draft.sources.filter(source => sources.has(source.id)).map(source => source.url),
+        note_pages: cards.flatMap((page, i) => page.claim_ids.some(id => scene.claim_ids.includes(id)) ? [i + 1] : []),
+      };
+    });
     if (paired) {
       json({id:draft.id,decision:'preflight_passed',fixture:selected.fixture,selection_brief:chosen.selection_brief,
+        evidence_map: evidenceMap,
         ...(repeatsOpeningOf ? {repeats_opening_of:repeatsOpeningOf} : {}),
         direction,writing});
       return 0;
@@ -357,7 +368,8 @@ ${practiceProblems.join('\n')}`);
       await writeFile(join(videoDir, 'copy.md'), formatLifePublishingCopy('douyin', draft.copy.douyin), { flag: 'wx' });
       await write(join(assembled, 'editorial.json'), draft);
       await write(join(assembled, 'selection.json'), { ...chosen, board_version:selected.schema_version,
-        production: {...media.inspection, duration_seconds: media.durationSeconds, motion:media.motion},
+        production: {...media.inspection, duration_seconds: media.durationSeconds, motion:media.motion,
+          scenes: media.inspection.scenes.map((scene, i) => ({...evidenceMap[i], ...scene}))},
         selected_at: selected.as_of, creative_direction: {
         videoLook: direction.videoLook, noteCover: direction.noteCover, source: direction.source, firstLine: firstLine(draft),
         ...(draft.hook_lenses ? {hooks: draft.hook_lenses} : {}),
@@ -395,7 +407,11 @@ ${practiceProblems.join('\n')}`);
       .filter(path => path.startsWith(`${id}/${folder}/`))
       .map(path => relative(root, join(delivery.directory, path)));
     const publicFiles = { douyin: group('抖音'), xhs: group('小红书') };
-    json({ id, status: 'verified_export_not_published', files, delivery_sha256: deliveryDigest(delivery),
+    const selection = mapping(await readJson(join(delivery.directory, delivery.paths['selection.json']!)));
+    const practice = selection.practice === undefined ? undefined : mapping(selection.practice);
+    const original = practice ? practice.community ?? practice.peer : undefined;
+    const source_url = original ? evidenceUrl(mapping(original).url, 'practice.url') : undefined;
+    json({ id, status: 'verified_export_not_published', files, delivery_sha256: deliveryDigest(delivery), source_url,
       platform, public_files: platform ? publicFiles[platform] : publicFiles });
     return 0;
   }

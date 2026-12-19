@@ -68,6 +68,10 @@ test('creator board separates independent demand, editorial approval and visual 
   const checked = check();
   assert.equal(checked.status,0,checked.stderr);
   assert.equal(JSON.parse(checked.stdout).decision,'preflight_passed');
+  const example = JSON.parse(checked.stdout).evidence_map.find((item:{beat:string})=>item.beat==='example');
+  assert.ok(example.note_pages.includes(4));
+  assert.ok(example.source_urls.length);
+  assert.ok(example.visual_proof);
   assert.ok(!('publish_checklist' in JSON.parse(checked.stdout)));
   const invalid = structuredClone(episode);
   delete invalid.scenes[1].visual_action;
@@ -130,13 +134,15 @@ test('isolated automatic local handoff, legacy records, observed metrics, edits,
     await writeFile(join(assembled,name),'fixture bytes for hash only');
   }
   await writeFile(join(assembled,'editorial.json'),JSON.stringify(episode));
-  await writeFile(join(assembled,'selection.json'),JSON.stringify({board_version:'7.0.0',selection_brief:{content_pillar:'pitfall'}}));
+  const practice = (await load('board.creator.json')).topics[0].practice;
+  await writeFile(join(assembled,'selection.json'),JSON.stringify({board_version:'7.0.0',practice,selection_brief:{content_pillar:'pitfall'}}));
   await exportLifeDelivery({assembled,id:content_id,outputDir:join(dir,'output'),state:'exported_not_published',date:'2026-12-04'});
   const verified = run('verify','--id',content_id);
   assert.equal(verified.status,0,verified.stderr);
   const handoff = JSON.parse(verified.stdout);
   assert.equal(handoff.status,'verified_export_not_published');
   assert.equal(handoff.files,12);
+  assert.equal(handoff.source_url,practice.community.url);
   const folder = join('output','2026-12-04',content_id);
   assert.deepEqual(handoff.public_files,{
     douyin:['封面.jpg','成片.mp4','发布素材.md'].map(name=>join(folder,'抖音',name)),

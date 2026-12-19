@@ -20,6 +20,8 @@ npm run life -- verify --id <id>
 
 本轮用 [7.0.0 选题板](../tests/life/board.creator.json)和 [2.0.0 扩展稿件](../tests/life/episode.creator.json)。`content_pillar` 记录任务、工作流、踩坑或新发现，`pillar` 继续表示应用场景。只有 `selection_brief.decision=greenlight` 才制作。`check --episode` 可单独校稿，配音前带 `--board` 复核入围资格、两端承诺、机制和例子引用、正文事实、可见证据与可选实测回执。通过会返回 `preflight_passed`，实际 `run` 重新检查。夹具通过不授予正式制作资格。
 
+带板检查还会输出 `evidence_map`。按镜号核对画面中应出现的文字或差异（`visual_proof`）、事实（`claim_ids`）、出处（`source_urls`）和共用这些事实的图文页（`note_pages`）。例如例子镜显示门牌时，检查少掉的那个数字是否看得见，图文是否指导读者回看原文。没有引用的承接镜保留空数组。映射只表示稿件中的关联，仍需看图确认。
+
 见 [选题与来源记录工作流](ai-practice-workflow.md)和[主 Skill 采集规范](../.pi/skills/life-video-pipeline/references/topic-research.md)。`npm run life -- sources` 给出按平台、任务和信号用途拆开的采集路线，不会自行爬取；登录不可达时回退其他公开入口。`select` 返回 `selection_brief`，把任务、可演示差异、第一步和边界一起交给写作；用 `audience_fit` 看门槛与日常场景，`source_coverage` 只汇报提交材料，不是全网采样；条目分数不是传播预测。来源、官方事实与可选测试范围分开记入内部档案；两端分享从原帖整理的方法、条件和替代步骤，不写成创作者亲历。没有本机实测时，不使用“亲测”等表述；原帖链接随交付提供。公开文案、图片和视频不加「自造」「自绘示意」「练习页」「不是软件截图」等样本制作标签，样本性质与实测范围如实留内部；不因此假称真实案例、实拍界面或亲历。孩子、健康、财务和涉及敏感数据的主题仍按风险审查，不能以 AI 工具包装绕过。
 
 ## 已确认的配音基线
@@ -54,7 +56,11 @@ npm run life -- verify --id <id>
 
 每期先按[选题与主题路由](../.pi/skills/life-video-pipeline/references/theme-routing.md)选择视觉方向：文件操作可用 clean，文字核对用 editorial，数字整理用 dashboard，创作用 creative，入门步骤用 friendly；以本期任务和阅读难点决定，不由工具名称或 AI 标签决定。主 Skill 自行读取 OpenMotion、motion-design-skill，以及适用且许可满足时的 onetake，分别落实主题、焦点与承接。选择理由、实际参考及镜头字段记入本轮 `visual-direction.md` 或已有设计记录，配音前对照样张核对；主题名称不是新增渲染预设。
 
-用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。特别是结果镜之后，机制镜仍要展示参与判断的文字、单位或文件，避免再切回无信息的图标。目标是观众看得出哪一处改变了，而不是每一层都在动。让强调落在决定下一步的可见那一行；口播解释条件和行动，别同时在说明区把它完整再念一遍。画质、排版或工具界面需要看清具体细节时，可在面板引用经过哈希核验的[同尺度本地 PNG 裁片](../.pi/skills/life-video-pipeline/references/visual-recipes.md#需要看见真实差异时用本地证据裁片)；样张和视频共用该画面。`storyboard` 使用交付用的版式和字体，在配音前输出抖音停稳分镜 PNG（含每镜最长字幕），以及 `小红书/` 下的五页 JPG 和一张备选封面。预览目录须为项目内的新目录。比较两张封面并在稿件锁定 `video_look` 与 `xhs_cards[0].cover_layout`。常见选择包括并列对照、档案、字体海报和接触表；旧稿的两种布局仍支持。开稿前用 `life direction --board <topics.json> --id <ID>` 取两端开头备选、`hooks.writing_brief` 和最近四条生产记录。旧稿若暂缺 `xhs_cards`，仍可查看抖音样张。详见[图文样张检查](../.pi/skills/life-video-pipeline/references/image-note.md#配音前看五页样张)。
+用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。特别是结果镜之后，机制镜仍要展示参与判断的文字、单位或文件，避免再切回无信息的图标。目标是观众看得出哪一处改变了，而不是每一层都在动。让强调落在决定下一步的可见那一行；口播解释条件和行动，别同时在说明区把它完整再念一遍。画质、排版或工具界面需要看清具体细节时，可在面板引用经过哈希核验的[同尺度本地 PNG 裁片](../.pi/skills/life-video-pipeline/references/visual-recipes.md#需要看见真实差异时用本地证据裁片)；样张和视频共用该画面。`storyboard` 使用交付用的版式和字体，在配音前输出抖音停稳分镜 PNG（含每镜最长字幕），以及 `小红书/` 下的五页 JPG 和一张备选封面。预览目录须为项目内的新目录。
+
+`layout` 和成图共用已选主题与断行。第二页的 `comparison_layout` 标出左右双栏或上下对照。打开 `storyboard` 返回的 `overview.muted`（去字幕分镜.png）看每格 360 像素宽的主体区，检查只看画面能否判断下一步。`overview.note`（图文总览.png）并排显示五页与备选首图。两份总览仅供内部查看。逐镜原图用于检查最长字幕、安全区和小字。旧稿缺图文时只生成视频分镜和对应总览。
+
+比较两张封面并在稿件锁定 `video_look` 与 `xhs_cards[0].cover_layout`。常见选择包括并列对照、档案、字体海报和接触表；旧稿的两种布局仍支持。开稿前用 `life direction --board <topics.json> --id <ID>` 取两端开头备选、`hooks.writing_brief` 和最近四条生产记录。旧稿若暂缺 `xhs_cards`，仍可查看抖音样张。详见[图文样张检查](../.pi/skills/life-video-pipeline/references/image-note.md#配音前看五页样张)。
 
 - 使用仓库现有 Node.js、含 `drawtext` 的 FFmpeg、FFprobe、项目字体和上述已确认配音配置。
 - 可信本地 TTS 适配器支持两种调用：参数单独传入 `{language}`、UTF-8 `{textFile}` 与 `{output}`，或只传一个 `{jobFile}` 批量合成；不能混用或重复占位符。批量 JSON 为 `{schema_version:"1.0.0", language, segments:[{id,text,output}]}`，适配器必须逐项生成 PCM WAV，缺失、静音或超长仍会阻断。配置不是外部稿件，不能来自不可信内容，也不把旁白拼入命令。
@@ -68,9 +74,11 @@ npm run life -- verify --id <id>
 
 life verify 按日期定位并校验 8.0.0 本地回执（含抖音封面），并继续支持无封面的 7.0.0 回执；更早版本保持原样。未交付旧稿需按现行规则补齐来源记录和五页图文；本机实测仅在确实做过时记录，不重置原始证据时间。preview 同样出两种格式但不可登记。
 
+内部 `selection.json` 在 `production.scenes` 保存上面的画面和出处对应关系，`cues` 为逐句时间。起止毫秒与 SRT 共用视频帧边界，`spoken_ms` 来自原始 WAV，差值来自补到完整帧。收到 CosyVoice3 的批量回执后，渲染器核对逐句 ID、路径和数量，在清理临时作业前把模型、后端、计数和资源摘要写入 `production.voice`。回执不匹配会中止本轮导出。无回执的通用音频提供方不填此字段。
+
 ## 发布与复盘
 
-常规制作由主技能自行选题、改稿、看样张和选封面，遇到 `review_queue` 跳过并继续选题。`verify` 一次核对两端路径、文件清单与 SHA-256。成功返回 `verified_export_not_published`，按 `public_files` 两组项目相对路径交付，无需人工确认。`files` 包括内部证据，`delivery_sha256` 对应整套文件哈希。失败时按原因修复或报告缺口，不能以确认代替校验。平台声明和历史记录见[经营手册](creator-business.md)。工具不登录、发布或连接账号。
+常规制作由主技能自行选题、改稿、看样张和选封面，遇到 `review_queue` 跳过并继续选题。`verify` 一次核对两端路径、文件清单与 SHA-256。成功返回 `verified_export_not_published`，按 `public_files` 两组项目相对路径交付，无需人工确认。`source_url` 给出已有的社区原帖或同行原作链接。旧回执缺少原帖字段时查内部来源。`files` 包括内部证据，`delivery_sha256` 对应整套文件哈希。失败时按原因修复或报告缺口，不能以确认代替校验。平台声明和历史记录见[经营手册](creator-business.md)。工具不登录、发布或连接账号。
 
 发布后可使用 [发布数据复盘](life-metrics.md) 追加真实数据快照，并生成按平台、内容支柱与观察时长分组的报告。第 7 天千赞达标单独按平台统计，同时观察收藏和关注转化；没有实际观测就不下结论。数据只保存在本机 `input/life/metrics/`，不会改动正式交付回执。
 

@@ -25,6 +25,14 @@ test('layout returns actual video and image-note lines without starting TTS', ()
   assert.ok(layout.scenes[0].captions.flat().join('').includes('清晰原图'));
   assert.equal(layout.note[3].role, 'example');
   assert.equal(layout.note.length, 5);
+  const creator = cli('layout','--episode','tests/life/episode.creator.json');
+  assert.equal(creator.status,0,creator.stderr);
+  const {note} = JSON.parse(creator.stdout);
+  const page = note[1];
+  assert.deepEqual(note[4].detail, ['装了 Tesseract 可用它，', '不想安装就试相册识字。']);
+  assert.equal(page.comparison_layout, 'columns');
+  assert.equal(page.items[0].text.length,2);
+  assert.equal(page.items[0].text.join(''),'文字发虚，先回到原消息找清晰图。');
   assert.equal(cli('layout', '--episode', '../missing.json').status, 1);
 });
 test('check identifies unsupported teaching visuals without blocking existing episodes', () => {
@@ -303,6 +311,14 @@ test('preview CLI exports video and verified note pages without a motion review 
     assert.equal(archived.production.scenes.length, episode.scenes.length);
     assert.ok(archived.production.peak_db > -90);
     assert.equal(archived.production.black_intervals, 0);
+    assert.equal(archived.production.voice, undefined, 'fixture audio has no model receipt');
+    const timeline = archived.production.scenes;
+    assert.equal(timeline[0].visual_proof, episode.scenes[0].visual_action.visual_proof);
+    assert.ok(timeline[2].note_pages.includes(3));
+    assert.ok(timeline[3].note_pages.includes(4));
+    assert.deepEqual(timeline[0].cues[0], {id:'s0-c0',start_ms:0,end_ms:600,spoken_ms:600});
+    assert.equal(timeline[1].cues[0].start_ms, timeline[0].cues.at(-1).end_ms);
+    assert.equal(timeline.at(-1).cues.at(-1).end_ms, Math.round(timeline.at(-1).end_frame*1000/30));
     const publishingCopy = await readFile(join(delivery.directory, id, '抖音', '发布素材.md'), 'utf8');
     assert.ok(publishingCopy.includes(episode.copy.douyin.title));
     assert.doesNotMatch(publishingCopy, /Reddit 原帖|独立复现|原帖作者/);
