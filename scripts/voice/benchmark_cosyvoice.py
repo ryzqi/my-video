@@ -27,6 +27,21 @@ ZH_CASE = ("请用自然、轻快的日常聊天语气，稍快的语速说话�
         "你可以先用手机拍下冰箱里的食材，下班去超市的时候，就知道家里还有什么。",
         "如果你下班路过超市，可以先看看冰箱照片，再把买回来的蔬菜按这几天打算做的菜分开放。这样做饭的时候，拿出要用的那一份，就能直接洗和切。",
     ])
+# 固定的四十句覆盖短停顿、数字、长句与不同上下文，按原顺序交给生活视频正式入口。
+LIFE_ZH = [*ZH_CASE[1],
+    "打开这张截图，先找日期。", "把周一到周五的安排按天排好。", "有两条记录没有写时间，先把它们单独列出来。",
+    "同名的文件，哪一份才是今天改的？", "先看修改时间，再打开对一下页眉。", "把旧版移到旁边，确认新文件能打开再继续。",
+    "表格里有三行空白。", "先选中整列，在筛选里只看空白项。", "如果只选了第一行，下面那些记录就不会跟着变。",
+    "这里有一张手写清单。", "先把照片摆正，让四个角都在画面里。", "放大看第二行，那里写的是两盒，识别结果却只有一盒。",
+    "把这段录音转成文字。", "谁来做，什么时候交，分成两列。", "录音里没提到负责人，就把那一栏留空，等开会时再问。",
+    "现在看右下角。", "导出之前，检查一下图上有没有地址和电话。", "如果有，只截取要用的那一块，剩下的内容留在本地。",
+    "这两张图哪里不一样？", "对齐左上角的标题，再看下面的小字。", "原图和导出的图片都放到同样大小，就能看出哪一行变糊了。",
+    "先听第一句。", "等这句话说完，字幕再换到下一行。", "语音里的数字和字幕对不上时，先回到原表核对单位。",
+    "把三份文档放在一起。", "只找其中写了截止时间的那一段。", "点开引用，看看前一句有没有附加条件，再把日期填到日历上。",
+    "再试一次。", "把查询范围从本周改成上周。", "如果结果里还出现今天的记录，检查一下筛选条件有没有保存。",
+    "手机上再看一遍。", "标题太长，就把用途放在前面。", "把这张卡片单独存下来，明天照着上面的顺序再试一遍。",
+    "最后回到原文件。", "先看总行数，再看第一行和最后一行。", "要是中间少了一页，先补齐那一页，再重新导出完整的文档。",
+]
 # graph, TensorRT, cuDNN, 非流式批量：各项均由正式适配器报告是否真正生效。
 PROFILES = {
     "baseline": (False, False, False, False),
@@ -45,7 +60,8 @@ def write_json(path: Path, data) -> None:
 
 
 def fingerprint() -> dict:
-    paths = [ROOT / "config/pipeline.json", ROOT / "pyproject.toml"]
+    paths = [Path(__file__).resolve(), ROOT / "config/pipeline.json", ROOT / "pyproject.toml",
+             ROOT / "scripts/life/tts-cosyvoice.ts", ROOT / "config/life.cosyvoice.example.json"]
     paths.extend(sorted((ROOT / "scripts/voice/engines").glob("*.py")))
     return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
 
@@ -92,11 +108,14 @@ def validate_audio(receipt: dict) -> list[dict]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profiles", nargs="+", choices=PROFILES, default=["baseline", "accelerated"])
+    parser.add_argument("--profiles", nargs="+", choices=PROFILES)
+    parser.add_argument("--life-40", action="store_true", help="用固定的生活视频批量入口实测中文 40 句")
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--graph-max-tokens", type=int, default=1024)
     parser.add_argument("--output", help="项目内新目录；已有目录不覆盖")
     args = parser.parse_args()
+    if args.life_40 and (args.profiles or args.graph_max_tokens != 1024):
+        parser.error("--life-40 使用生活视频正式配置，不能指定其他 profile 或 KV 容量")
     if Path.cwd() != ROOT:
         parser.error(f"请在项目根目录运行：{ROOT}")
     if args.repeats < 1 or args.graph_max_tokens < 2:
@@ -113,30 +132,37 @@ def main() -> int:
               "versions": {name: version(name) for name in ("torch", "transformers", "onnxruntime", "tensorrt-cu12-bindings")},
               "sources": fingerprint(), "runs": []}
     for repeat in range(1, args.repeats + 1):
-        for profile in args.profiles:
+        for profile in (["life-40"] if args.life_40 else args.profiles or ["baseline", "accelerated"]):
             name = f"{profile}-zh-{repeat}"
             work = folder / name
             work.mkdir()
             temp = work / "tmp"
             temp.mkdir()
-            engine = copy.deepcopy(config["voice"]["engines"]["cosyvoice3"])
-            engine.update(name="cosyvoice3", speed=1.05)
-            graph, trt, cudnn, batch = PROFILES[profile]
-            instruction, texts = ZH_CASE
-            engine["settings"].update(cuda_graph=graph, tensorrt=trt, cudnn=cudnn,
-                                      batch_synthesis=batch, cuda_graph_max_tokens=args.graph_max_tokens,
-                                      prompt_prefix="You are a helpful assistant. ", instruct=instruction + "<|endofprompt|>")
             env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="",
                        OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", CUDA_MODULE_LOADING="LAZY")
             env.update(dict.fromkeys(("TMP", "TEMP", "TMPDIR"), str(temp)))
             env.update(dict.fromkeys(("HOME", "USERPROFILE"), str(ROOT / ".cache/home")))
             env["CUDA_CACHE_PATH"] = str(ROOT / ".cache/cuda")
             job = work / "job.json"
-            write_json(job, {"job_version": "1.0.0", "engine": engine, "audio_trim": config["content"]["audio_trim"],
-                             "segments": [{"id": str(i), "speech_text": text, "out_path": str(work / f"{i}.wav")}
-                                          for i, text in enumerate(texts)]})
-            command = [sys.executable, "-X", f"pycache_prefix={ROOT / '.cache/python'}", str(ROOT / engine["script"]),
-                       "--job", str(job), "--device", "cuda", "--fallback", "cuda"]
+            if args.life_40:
+                texts = LIFE_ZH
+                write_json(job, {"schema_version": "1.0.0", "language": "zh-CN",
+                                 "segments": [{"id": f"s{i}-c1", "text": text, "output": str(work / f"{i}.wav")}
+                                              for i, text in enumerate(texts, 1)]})
+                command = ["node", "scripts/life/tts-cosyvoice.ts", str(job)]
+            else:
+                engine = copy.deepcopy(config["voice"]["engines"]["cosyvoice3"])
+                engine.update(name="cosyvoice3", speed=1.05)
+                graph, trt, cudnn, batch = PROFILES[profile]
+                instruction, texts = ZH_CASE
+                engine["settings"].update(cuda_graph=graph, tensorrt=trt, cudnn=cudnn,
+                                          batch_synthesis=batch, cuda_graph_max_tokens=args.graph_max_tokens,
+                                          prompt_prefix="You are a helpful assistant. ", instruct=instruction + "<|endofprompt|>")
+                write_json(job, {"job_version": "1.0.0", "engine": engine, "audio_trim": config["content"]["audio_trim"],
+                                 "segments": [{"id": str(i), "speech_text": text, "out_path": str(work / f"{i}.wav")}
+                                              for i, text in enumerate(texts)]})
+                command = [sys.executable, "-X", f"pycache_prefix={ROOT / '.cache/python'}", str(ROOT / engine["script"]),
+                           "--job", str(job), "--device", "cuda", "--fallback", "cuda"]
             samples: list[int] = []
             memory: list[dict[str, int]] = []
             errors: list[str] = []
@@ -145,7 +171,8 @@ def main() -> int:
             monitor.start()
             print(f"start {name}", flush=True)
             started = time.perf_counter()
-            entry = {"name": name, "profile": profile, "language": "zh", "repeat": repeat}
+            entry = {"name": name, "profile": profile, "language": "zh", "repeat": repeat, "command": command,
+                     "text_sha256": hashlib.sha256(json.dumps(texts).encode()).hexdigest()}
             try:
                 with (work / "run.log").open("w", encoding="utf-8") as log:
                     process = subprocess.run(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=570)
@@ -174,7 +201,7 @@ def main() -> int:
                     write_json(folder / "benchmark.json", report)
                     print(json.dumps(entry, ensure_ascii=False), flush=True)
                     continue
-                entry.update({key: receipt[key] for key in ("load_s", "peak_vram_mib", "peak_vram_reserved_mib", "acoustic", "decoder", "synthesis", "failures")})
+                entry.update({key: receipt[key] for key in ("device_used", "load_s", "peak_vram_mib", "peak_vram_reserved_mib", "acoustic", "decoder", "synthesis", "failures")})
                 entry["synthesis_wall_s"] = round(sum(s["wall_s"] for s in receipt["segments"]), 3)
                 entry["audio_s"] = round(sum(s["audio_duration_s"] for s in receipt["segments"]), 3)
                 if entry["audio_s"]:
@@ -182,8 +209,9 @@ def main() -> int:
                 if entry["exit_code"] == 0:
                     try:
                         entry["audio_checks"] = validate_audio(receipt)
-                        if len(entry["audio_checks"]) != len(texts):
-                            raise ValueError("合成句子数量不足")
+                        expected = [f"s{i + 1}-c1" if args.life_40 else str(i) for i in range(len(texts))]
+                        if receipt["failures"] or [row["id"] for row in entry["audio_checks"]] != expected:
+                            raise ValueError("合成回执存在失败或句子数量、顺序不符")
                     except (OSError, ValueError, wave.Error, EOFError) as exc:
                         entry["error"] = str(exc)
             else:

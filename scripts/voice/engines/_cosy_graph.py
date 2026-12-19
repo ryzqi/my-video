@@ -6,6 +6,17 @@ from typing import cast
 import torch
 from torch.cuda.streams import Stream
 from transformers.cache_utils import DynamicCache, StaticCache
+from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
+
+
+def _grouped_sdpa(module, query, key, value, attention_mask, *, scaling, **kwargs):
+    # 一次只解码一个位置。每组 query 共享相同的已见位置，不需要把 KV 从 2 头复制成 14 头。
+    batch, heads, _, dim = query.shape
+    grouped = query.reshape(batch, key.shape[1], module.num_key_value_groups, dim)
+    output = torch.nn.functional.scaled_dot_product_attention(
+        grouped, key, value, attn_mask=attention_mask, scale=scaling,
+    )
+    return output.reshape(batch, 1, heads, dim), None
 
 
 class CudaGraphDecoder:
@@ -28,13 +39,24 @@ class CudaGraphDecoder:
         # torch 2.3 的扩展 __new__ 标注只返回基类，实际对象仍是 Stream。
         stream = cast(Stream, Stream())
         stream.wait_stream(torch.cuda.current_stream())
-        # PyTorch 2.3 要求先在旁路 stream 预热；固定地址缓冲随后才能安全捕获。
-        with torch.cuda.stream(stream):
-            for _ in range(3):
-                self._forward()
-        torch.cuda.current_stream().wait_stream(stream)
-        with torch.cuda.graph(self.graph, stream=stream):
-            self.output = self._forward()
+        config = backbone.config
+        original = config._attn_implementation
+        self.grouped_kv = original == "sdpa" and config.num_key_value_heads < config.num_attention_heads
+        # 仅捕获单步图时切换；多位置首步和超长句保留上游 SDPA 与因果掩码。
+        if self.grouped_kv:
+            ALL_ATTENTION_FUNCTIONS["cosyvoice3_step"] = _grouped_sdpa
+            config._attn_implementation = "cosyvoice3_step"
+        try:
+            with torch.cuda.stream(stream):
+                for _ in range(3):
+                    self._forward()
+            torch.cuda.current_stream().wait_stream(stream)
+            with torch.cuda.graph(self.graph, stream=stream):
+                self.output = self._forward()
+        finally:
+            if self.grouped_kv:
+                config._attn_implementation = original
+                del ALL_ATTENTION_FUNCTIONS["cosyvoice3_step"]
         self.cache.reset()
         torch.cuda.synchronize()
 

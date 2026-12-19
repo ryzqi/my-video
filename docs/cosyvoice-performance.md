@@ -6,7 +6,7 @@
 
 - CPU：Intel Core i7-12700H，14 核、20 线程。
 - 内存：31.69 GiB；本次 Windows 提交上限同为 31.69 GiB，未配置分页文件。
-- GPU：RTX 3060 Laptop，6 GB，计算能力 8.6；驱动 616.56。桌面与其他应用会占用部分显存。
+- GPU：RTX 3060 Laptop，6 GB，计算能力 8.6；2026-12-20 实测驱动 617.14。桌面与其他应用会占用部分显存。
 - Python 3.12.14、PyTorch 2.3.1+cu121、CUDA 12.1、cuDNN 8.9.7、Transformers 4.51.3、TensorRT 10.13.3.9。
 - 固定模型：`FunAudioLLM/Fun-CosyVoice3-0.5B-2512`，参考音为 `third_party/cosyvoice/asset/zero_shot_prompt.wav`。
 
@@ -37,15 +37,33 @@ Windows 可提交内存只作记录，没有固定门槛。保留独立显存检
 - 当前安装未提供 FlashAttention、Triton、vLLM、bitsandbytes 或 torchao。PyTorch 实际报告未编译 Flash Attention；已有 SDPA 不等于启用了 FlashAttention 内核。
 - 不进行未经验证的低位量化、采样精度修改、模型替换、额外并行模型实例或升级整套 CUDA/PyTorch。6 GB 显存及有限提交额度下，并发装载还会减少稳定余量。
 
+## 2026-12-20 正式中文批量实测
+
+同一台机器、同一套引擎参数、中文 40 句原序输入。运行 `--life-40` 会调用 `scripts/life/tts-cosyvoice.ts`。每轮启动独立进程，每个批次只加载一次模型。两组都在磁盘缓存已预热后连测两轮。首次冷启动、单项试验和补充复测分别存档，均未混入下表。见[逐轮精简记录](benchmarks/cosyvoice-2026-12-20.json)中的 `before-warm` 与 `defer`。
+
+| 指标 | 优化前两轮 | 优化后两轮 |
+| --- | --- | --- |
+| 整批进程用时（秒） | 52.608 / 53.782 | 48.918 / 51.477 |
+| 模型加载（秒） | 6.52 / 6.88 | 5.57 / 5.75 |
+| 逐句合成用时之和（秒） | 36.865 / 37.178 | 35.274 / 35.690 |
+| 合成用时 ÷ 语音时长 | 0.3101 / 0.3127 | 0.2967 / 0.3002 |
+| PyTorch 合成期峰值，已分配 / 已预留（MiB） | 1317.4 / 1826 | 1319.7 / 1764 |
+| 整卡显存采样峰值（MiB） | 3958 / 3958 | 3894 / 3988 |
+
+每轮音频共 118.88 秒，40 份单声道 24 kHz PCM WAV 逐句哈希相同。每轮 TensorRT 求解 40 次，PyTorch 回退 0 次，CUDA Graph 解码 3159 个 token，未溢出。两轮均值按进程计缩短 5.6%，按合成计缩短 4.2%。整卡峰值包含桌面及其他进程，未观察到稳定下降。这组数据只反映本机与这组语句。
+
+- 在 Qwen2 的单位置 CUDA Graph 内，14 个查询头按 2 个键值头分组，复用位置掩码，省掉逐次扩展 KV 的副本。多位置首步和超出 1024 容量后的普通解码沿用原路径。用 `decoder.grouped_kv` 核对实际启用情况。
+- 开启 TensorRT 时，仍严格加载声学估计器的映射权重，暂留在 CPU 上。只有计划不可用或求解失败时才转为 FP16 搬卡。缺计划、加载失败、越界和执行失败都记录原因和真实求解次数。未改模型、采样、音色、语速、指令、显存门槛或系统设置。
+
 ## 复测
 
 命令均在项目根执行；输出目录必须是项目 `.scratch` 下尚不存在的新目录。正式适配器仍使用本地固定模型，不下载或发布内容。
 
 ```powershell
 Set-Location 'G:\mmm'
-.\.venv\Scripts\python.exe -X pycache_prefix=G:/mmm/.cache/python scripts/voice/benchmark_cosyvoice.py --profiles baseline batch --repeats 2
+.\.venv\Scripts\python.exe -X pycache_prefix=G:/mmm/.cache/python -X utf8 scripts/voice/benchmark_cosyvoice.py --life-40 --repeats 2
 npm run typecheck
 npm run test:voice
 ```
 
-基准程序记录依赖版本、源码与配置指纹、实际后端、逐句音频哈希、PyTorch 分配及预留显存、总 GPU 峰值和 Windows 最低提交额度。音频验证使用标准库，避免测量进程额外加载 NumPy/BLAS。离线回归使用小型真实 Qwen2 与上游接口，验证解码、采样、Graph 复用/溢出、批量错误传播、TensorRT 回退，以及低提交额度或内存采样失败时仍继续 CUDA 初始化，不替代正式模型实测。
+如需单独比较加速开关，用 `--profiles baseline batch` 替换 `--life-40`。该模式只有四句，不能用作正式 40 句验证。基准程序记录依赖版本、源码与配置指纹、实际后端、逐句音频哈希、PyTorch 分配及预留显存、总 GPU 峰值和 Windows 最低提交额度。音频验证使用标准库，避免测量进程额外加载 NumPy/BLAS。离线回归使用小型真实 Qwen2 与上游接口，验证解码、采样、Graph 复用/溢出、批量错误传播、TensorRT 回退，以及低提交额度或内存采样失败时仍继续 CUDA 初始化，不替代正式模型实测。

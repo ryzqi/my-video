@@ -23,7 +23,7 @@ _MODEL_ATTRS = ("llm", "flow", "hift")
 _EXPECTED_PARAMS = ["self", "llm_model", "flow_model", "hift_model"]
 
 
-def install_half_loader(device: torch.device) -> None:
+def install_half_loader(device: torch.device, *, defer_estimator: bool = False) -> None:
     """让 `CosyVoice3Model.load` 变成「mmap 读权重 → 替换参数 → 转 fp16 → 搬到 device」。
 
     必须在 `AutoModel(...)` 之前调用（构造时就会调 `load`）。
@@ -62,8 +62,16 @@ def install_half_loader(device: torch.device) -> None:
                         # checkpoint 的输入、输出词表本就共用同一块存储。assign 后逐模块搬卡会复制两份。
                         shared_head = head
                         shared_head.weight = None
-                # 合并转精度和搬卡，避免先在 CPU 上额外分配一份半精度大张量。
-                module.to(device=real_device, dtype=torch.float16).eval()
+                # TensorRT 正常运行时无需读取这一块权重。保留严格校验过的 mmap，
+                # 回退到 PyTorch 时再一次性转换精度并搬卡，避免 GPU→CPU 往返。
+                deferred = name == "flow" and defer_estimator
+                if deferred:
+                    estimator = module.decoder.estimator
+                    module.decoder.estimator = None
+                module.to(device=real_device, dtype=torch.float16)
+                if deferred:
+                    module.decoder.estimator = estimator
+                module.eval()
                 if shared_head is not None:
                     shared_head.weight = module.llm.model.get_input_embeddings().weight
                 gc.collect()

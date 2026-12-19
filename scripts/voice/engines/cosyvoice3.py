@@ -226,12 +226,13 @@ def main() -> int:
     # 而「这句话有没有被归一过」不能取决于网络。副本由 scripts/voice/fetch_wetext_fsts.py 固定。
     wetext_source = wetext_local.use_local_fsts()
     contract.log(f"文本归一前端源={wetext_source}")
+    use_trt = use_half_weights and settings.get("tensorrt", False)
     if use_half_weights:
         # 必须在 AutoModel 之前装：构造时就会调 CosyVoice3Model.load。
         try:
             import _half_load as half_load
 
-            half_load.install_half_loader(torch.device("cuda"))
+            half_load.install_half_loader(torch.device("cuda"), defer_estimator=use_trt)
         except RuntimeError as exc:
             contract.log(f"半精度加载路径不可用：{exc}")
             return 3
@@ -244,7 +245,7 @@ def main() -> int:
             graph_max_tokens=graph_max_tokens, log=contract.log,
         )
         acoustic = {"backend": "pytorch"}
-        if use_half_weights and settings.get("tensorrt", False):
+        if use_trt:
             from _cosy_trt import enable_tensorrt
 
             acoustic = enable_tensorrt(model.model, model_dir, contract.PROJECT_ROOT / ".cache/cosyvoice-trt", contract.log)

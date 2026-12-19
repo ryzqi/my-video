@@ -150,38 +150,29 @@ def enable_tensorrt(model, model_dir: Path, cache: Path, log) -> AcousticStatus:
     import torch
 
     status: AcousticStatus = {"backend": "pytorch", "trt_solves": 0, "pytorch_solves": 0}
+    decoder = model.flow.decoder
+    device = model.device
+    estimator = decoder.estimator
+    original_solve = decoder.solve_euler
+    wrapper = None
     try:
         plan = engine_path(model_dir, cache)
         if not plan.is_file():
             raise FileNotFoundError(f"本机模型、GPU、版本及 profile 对应的计划不存在：{plan.name}")
-    except OSError as exc:
-        log(f"声学后端 PyTorch：{exc}")
-        status["fallback_reason"] = str(exc)
-        return status
-
-    decoder = model.flow.decoder
-    device = model.device
-    estimator = decoder.estimator.cpu()
-    gc.collect()
-    torch.cuda.empty_cache()
-    # 退出异常处理块再搬回显卡，让异常栈里的未完成引擎先释放显存。
-    try:
+        torch.cuda.empty_cache()
         wrapper = _context(plan, device)
     except (ImportError, OSError, RuntimeError, AssertionError, ValueError) as exc:
         log(f"TensorRT 不可用，声学后端恢复 PyTorch：{exc}")
         status["fallback_reason"] = str(exc)
-        wrapper = None
+    # 退出异常处理块再搬卡，让异常栈中的引擎先释放显存。所有路径都统计实际求解次数。
     if wrapper is None:
         gc.collect()
-        decoder.estimator.to(device)
-        return status
-
-    del decoder.estimator
-    decoder.estimator = wrapper
-    original_solve = decoder.solve_euler
-    status.update(backend="tensorrt", trt_solves=0, pytorch_solves=0, plan=plan.name,
-                  allocation="runtime_shapes", stream="pytorch_current", max_workspace_mib=0.0)
-    log(f"声学后端 TensorRT {TRT_VERSION} FP16，帧数 {PROFILE[0]}–{PROFILE[-1]}：{plan.name}")
+        estimator.to(device=device, dtype=torch.float16)
+    else:
+        decoder.estimator = wrapper
+        status.update(backend="tensorrt", plan=plan.name, allocation="runtime_shapes",
+                      stream="pytorch_current", max_workspace_mib=0.0)
+        log(f"声学后端 TensorRT {TRT_VERSION} FP16，帧数 {PROFILE[0]}–{PROFILE[-1]}：{plan.name}")
 
     def solve(x, *args, **kwargs):
         nonlocal wrapper
@@ -204,7 +195,7 @@ def enable_tensorrt(model, model_dir: Path, cache: Path, log) -> AcousticStatus:
             wrapper = None
             gc.collect()
             torch.cuda.empty_cache()
-            decoder.estimator = estimator.to(device)
+            decoder.estimator = estimator.to(device=device, dtype=torch.float16)
             status["backend"] = "tensorrt+pytorch" if status["trt_solves"] else "pytorch"
         result = original_solve(x, *args, **kwargs)
         status["pytorch_solves"] += 1

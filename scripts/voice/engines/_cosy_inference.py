@@ -143,7 +143,7 @@ def accelerate_decoder(language_model, *, cuda_graph: bool = False, graph_max_to
                 torch.cuda.empty_cache()
             else:
                 status.update(backend="cuda_graph", max_cache_tokens=graph_max_tokens,
-                              capture_s=round(time.perf_counter() - started, 3))
+                              grouped_kv=graph.grouped_kv, capture_s=round(time.perf_counter() - started, 3))
                 if log:
                     log(f"CUDA Graph 已捕获，KV 容量 {graph_max_tokens} tokens，跨句复用")
         use_graph = graph is not None and lm_input.shape[1] < graph_max_tokens

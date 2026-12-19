@@ -90,6 +90,27 @@ class InitializationTests(unittest.TestCase):
                     model.load(*paths)
         self.assertEqual(model.device, torch.device("cpu"))
 
+    def test_trt_keeps_estimator_mapped_until_fallback(self):
+        from _half_load import install_half_loader  # pyright: ignore[reportMissingImports]
+        from cosyvoice.cli.model import CosyVoice3Model  # pyright: ignore[reportMissingImports]
+        model = CosyVoice3Model.__new__(CosyVoice3Model)
+        model.device = torch.device("cpu")
+        model.llm, model.flow, model.hift = small_model(), torch.nn.Linear(4, 4), torch.nn.Linear(4, 4)
+        model.flow.decoder = torch.nn.Module()
+        model.flow.decoder.estimator = torch.nn.Linear(4, 4)
+        with TemporaryDirectory(dir=ROOT / ".scratch") as temp:
+            paths = [str(Path(temp) / f"{name}.pt") for name in ("llm", "flow", "hift")]
+            for module, path in zip((model.llm, model.flow, model.hift), paths, strict=True):
+                torch.save(module.state_dict(), path)
+            # 保留上游 load 签名，退出测试时还原。
+            with patch.object(CosyVoice3Model, "load", CosyVoice3Model.load):
+                install_half_loader(torch.device("cpu"), defer_estimator=True)
+                model.load(*paths)
+            self.assertEqual(model.flow.weight.dtype, torch.float16)
+            self.assertEqual(model.flow.decoder.estimator.weight.dtype, torch.float32)
+            self.assertFalse(model.flow.decoder.estimator.training)
+            del model
+
 
 class DecoderTests(unittest.TestCase):
     def setUp(self):
@@ -289,6 +310,9 @@ class TensorRTFallbackTests(unittest.TestCase):
         self.assertEqual(status["backend"], "pytorch")
         self.assertIn("fallback_reason", status)
         self.assertIs(self.decoder.estimator, self.estimator)
+        self.decoder.solve_euler(torch.ones(1))
+        self.assertEqual(status["pytorch_solves"], 1)
+        self.estimator = self.decoder.estimator = torch.nn.Linear(4, 4)
         self.plan.write_bytes(b"invalid plan")
         with patch("_cosy_trt.engine_path", return_value=self.plan), \
                 patch("_cosy_trt._context", side_effect=ValueError("invalid FP16 interface")), \
@@ -296,6 +320,9 @@ class TensorRTFallbackTests(unittest.TestCase):
             status = enable_tensorrt(self.model, ROOT, ROOT, self.logs.append)
         self.assertEqual(status["fallback_reason"], "invalid FP16 interface")
         self.assertIs(self.decoder.estimator, self.estimator)
+        self.assertEqual(self.estimator.weight.dtype, torch.float16)
+        self.decoder.solve_euler(torch.ones(1, 4, dtype=torch.float16))
+        self.assertEqual(status["pytorch_solves"], 1)
 
     def test_out_of_profile_restores_pytorch_for_remaining_segments(self):
         wrapper = Mock(spec=torch.nn.Module, side_effect=lambda x: x + 1)
@@ -337,7 +364,10 @@ class CudaGraphTests(unittest.TestCase):
 
     @torch.inference_mode()
     def test_static_cache_reset_and_overflow_match_dynamic_cache(self):
-        graph = CudaGraphDecoder(self.model.llm.model.model, 16)
+        backbone = self.model.llm.model.model
+        graph = CudaGraphDecoder(backbone, 16)
+        self.assertTrue(graph.grouped_kv)
+        self.assertEqual(backbone.config._attn_implementation, "sdpa")
         # 两句使用同一张图，第二句提示更短；跨过容量后仍逐步比对全部隐藏层输出。
         for prefix in (7, 5):
             xs = torch.randn(1, prefix, 32, device="cuda", dtype=torch.float16)
@@ -375,6 +405,13 @@ class CudaGraphTests(unittest.TestCase):
         large = xs.repeat(1, 3, 1)
         self.assertEqual(len(list(self.model.inference_wrapper(large, 5, 1, 3, "large"))), 3)
         self.assertEqual(len(list(self.model.inference_wrapper(xs, 5, 1, 3, "reuse"))), 3)
+
+    def test_capture_failure_restores_sdpa(self):
+        backbone = self.model.llm.model.model
+        with patch.object(CudaGraphDecoder, "_forward", side_effect=RuntimeError("warmup failed")):
+            with self.assertRaisesRegex(RuntimeError, "warmup failed"):
+                CudaGraphDecoder(backbone, 16)
+        self.assertEqual(backbone.config._attn_implementation, "sdpa")
 
     def test_capture_failure_logs_and_runs_eager(self):
         events = []
