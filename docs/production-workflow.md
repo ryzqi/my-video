@@ -105,16 +105,3 @@ timeline/mix 按输入、输出和执行器指纹复用，render 不重复构建
 ## 验证范围
 
 `npm test` 覆盖类型、CLI、选择/站点、批量导入、工作流、最终交付、错误注入、robots、读音和对齐等回归。`npm run test:production` 使用真实本地页面、Chromium、FFmpeg 和 Remotion，检查采集、混音、渲染、实际比例、旋转/横屏负例、缓存复用和篡改阻断。`selftest` 另使用真实 CosyVoice3/FunASR 验证配音和对齐环境。夹具均不可正式交付，成功后删除自产视频和中间文件，失败保留现场。上述检查不证明真实第三方工具可用或平台上传成功。
-
-2026-12-03 优化后已在 `G:/mmm` 执行并通过：
-
-| 命令 | 实际结果 |
-| --- | --- |
-| `npm test` | 全量回归退出码 0；golden 暂无真实 case，仅证明结构检查通过 |
-| `npm run test:production` | 18 项通过；真实采集、12 秒渲染、媒体格式、解码、响度、缓存与篡改检查 |
-| `node src/cli.ts selftest` | 真实 CosyVoice3、FunASR 与 17.27 秒渲染通过；QA 整体通过，短夹具存在非阻断时长提示 |
-| `npm run typecheck`、`npm run test:workflow`、`npm run test:site` | 最后修订后分别通过类型检查、57 项工作流检查、15 项站点检查 |
-| `node scripts/maintenance/verify-skills.ts` | 核对现行技能入口和锁定文件完整性 |
-| `node src/cli.ts help` | 新入口、批量导入和按需封面帮助输出通过 |
-
-未执行正式选题生产或向抖音、小红书上传；未用夹具推断线上工具可用性或平台发布成功。

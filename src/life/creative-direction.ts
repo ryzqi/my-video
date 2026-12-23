@@ -1,6 +1,6 @@
+import { createHash } from 'node:crypto';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { LifeHookPair } from './attention.ts';
 import type { LifeEditorial, LifeNoteCoverLayout } from './editorial.ts';
 
 export const LIFE_VIDEO_LOOKS = ['documentary', 'proof-board', 'kinetic-type', 'studio', 'workflow'] as const;
@@ -13,9 +13,13 @@ export const LIFE_LOOK_PLAYBOOK = {
   workflow: { noteCover: 'field-guide', brief: '操作轨迹：展示按钮或对象从输入到下一状态，而不是连续翻卡' },
 } as const satisfies Record<LifeVideoLook, { noteCover: string; brief: string }>;
 
-export type CreativeSignature = { videoLook: LifeVideoLook; noteCover: LifeNoteCoverLayout };
-export type RecentLifeDirection = { id: string; signature: CreativeSignature; firstLine?: string; hooks?: LifeHookPair };
+export type CreativeSignature = { videoLook?: LifeVideoLook; noteCover: LifeNoteCoverLayout; composition?: 'canvas'; geometry?: string };
+export type RecentLifeDirection = {
+  id: string; signature: CreativeSignature; firstLine?: string; hooks?: {douyin:string; xhs:string};
+  premise_key?: string; task?: string; decision_hinge?: string; first_step?: string; payoff?: string;
+};
 export type LifeCreativeDirection = CreativeSignature & {
+  repeats_composition_of?: string;
   brief: string; source: 'author' | 'task'; evidence: string[]; recent: RecentLifeDirection[];
 };
 
@@ -25,6 +29,20 @@ type CreativeDraft = Pick<LifeEditorial, 'id' | 'scenes' | 'video_look' | 'xhs_c
 export function chooseLifeCreativeDirection(draft: CreativeDraft, history: readonly RecentLifeDirection[] = []): LifeCreativeDirection {
   const opening = draft.scenes[0]?.visual;
   const second = draft.scenes[1]?.visual;
+  const recent = history.filter(item => item.id !== draft.id).slice(0, 4);
+  if (opening?.canvas) {
+    // 忽略换字、换色和替换图片，比较整期的构图和移动路径。
+    const structure = draft.scenes.map(scene => scene.visual?.canvas?.layers.map(layer => [
+      layer.cue ?? 0, layer.from, layer.draw.map(cmd => cmd.slice(0,cmd[0] === 'text' ? -2 : -1)),
+    ]));
+    const geometry = createHash('sha256').update(JSON.stringify(structure)).digest('hex');
+    const repeated = recent.find(item => item.signature.geometry === geometry);
+    return {composition:'canvas',geometry,source:'author',recent,
+      noteCover:draft.xhs_cards?.[0]?.cover_layout ?? (opening.prop === 'photo' ? 'contact-sheet' : 'field-guide'),
+      brief:draft.scenes[0]?.visual_action?.viewer_question ?? draft.scenes[0]!.headline,
+      evidence:draft.scenes.flatMap(scene => scene.visual_action ? [scene.visual_action.visual_proof] : []),
+      ...(repeated ? {repeats_composition_of:repeated.id} : {})};
+  }
   const prop = opening?.prop;
   const photographic = prop === 'photo';
   const twoProofImages = opening?.layout === 'compare' && opening.panels?.filter(panel => panel.image_sha256).length === 2;
@@ -41,7 +59,6 @@ export function chooseLifeCreativeDirection(draft: CreativeDraft, history: reado
   if (pair) fit.set('proof-board', twoProofImages ? 12 : !photographic ? 10 : 6);
   if (procedure) fit.set('workflow', Math.max(fit.get('workflow') ?? 0, 8));
   if (!fit.size) { fit.set('kinetic-type', 9); fit.set('documentary', 6); }
-  const recent = history.filter(item => item.id !== draft.id).slice(0, 4);
   const coverFor = (look: LifeVideoLook): LifeNoteCoverLayout => draft.xhs_cards?.[0]?.cover_layout ?? (
     look === 'proof-board' && draft.xhs_cards?.[1]?.items.length !== 2
       ? 'field-guide' : LIFE_LOOK_PLAYBOOK[look].noteCover);
@@ -57,7 +74,20 @@ export function chooseLifeCreativeDirection(draft: CreativeDraft, history: reado
     source: draft.video_look ? 'author' : 'task', evidence, recent };
 }
 
-const knownCovers = ['headline-first', 'illustration-first', 'split-proof', 'type-poster', 'field-guide', 'contact-sheet'];
+const knownCovers = ['headline-first', 'illustration-first', 'split-proof', 'type-poster', 'field-guide', 'contact-sheet'] as const;
+
+type Candidate = {id:string;premise_key:string;selection_brief:{task:string;decision_hinge:string;first_step:string}};
+export function topicOverlap(candidate: Candidate, recent: readonly RecentLifeDirection[]) {
+  const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}\s]/gu,'');
+  return recent.flatMap(item => {
+    const fields: string[] = [];
+    if (candidate.premise_key === item.premise_key) fields.push('premise_key');
+    for (const key of ['task','decision_hinge','first_step'] as const) {
+      if (item[key] && normalize(item[key]) === normalize(candidate.selection_brief[key])) fields.push(key);
+    }
+    return fields.length ? [{id:item.id,fields}] : [];
+  });
+}
 const optionalDirectory = async (path: string) => {
   try { return (await lstat(path)).isDirectory(); }
   catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false; throw error; }
@@ -74,7 +104,7 @@ async function smallJson(path: string): Promise<Record<string, unknown> | undefi
 }
 
 /** Advisory: only completed production entries with direction metadata. Legacy or preview never count. */
-export async function readRecentLifeDirections(output: string, excludeId: string): Promise<RecentLifeDirection[]> {
+export async function readRecentLifeDirections(output: string, excludeId: string, limit = 4): Promise<RecentLifeDirection[]> {
   if (!(await optionalDirectory(output))) return [];
   const dates = (await readdir(output, { withFileTypes: true })).filter(entry =>
     entry.isDirectory() && /^\d{4}-\d{2}-\d{2}$/u.test(entry.name)).map(entry => entry.name).sort().reverse().slice(0, 14);
@@ -90,16 +120,36 @@ export async function readRecentLifeDirections(output: string, excludeId: string
       const receipt = await smallJson(join(dir, 'receipt.json'));
       if (receipt?.state !== 'exported_not_published' || receipt.id !== entry.name || receipt.date !== date) continue;
       const data = await smallJson(join(dir, 'selection.json'));
-      const value = data?.creative_direction as Partial<CreativeSignature> & {firstLine?: unknown; hooks?: RecentLifeDirection['hooks']} | undefined;
-      if (!value || !LIFE_VIDEO_LOOKS.includes(value.videoLook as LifeVideoLook) || !knownCovers.includes(value.noteCover ?? '')) continue;
-      const firstLine = typeof value.firstLine === 'string' ? value.firstLine.slice(0, 160) : undefined;
-      episodes.push({ id: entry.name, signature: { videoLook: value.videoLook!, noteCover: value.noteCover! },
-        ...(firstLine ? {firstLine} : {}), ...(value.hooks && typeof value.hooks === 'object' ? {hooks: value.hooks} : {}), at: typeof data?.selected_at === 'string' ? data.selected_at : '' });
+      if (!data) continue;
+      const value = data.creative_direction;
+      if (!value || typeof value !== 'object' || !('noteCover' in value)) continue;
+      const noteCover = knownCovers.find(name => name === value.noteCover);
+      const videoLook = 'videoLook' in value && LIFE_VIDEO_LOOKS.find(name => name === value.videoLook);
+      const geometry = 'geometry' in value && typeof value.geometry === 'string' && /^[a-f0-9]{64}$/u.test(value.geometry) ? value.geometry : undefined;
+      if (!noteCover || (!videoLook && !('composition' in value && value.composition === 'canvas' && geometry))) continue;
+      const signature: CreativeSignature = videoLook ? {videoLook,noteCover} : {composition:'canvas',geometry,noteCover};
+      const episode: RecentLifeDirection = {id:entry.name,signature};
+      if ('firstLine' in value && typeof value.firstLine === 'string') episode.firstLine = value.firstLine.slice(0,160);
+      if ('hooks' in value && value.hooks && typeof value.hooks === 'object') {
+        const hooks = value.hooks;
+        const douyin = 'douyin' in hooks && typeof hooks.douyin === 'string' && hooks.douyin;
+        const xhs = 'xhs' in hooks && typeof hooks.xhs === 'string' && hooks.xhs;
+        if (douyin && xhs) episode.hooks = {douyin,xhs};
+      }
+      if (typeof data.premise_key === 'string') episode.premise_key = data.premise_key;
+      if (data.selection_brief && typeof data.selection_brief === 'object') {
+        const brief = data.selection_brief;
+        if ('task' in brief && typeof brief.task === 'string') episode.task = brief.task;
+        if ('decision_hinge' in brief && typeof brief.decision_hinge === 'string') episode.decision_hinge = brief.decision_hinge;
+        if ('first_step' in brief && typeof brief.first_step === 'string') episode.first_step = brief.first_step;
+        if ('payoff' in brief && typeof brief.payoff === 'string') episode.payoff = brief.payoff;
+      }
+      episodes.push({...episode,at:typeof data.selected_at === 'string' ? data.selected_at : ''});
     }
     for (const { at: _at, ...item } of episodes.sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id))) recent.push(item);
-    if (recent.length >= 4) break;
+    if (recent.length >= limit) break;
   }
-  return recent.slice(0, 4);
+  return recent.slice(0, limit);
 }
 
 export function openingEcho(firstLine: string, history: readonly RecentLifeDirection[]): string | undefined {

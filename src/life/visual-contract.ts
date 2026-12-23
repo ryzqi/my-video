@@ -1,7 +1,7 @@
 export const LIFE_BRAND = '普通人的 AI 实操实验室';
 
 /** One editorial and renderer registry; additions must have both cover art and an explain focus. */
-export const LIFE_LAYOUTS = ['moment', 'compare', 'explain', 'steps', 'resolve'] as const;
+export const LIFE_LAYOUTS = ['moment', 'compare', 'explain', 'steps', 'resolve', 'canvas'] as const;
 export const LIFE_PROPS = ['phone', 'screen', 'document', 'photo', 'chat', 'receipt', 'clock', 'calendar', 'bag', 'book'] as const;
 
 /** Concrete example content, rendered inside the subject rather than below an icon. */

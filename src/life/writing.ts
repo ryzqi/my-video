@@ -1,3 +1,4 @@
+import { canvasText } from './canvas.ts';
 import type { LifeEditorial } from './editorial.ts';
 import { audienceFirstLine, emptyAttentionLead } from './attention.ts';
 
@@ -89,6 +90,7 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
       add(`scenes[${i}].detail`, 'duplicated_screen_message', 'suggestion',
         '说明区和口播复读了一整句。把说明改成要指认的入口、差异或短标签，口播保留原因和做法；无声观看仍要看懂。');
     }
+    if (scene.visual?.canvas) canvasText(scene.visual.canvas).forEach((text,j) => inspectPublic(`scenes[${i}].visual.canvas.text[${j}]`,text));
     scene.visual?.labels?.forEach((label, j) => inspectPublic(`scenes[${i}].visual.labels[${j}]`, label));
     if (scene.beat === 'example' && scene.visual?.layout === 'compare') {
       // Only reject an explicitly empty side. Equal results under two named conditions

@@ -6,6 +6,20 @@
 
 验证：从仓库根执行 `node scripts/maintenance/verify-skills.ts` 和 `node --test tests/life/skill.test.ts`。日常入口仍为 `/skill:life-video-pipeline 自动选题并制作一期`；独立工具实测入口保持按需使用。
 
+## 2026-12-23 Code2Video
+
+本机于 2026-12-23 检索并阅读公开技能。日期为所读仓库快照的提交日期（UTC），单个文件可能更早。下表链接固定到查阅的版本。只借鉴方法，未安装上游代码、渲染服务或语音模型。
+
+| 一手资料 | 提交日期 | 对本项目的取舍 |
+| --- | --- | --- |
+| [video-talkcraft](https://github.com/Vincentwei1021/video-talkcraft/blob/0ff1699cdf63a4936cc816192771ba11c37a1c61/SKILL.md) 与[分镜设计](https://github.com/Vincentwei1021/video-talkcraft/blob/0ff1699cdf63a4936cc816192771ba11c37a1c61/references/shot-design.md) | 2026-12-23 | 按语义拆镜，同一主体能解释多句。图层按真实语音起点改变，不引入预制镜头库或另一条配音链 |
+| [code2video-for-education](https://github.com/wanglongxiao/code2video-for-education/blob/f537f24e25f361bfd2a79fc02c9737b461215a03/code2video/SKILL.md) | 2026-12-23 | 从题目中找到可见的过程，让运动解释它。本期程序可以计算坐标，渲染器只读取校验后的绘图数据 |
+| [unparalleled-motion-design](https://github.com/Phantom-Con-Artist/unparalleled-motion-design/blob/180c1ff01fe61a95466b5a5c8305eec2894061ce/SKILL.md) | 2026-12-20 | 逐镜给出选择理由。真界面需要授权裁片，有数据关系时按数值作图，不强制使用三维 |
+| [explainer-video](https://github.com/iart-ai/motion-skills/blob/eaa73411fc299ef205c89ada88f0d74f018378d1/skills/explainer-video/SKILL.md) | 2026-12-09 | 主体占据画面，在变化中保留参照物。去字幕对照相邻分镜，合并仅换字的画面，不照搬固定时长比例 |
+| [remotion-create](https://github.com/remotion-dev/skills/blob/2d814248b8204fd4ee081ec67a8d334f020a3b88/skills/remotion-create/SKILL.md) | 2026-12-21 | 参考编写视频前的设计环节。项目已有本地合成、样张与语音对齐，继续使用现有工具链 |
+
+落实到[按题写画面](../.pi/skills/life-video-pipeline/references/visual-recipes.md)和[选题调研](../.pi/skills/life-video-pipeline/references/topic-research.md)。先比较本期比近期内容多解决哪一个判断，再画出最能解释这件事的对象和动作。例如两句字幕相撞时标出时间交集，翻译菜单时移动选区边界，回看照片时让保留对象离开待选组。主技能逐期编写指令，模型选择、声线、速度、字幕规则和小红书五图交付保持原样。
+
 ## 2026-12-20 公开技能调研
 
 本机于 2026-12-20 检索公开技能目录与 GitHub，按可读原文、适合中文双平台、能在现有渲染器验证三个条件筛选。日期是访问时仓库对应提交的 UTC 日期，单个文件可能更早。链接固定在已读版本，供追溯。下表是工作方法的取舍。未引入第三方执行入口、模型、账号权限或自动发布，原有上游文件与版本锁继续单独校验。

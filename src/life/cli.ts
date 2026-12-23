@@ -18,7 +18,7 @@ import { exportLifeDelivery, lifeDeliveryDate, locateLifeDelivery, verifyLifeDel
 import { LIFE_METRIC_PLATFORMS, appendLifeMetricRecord, buildLifeMetricsReport, renderLifeMetricsMarkdown, validateLifeMetricHistory, validateLifeMetricRecord, type LifeMetricHistory } from './metrics.ts';
 import { assertCreatorStoryboard, validateLifeEditorial, type LifeEditorial } from './editorial.ts';
 import { deliveryDigest, reviewPublication } from './publication.ts';
-import { chooseLifeCreativeDirection, LIFE_LOOK_PLAYBOOK, openingEcho, readRecentLifeDirections,
+import { chooseLifeCreativeDirection, LIFE_LOOK_PLAYBOOK, openingEcho, readRecentLifeDirections, topicOverlap,
   type LifeCreativeDirection } from './creative-direction.ts';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -190,7 +190,7 @@ export async function lifeMain(args: string[]): Promise<number> {
   if (await realpath(process.cwd()) !== await realpath(root)) throw new Error('请在项目根运行 life 命令');
   if (command === 'sources') {
     flags(tail, []);
-    json(LIFE_TOPIC_SOURCES);
+    json({...LIFE_TOPIC_SOURCES,recent_exports:await readRecentLifeDirections(join(root,'output'),'',8)});
     return 0;
   }
   if (command === 'practice-proof') {
@@ -203,7 +203,8 @@ export async function lifeMain(args: string[]): Promise<number> {
     const opt = flags(tail, ['--board']);
     const result = selectLifeTopics(await input(opt('--board')), new Date().toISOString());
     for (const candidate of result.shortlist) await verifyPractice(candidate);
-    json(result);
+    const recent_exports = await readRecentLifeDirections(join(root,'output'),'',8);
+    json({...result,recent_exports,shortlist:result.shortlist.map(row => ({...row,topic_overlap:topicOverlap(row,recent_exports)}))});
     return result.shortlist.length ? 0 : 2;
   }
   if (command === 'direction') {
@@ -213,7 +214,11 @@ export async function lifeMain(args: string[]): Promise<number> {
     if (!chosen) throw new Error('创意策划只接受已入围选题（shortlist）');
     await verifyPractice(chosen);
     const recent = await readRecentLifeDirections(join(root, 'output'), id);
-    json({id, selection_brief:chosen.selection_brief, looks: LIFE_LOOK_PLAYBOOK, recent, hooks: planLifeHooks(chosen, recent.flatMap(row => row.hooks ? [row.hooks] : []))});
+    json({id, selection_brief:chosen.selection_brief,
+      ...(chosen.selection_brief.evidence_level ? {composition:'canvas',shot_brief:{
+        task:chosen.practice.task,first_frame:chosen.angle.first_frame,decision:chosen.decision.hinge,
+        visible_change:chosen.angle.reveal,action:chosen.solution.first_step,limit:chosen.solution.limit,
+      }} : {looks:LIFE_LOOK_PLAYBOOK}), recent, hooks: planLifeHooks(chosen, recent.flatMap(row => row.hooks ? [row.hooks] : []))});
     return 0;
   }
   if (command === 'layout' || command === 'storyboard') {
@@ -260,7 +265,7 @@ export async function lifeMain(args: string[]): Promise<number> {
       }
       // Advisory only: a deliberate transitional shot or an existing episode stays renderable.
       const visualNotes = draft.scenes.flatMap(({beat, visual}, index) =>
-        (beat === 'hook' || beat === 'mechanism' || beat === 'example') && !visual?.panels?.length
+        (beat === 'hook' || beat === 'mechanism' || beat === 'example') && !visual?.canvas && !visual?.panels?.length
           ? [{ scene: index + 1, beat, code: 'missing_task_visual',
             fix: '用具体文件、数字或可比较的状态给观众看这一镜的变化；说明不了就改镜头，不用图标代替。' }]
           : []);
@@ -371,6 +376,7 @@ ${practiceProblems.join('\n')}`);
         production: {...media.inspection, duration_seconds: media.durationSeconds, motion:media.motion,
           scenes: media.inspection.scenes.map((scene, i) => ({...evidenceMap[i], ...scene}))},
         selected_at: selected.as_of, creative_direction: {
+        composition:direction.composition, geometry:direction.geometry,
         videoLook: direction.videoLook, noteCover: direction.noteCover, source: direction.source, firstLine: firstLine(draft),
         ...(draft.hook_lenses ? {hooks: draft.hook_lenses} : {}),
       } });

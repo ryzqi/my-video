@@ -1,6 +1,7 @@
 /** Offline illustration compositor: bounded geometry, deterministic easing, no browser or model dependency. */
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { CANVAS_HEIGHT, CANVAS_WIDTH, type CanvasLayer, type LifeCanvas } from './canvas.ts';
 import { LIFE_MOBILE } from './mobile-layout.ts';
 import type { LifeVideoLook } from './creative-direction.ts';
 
@@ -14,6 +15,7 @@ export interface LifeVisual {
   prop: Prop;
   labels?: string[];
   panels?: LifePanel[];
+  canvas?: LifeCanvas;
   /** Computed after wrapping, never accepted from editorial JSON. */
   studioPoster?: boolean;
   followSteps?: boolean;
@@ -187,6 +189,7 @@ function propPicture(art: Art, prop: Prop, p: Palette, paper: Colour) {
 
 export interface RegisteredSurface { dx: number; dy: number; beat?: number; length: number }
 export interface Layer {
+  canvasLayer?: CanvasLayer;
   file: string; before?: string; x: number; y: number; dx: number; dy: number; delay: number; length: number; drift: number;
   beat?: number; surface?: RegisteredSurface; wipe?: {width: number; height: number; axis?: 'x' | 'y'};
   track?: readonly {x: number; y: number; beat: number}[];
@@ -196,7 +199,7 @@ export interface Layer {
 export interface LifeMotion {
   look?: LifeVideoLook; background: string; hero: Layer; prop: Prop; palette: Palette; layers: Layer[];
   labelSlots: { x: number; y: number; beat: number; surface?: RegisteredSurface }[];
-  textSlots: {text: string; x: number; y: number; size: number; color: Colour; beat?: number; weight?: number; surface?: RegisteredSurface}[];
+  textSlots: {canvasLayer?: CanvasLayer; text: string; x: number; y: number; size: number; color: Colour; beat?: number; weight?: number; surface?: RegisteredSurface}[];
   /** Authored type lives on a registered surface; never move the sheet separately from the glyphs. */
   fixedSurface: boolean;
   evidenceReady: boolean;
@@ -328,7 +331,47 @@ export async function prepareLifeBackdrop(work: string, p: Palette, look?: LifeV
   return file;
 }
 
+export async function canvasBackdrop(work: string, color: string, withCaption = true) {
+  const plate = new Art(W,H);
+  plate.box(0,0,W,H,0,color);
+  if (withCaption) plate.box(caption.x,caption.y,caption.width,caption.height,18,'171C22');
+  const file = `canvas-${color}-${withCaption ? 'video' : 'cover'}.pam`;
+  await plate.save(join(work,file));
+  return file;
+}
+
+// 几何层由远及近，文字在最上层，由同一组坐标带着移动。图片只能引用已通过验证的文件。
+async function canvasMotion(work: string, prefix: string, canvas: LifeCanvas, prop: Prop, palette: Palette,
+  background: string, verified: ReadonlyMap<string,string>): Promise<LifeMotion> {
+  const layers: Layer[] = [], textSlots: LifeMotion['textSlots'] = [];
+  for (const [i,layer] of canvas.layers.entries()) {
+    let art: Art | undefined;
+    for (const cmd of layer.draw) {
+      const [kind,x,y] = cmd;
+      if (kind === 'text') {
+        textSlots.push({canvasLayer:layer,x:safe.left+x,y:safe.top+y,size:cmd[3],color:cmd[4],text:cmd[5]});
+      } else if (kind === 'image') {
+        const file = verified.get(proofKey(cmd[5],cmd[3],cmd[4]));
+        if (!file) throw new Error('canvas 裁片未经校验');
+        layers.push({...motion(file,safe.left+x,safe.top+y,0,0),canvasLayer:layer});
+      } else {
+        art ??= new Art(CANVAS_WIDTH,CANVAS_HEIGHT);
+        if (kind === 'line') art.line([x,y],[cmd[3],cmd[4]],cmd[5],cmd[6]);
+        if (kind === 'disc') art.disc(x,y,cmd[3],cmd[4]);
+        if (kind === 'box') art.box(x,y,cmd[3],cmd[4],cmd[5],cmd[6]);
+      }
+    }
+    if (art) {
+      const file = `${prefix}-layer-${i}.pam`;
+      await art.save(join(work,file));
+      layers.push({...motion(file,safe.left,safe.top,0,0),canvasLayer:layer});
+    }
+  }
+  return {background,prop,palette,layers,hero:layers[0]!,textSlots,labelSlots:[],fixedSurface:true,evidenceReady:true};
+}
+
 export async function prepareMotion(work: string, prefix: string, visual: LifeVisual, p: Palette, background: string, opening = false, verified: ReadonlyMap<string, string> = new Map(), look?: LifeVideoLook): Promise<LifeMotion> {
+  if (visual.canvas) return canvasMotion(work,prefix,visual.canvas,visual.prop,p,background,verified);
   const hero = new Art(344, 344);
   propPicture(hero, visual.prop, p, p.accent);
   const prop = `${prefix}-prop.pam`;

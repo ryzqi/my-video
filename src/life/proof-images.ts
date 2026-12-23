@@ -5,7 +5,8 @@ import { lstat, open, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { crc32 } from 'node:zlib';
 import { projectRoot } from '../lib/fsx.ts';
-import { proofViewport, type LifePanel } from './visual-contract.ts';
+import { canvasImages } from './canvas.ts';
+import { proofViewport } from './visual-contract.ts';
 import type { LifeVisual } from './motion.ts';
 
 const maxBytes = 4 * 1024 * 1024, maxPixels = 4 * 1024 * 1024;
@@ -78,16 +79,23 @@ export async function prepareProofImages(work: string, visuals: readonly LifeVis
   const root = await realpath(rootDir);
   for (const visual of visuals) {
     const panels = visual.panels;
-    if (!panels?.some(p => p.image_sha256)) continue;
-    const rows = Math.max(...panels.map((p: LifePanel) => p.lines.length));
-    const {width: w, height: h} = proofViewport(visual.layout, rows, visual.studioPoster);
+    const targets = visual.canvas ? canvasImages(visual.canvas) : [];
+    if (panels?.some(p => p.image_sha256)) {
+      const rows = Math.max(...panels.map(panel => panel.lines.length));
+      const {width:w,height:h} = proofViewport(visual.layout, rows, visual.studioPoster);
+      for (const panel of panels) {
+        if (panel.before_sha256) targets.push({sha:panel.before_sha256,w,h});
+        if (!panel.image_sha256) return fail('图片对照须有两张等像素尺寸裁片');
+        targets.push({sha:panel.image_sha256,w,h});
+      }
+    }
     let dimensions: string | undefined;
-    for (const sha of panels.flatMap(panel => panel.before_sha256 ? [panel.before_sha256, panel.image_sha256] : [panel.image_sha256])) {
+    for (const {sha,w,h} of targets) {
       if (!sha) return fail('图片对照须有两张等像素尺寸裁片');
       const source = files.get(sha) ?? await readCrop(root, sha, work, files.size);
       files.set(sha, source);
       const size = `${source.width}x${source.height}`;
-      if (dimensions && dimensions !== size) return fail('两侧裁片须同像素尺寸，前后图也须同尺寸、同取景');
+      if (panels && dimensions && dimensions !== size) return fail('两侧裁片须同像素尺寸，前后图也须同尺寸、同取景');
       dimensions = size;
       const key = proofKey(sha, w, h);
       if (ready.has(key)) continue;

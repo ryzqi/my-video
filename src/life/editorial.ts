@@ -1,6 +1,7 @@
 /** Input contract for the Chinese 普通人的 AI 实操 workflow.
  * Validation checks structure and editorial invariants, not source authenticity or claim entailment.
  */
+import { canvasImages, canvasText, parseLifeCanvas, type LifeCanvas } from './canvas.ts';
 import { DOUYIN_HOOK_LENSES, XHS_HOOK_LENSES, type LifeHookPair } from './attention.ts';
 import { LIFE_VIDEO_LOOKS, type LifeVideoLook } from './creative-direction.ts';
 import { LIFE_LAYOUTS as LIFE_VISUAL_LAYOUTS, LIFE_PROPS as LIFE_VISUAL_PROPS } from './visual-contract.ts';
@@ -36,6 +37,7 @@ export interface LifeVisualBrief {
   prop: typeof LIFE_VISUAL_PROPS[number];
   labels?: string[];
   panels?: LifePanel[];
+  canvas?: LifeCanvas;
 }
 
 export interface LifeScene {
@@ -167,9 +169,14 @@ const checkPercents = (value: string, supported: Set<string>, label: string): vo
 };
 
 const visualBrief = (raw: unknown, label: string): LifeVisualBrief => {
-  const value = object(raw, label, ['layout', 'prop', 'labels', 'panels'], ['labels', 'panels']);
+  const value = object(raw, label, ['layout', 'prop', 'labels', 'panels', 'canvas'], ['labels', 'panels', 'canvas']);
   const layout = oneOf(value.layout, LIFE_VISUAL_LAYOUTS, `${label}.layout`);
   const prop = oneOf(value.prop, LIFE_VISUAL_PROPS, `${label}.prop`);
+  if (layout === 'canvas') {
+    if (value.labels !== undefined || value.panels !== undefined) fail(label,'canvas 图层自行排版，不能另加 labels 或 panels');
+    return {layout,prop,canvas:parseLifeCanvas(value.canvas,`${label}.canvas`)};
+  }
+  if (value.canvas !== undefined) fail(label,'只有 canvas 布局可以指定图层');
   const panels = value.panels === undefined ? {} : {panels: parseLifePanels(value.panels, layout)};
   if (value.labels === undefined) return { layout, prop, ...panels };
   const min = layout === 'compare' || layout === 'steps' ? 2 : 1;
@@ -220,6 +227,7 @@ const scene = (raw: unknown, label: string): LifeScene => {
 
 const scenePublicText = (item: LifeScene): string[] =>
   [item.narration, item.headline, item.detail ?? '', ...(item.visual?.labels ?? []),
+    ...(item.visual?.canvas ? canvasText(item.visual.canvas) : []),
     ...(item.visual?.panels ?? []).flatMap(panel => [panel.title, ...panel.lines])];
 
 const tagList = (raw: unknown, label: string, max: number): string[] => {
@@ -365,7 +373,11 @@ export function assertLifeNarrativeReady(raw: unknown): LifeEditorial {
   const draft = validateLifeEditorial(raw);
   const { scenes } = draft;
   const path = 'scenes';
-  if (scenes.length < 5 || scenes.length > 10) fail(path, '正式叙事需要 5–10 镜，讲清任务、适用条件、关键做法、用例和下一步');
+  const custom = scenes.some(scene => scene.visual?.canvas);
+  if (custom) {
+    if (draft.video_look || scenes.some(scene => !scene.visual?.canvas)) fail(path,'逐镜自编的影片使用 canvas，不设置 video_look 或混用旧布局');
+    if (!scenes.some(scene => scene.visual?.canvas?.layers.some(layer => layer.from || layer.cue))) fail(path,'请用 from 或 cue 展示至少一处实际变化');
+  } else if (scenes.length < 5 || scenes.length > 10) fail(path, '正式叙事需要 5–10 镜，讲清任务、适用条件、关键做法、用例和下一步');
   const beats = new Set<LifeSceneBeat>();
   const layouts = new Set<LifeVisualBrief['layout']>();
   const bridges = new Set<string>();
@@ -375,11 +387,16 @@ export function assertLifeNarrativeReady(raw: unknown): LifeEditorial {
     const beat = item.beat ?? fail(scenePath, '缺少 beat');
     const visual = item.visual ?? fail(scenePath, '缺少 visual');
     const rank = LIFE_SCENE_BEATS.indexOf(beat);
-    if (rank < previous || (index === 0 && beat !== 'hook') || (index === scenes.length - 1 && beat !== 'takeaway')
+    if ((!custom && rank < previous) || (index === 0 && beat !== 'hook') || (index === scenes.length - 1 && beat !== 'takeaway')
       || (beats.has(beat) && (beat === 'hook' || beat === 'takeaway'))) {
-      fail(scenePath, '顺序应为 hook → stakes → mechanism → example → takeaway；开头和结尾各一镜');
+      fail(scenePath, custom ? '开头 hook 和结尾 takeaway 各一镜，中段按任务组织' : '顺序应为 hook → stakes → mechanism → example → takeaway；开头和结尾各一镜');
     }
-    if (!layoutByBeat[beat].includes(visual.layout)) fail(scenePath, `${visual.layout} 不能承载 ${beat} 镜头功能`);
+    if (visual.canvas) {
+      const lines = canvasText(visual.canvas);
+      const initial = canvasText({...visual.canvas,layers:visual.canvas.layers.filter(layer => !layer.cue || layer.from)});
+      if (!(index === 0 ? initial : lines).join('').includes(item.headline)) fail(scenePath,'headline 要在画面中排出，首镜从第一帧可见');
+      if (item.detail && !lines.join('').includes(item.detail)) fail(scenePath,'detail 要在画面中排出，或省略该字段');
+    } else if (!layoutByBeat[beat].includes(visual.layout)) fail(scenePath, `${visual.layout} 不能承载 ${beat} 镜头功能`);
     if ((visual.layout === 'compare' || visual.layout === 'steps') && !visual.labels) fail(scenePath, '对比/步骤镜头需要真实、可读的短标签');
     if (index === 0 && item.bridge !== undefined) fail(scenePath, '第一镜不能引用前一镜');
     if (index > 0) {
@@ -394,9 +411,9 @@ export function assertLifeNarrativeReady(raw: unknown): LifeEditorial {
     layouts.add(visual.layout);
     previous = rank;
   }
-  if (beats.size !== LIFE_SCENE_BEATS.length) fail(path, '缺少必要叙事环节');
+  if (custom ? !beats.has('mechanism') || !beats.has('example') : beats.size !== LIFE_SCENE_BEATS.length) fail(path, '缺少必要叙事环节');
   if (!scenes.some(item => item.beat === 'mechanism' && item.claim_ids.length)) fail(path, '机制解释至少绑定一条一手证据事实');
-  if (layouts.size < 3) fail(path, '至少三种具有不同叙事用途的布局，不能做同一张卡片的幻灯片');
+  if (!custom && layouts.size < 3) fail(path, '至少三种具有不同叙事用途的布局，不能做同一张卡片的幻灯片');
   if (new Set(scenes.map(item => skeletonText(item.headline))).size !== scenes.length) fail(path, '各镜要推进信息，不得重复标题');
   const opening = scenes[0]!;
   const closing = scenes.at(-1)!;
@@ -405,7 +422,7 @@ export function assertLifeNarrativeReady(raw: unknown): LifeEditorial {
   }
   if (genericEnding.test(closing.narration)) fail(path, '最后一镜要给观众可执行的行动，不用求关注收尾');
   const prop = opening.visual!.prop;
-  if (!scenes.some(item => (item.beat === 'example' || item.beat === 'takeaway') && item.visual?.prop === prop)) {
+  if (!custom && !scenes.some(item => (item.beat === 'example' || item.beat === 'takeaway') && item.visual?.prop === prop)) {
     fail(path, '例子或收尾应回到开场道具，交代原始问题的结果，而不是换题结束');
   }
   return draft;
@@ -418,6 +435,15 @@ export function assertCreatorStoryboard(draft: LifeEditorial): void {
     const plan = scene.visual_action ?? fail(path, '逐镜写出问题、动作、前后状态和可读证据');
     const visual = scene.visual ?? fail(path, '缺少画面');
     const panels = visual.panels ?? [];
+    if (scene.beat === 'example' && !scene.claim_ids.length) fail(path,'例子要绑定事实');
+    if (visual.canvas) {
+      const lines = canvasText(visual.canvas);
+      if (!lines.some(text => text.includes(plan.visual_proof))) fail(path,'visual_proof 须逐字来自本镜 canvas 文字');
+      if (plan.visual_type === 'screen-demo' && !canvasImages(visual.canvas).length) fail(path,'界面引导必须提供可核验的本地裁片');
+      if (plan.visual_type === 'before-after' && lines.length < 2 && canvasImages(visual.canvas).length < 2) fail(path,'对照镜需要两种可见状态');
+      if (['process','focus'].includes(plan.visual_type) && !visual.canvas.layers.some(layer => layer.from || layer.cue)) fail(path,'流程或焦点镜需要可见变化');
+      continue;
+    }
     const visible = [scene.headline, scene.detail, ...visual.labels ?? [], ...panels.flatMap(p => [p.title, ...p.lines])];
     if (!visible.some(line => line?.includes(plan.visual_proof))) fail(path,'visual_proof 须逐字来自本镜画面，不能只在旁白里');
     if (['hook','mechanism','example'].includes(scene.beat ?? '') && !panels.length) fail(path,'开场、机制与例子需要可见任务面板');
@@ -425,7 +451,6 @@ export function assertCreatorStoryboard(draft: LifeEditorial): void {
     if (plan.visual_type === 'before-after' && !(panels.length === 2 || panels.some(p => p.before_sha256))) fail(path,'前后对照需要双面板或同位前后裁片');
     if (plan.visual_type === 'process' && visual.layout !== 'steps') fail(path,'流程镜使用 steps 标示各节点');
     if (plan.visual_type === 'focus' && !panels.some(p => p.focus !== undefined)) fail(path,'焦点镜需要在面板指定 focus');
-    if (scene.beat === 'example' && !scene.claim_ids.length) fail(path,'例子要绑定事实');
   }
   for (const [platform, copy] of Object.entries(draft.copy)) {
     if (!copy.claim_ids?.length) fail(`copy.${platform}.claim_ids`, '标明本平台正文依据');

@@ -50,17 +50,17 @@ npm run life -- verify --id <id>
 
 ## 中文成片
 
-开稿前把 `direction` 返回的近四期开头和已有封面并排看，记录这次由什么对象、什么动作带出答案。首两镜交付一次有用判断。中段用同一任务的细节或例外推进，没有新信息就删。看缩小的静态分镜时，遮住字幕仍应能指出发生了什么变化。若换个工具名就像上期，重选切入点或改构图。连续对照同一细节时保持取景稳定，不强制轮换风格。
+自动选题时，`sources`、`select` 提供最近八条可读的本地导出，`shortlist[].topic_overlap` 提示相同选题键、任务、判断条件或第一步。先核对近义改写和同题修订，记录本期改变的判断、做法及依据。导出记录不算发布记录，不影响证据门槛和候选排序。开稿前把 `direction` 返回的近四期开头和已有封面并排看，记录这次由什么对象、什么动作带出答案。首两镜交付一次有用判断。中段用同一任务的细节或例外推进，没有新信息就删。看缩小的静态分镜时，遮住字幕仍应能指出发生了什么变化。若换个工具名就像上期，重选切入点或改构图。连续对照同一细节时保持取景稳定，不强制轮换风格。
 
-作品、照片类用 `studio` 可在单行图注下放大主体。需要演示一次真实可见的状态变化时，按[前后图配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md#用同一取景展示变化)提供两张同尺寸、同取景的 PNG。视频随语句揭示终图，静态分镜与封面采用终图。复核图像来源、变化前后和缩略图可读性，保留原有静态检查范围。
+需要演示真实可见的状态变化时，按[同一取景对照](../.pi/skills/life-video-pipeline/references/visual-recipes.md#用同一取景展示变化)提供两张同尺寸、同取景的 PNG。视频随语句揭示终图，静态分镜与封面采用终图。复核图像来源、变化前后和缩略图可读性，保留原有静态检查范围。
 
 每期先按[选题与主题路由](../.pi/skills/life-video-pipeline/references/theme-routing.md)选择视觉方向：文件操作可用 clean，文字核对用 editorial，数字整理用 dashboard，创作用 creative，入门步骤用 friendly；以本期任务和阅读难点决定，不由工具名称或 AI 标签决定。主 Skill 自行读取 OpenMotion、motion-design-skill，以及适用且许可满足时的 onetake，分别落实主题、焦点与承接。选择理由、实际参考及镜头字段记入本轮 `visual-direction.md` 或已有设计记录，配音前对照样张核对；主题名称不是新增渲染预设。
 
-用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[可填写的画面配方](../.pi/skills/life-video-pipeline/references/visual-recipes.md)。`run` 与 `preview` 共用同一个渲染器。开头、机制和例子镜默认用 `visual.panels` 展示具体文字、数字与条件，避免小图标承载整段讲解。特别是结果镜之后，机制镜仍要展示参与判断的文字、单位或文件，避免再切回无信息的图标。目标是观众看得出哪一处改变了，而不是每一层都在动。让强调落在决定下一步的可见那一行；口播解释条件和行动，别同时在说明区把它完整再念一遍。画质、排版或工具界面需要看清具体细节时，可在面板引用经过哈希核验的[同尺度本地 PNG 裁片](../.pi/skills/life-video-pipeline/references/visual-recipes.md#需要看见真实差异时用本地证据裁片)；样张和视频共用该画面。`storyboard` 使用交付用的版式和字体，在配音前输出抖音停稳分镜 PNG（含每镜最长字幕），以及 `小红书/` 下的五页 JPG 和一张备选封面。预览目录须为项目内的新目录。
+用[任务分镜和本地动效](../.pi/skills/life-video-pipeline/references/motion-design.md)及[逐镜编写画面](../.pi/skills/life-video-pipeline/references/visual-recipes.md#逐镜编写画面)。新一期由主技能根据 `shot_brief` 编写 `visual.canvas`，省略 `video_look`。按任务拆成 4–12 镜，开头与结尾各一镜，中段可以先演示再解释，允许交叉讲解。画面按本期图层构图，`cue`、`from` 控制按句显示或位移。`check` 中的 `direction.repeats_composition_of` 提示近四期内整片图层结构与运动相同的稿件，忽略颜色、文案和图片内容。仍须复核视觉近似。`run` 与 `preview` 共用同一个渲染器。已有面板稿可照常渲染。特别是结果镜之后，机制镜仍要展示参与判断的文字、单位或文件，避免再切回无信息的图标。目标是观众看得出哪一处改变了，而不是每一层都在动。让强调落在决定下一步的可见那一行；口播解释条件和行动，别同时在说明区把它完整再念一遍。画质、排版或工具界面需要看清具体细节时，可在独立图片层引用经过哈希核验的[同尺度本地 PNG 裁片](../.pi/skills/life-video-pipeline/references/visual-recipes.md#需要看见真实差异时用本地证据裁片)；样张和视频共用该画面。`storyboard` 使用交付用的版式和字体，在配音前输出抖音停稳分镜 PNG（含每镜最长字幕），以及 `小红书/` 下的五页 JPG 和一张备选封面。预览目录须为项目内的新目录。
 
 `layout` 和成图共用已选主题与断行。第二页的 `comparison_layout` 标出左右双栏或上下对照。打开 `storyboard` 返回的 `overview.muted`（去字幕分镜.png）看每格 360 像素宽的主体区，检查只看画面能否判断下一步。`overview.note`（图文总览.png）并排显示五页与备选首图。两份总览仅供内部查看。逐镜原图用于检查最长字幕、安全区和小字。旧稿缺图文时只生成视频分镜和对应总览。
 
-比较两张封面并在稿件锁定 `video_look` 与 `xhs_cards[0].cover_layout`。常见选择包括并列对照、档案、字体海报和接触表；旧稿的两种布局仍支持。开稿前用 `life direction --board <topics.json> --id <ID>` 取两端开头备选、`hooks.writing_brief` 和最近四条生产记录。旧稿若暂缺 `xhs_cards`，仍可查看抖音样张。详见[图文样张检查](../.pi/skills/life-video-pipeline/references/image-note.md#配音前看五页样张)。
+比较小红书两张封面并在稿件锁定 `xhs_cards[0].cover_layout`。常见选择包括并列对照、档案、字体海报和接触表；旧稿的两种布局仍支持。开稿前用 `life direction --board <topics.json> --id <ID>` 取两端开头备选、`hooks.writing_brief` 和最近四条生产记录。旧稿若暂缺 `xhs_cards`，仍可查看抖音样张。详见[图文样张检查](../.pi/skills/life-video-pipeline/references/image-note.md#配音前看五页样张)。
 
 - 使用仓库现有 Node.js、含 `drawtext` 的 FFmpeg、FFprobe、项目字体和上述已确认配音配置。
 - 可信本地 TTS 适配器支持两种调用：参数单独传入 `{language}`、UTF-8 `{textFile}` 与 `{output}`，或只传一个 `{jobFile}` 批量合成；不能混用或重复占位符。批量 JSON 为 `{schema_version:"1.0.0", language, segments:[{id,text,output}]}`，适配器必须逐项生成 PCM WAV，缺失、静音或超长仍会阻断。配置不是外部稿件，不能来自不可信内容，也不把旁白拼入命令。
@@ -101,7 +101,7 @@ life verify 按日期定位并校验 8.0.0 本地回执（含抖音封面），�
 
 ## 验证
 
-[本轮研究与样片诊断](life-editorial-motion-study.md)记录了选题、文案和动效各改什么，以及哪些结论需要发布后验证。
+`npm run test:life` 包含[按题构图的端到端测试](../tests/life/canvas.test.ts)，检查镜头顺序、可见证据、画布边界以及预览中的图层动作。`npm run test:life:variety` 用不同任务的旧稿检查原有画面的兼容性。
 
 `npm run test:life:design` 从完整稿件经过 CLI 检查、真实排版与双平台静态渲染，并用 PCM 夹具走正式视频渲染器。它覆盖内容面板长行、高亮行号、未知字段、公开文字、事实约束和旧样张防覆盖，也逐字节核对选中的备选封面及其余四页能否按样张交付。命令、退出码、日志、PNG、JPG 和 MP4 留在 `.scratch/life-design-e2e-*/`。
 

@@ -3,7 +3,8 @@ import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { projectRoot } from '../lib/fsx.ts';
-import { readingShift, sameEvidenceStage, surfaceTiming, surfaceTransform, bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, lifePaletteFor, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
+import { parseLifeCanvas, type CanvasLayer } from './canvas.ts';
+import { canvasBackdrop, readingShift, sameEvidenceStage, surfaceTiming, surfaceTransform, bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, lifePaletteFor, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
 import { LIFE_MOBILE } from './mobile-layout.ts';
 import type { LifeVideoLook } from './creative-direction.ts';
 import { prepareProofImages } from './proof-images.ts';
@@ -236,6 +237,11 @@ function parseVisual(raw: LifeVisual | undefined, index: number, total: number):
     return { layout, prop: 'book' };
   }
   if (!LIFE_LAYOUTS.includes(raw.layout) || !LIFE_PROPS.includes(raw.prop)) throw new Error('不支持的分镜视觉布局或道具');
+  if (raw.layout === 'canvas') {
+    if (raw.labels !== undefined || raw.panels !== undefined) throw new Error('canvas 不接受旧面板和标签');
+    return {layout:raw.layout,prop:raw.prop,canvas:parseLifeCanvas(raw.canvas,'visual.canvas')};
+  }
+  if (raw.canvas !== undefined) throw new Error('只有 canvas 布局可以指定图层');
   if (raw.labels !== undefined && (!Array.isArray(raw.labels)
     || raw.labels.length < (raw.layout === 'compare' || raw.layout === 'steps' ? 2 : 1)
     || raw.labels.length > (raw.layout === 'steps' ? 3 : 2)
@@ -251,7 +257,7 @@ export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLangua
   if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 16) throw new Error('媒体要求 1–16 个分镜');
   const parsed = scenes.map((scene, index) => {
     if (typeof scene?.narration !== 'string' || typeof scene.headline !== 'string' || (scene.detail !== undefined && typeof scene.detail !== 'string')) throw new Error(`分镜 ${index + 1} 文案缺失或格式错误`);
-    const headline = wrap(clean(scene.headline), 10, layoutUnits, true);
+    const headline = scene.visual?.layout === 'canvas' ? [clean(scene.headline)] : wrap(clean(scene.headline), 10, layoutUnits, true);
     const detail = wrap(clean(scene.detail ?? ''), 21, layoutUnits, true);
     try {
       const cues = cueStrings(clean(scene.narration), language);
@@ -259,7 +265,8 @@ export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLangua
       if (headline.length < 1 || headline.length > 3 || detail.length > 4 || cues.length < 1 || cues.length > 8) throw new Error('分镜文字为空或过长，请缩短画面文案和旁白');
       if (captionLines.some(lines => lines.length > 3)) throw new Error('字幕超过三行；请拆短旁白');
       const visual = parseVisual(scene.visual, index, scenes.length);
-      if (scene.visual_action?.visual_type === 'process') visual.followSteps = true;
+      if (visual.canvas?.layers.some(layer => (layer.cue ?? 0) >= cues.length)) throw new Error('canvas 图层 cue 必须指向本镜实际存在的旁白句，从 0 开始');
+      if (!visual.canvas && scene.visual_action?.visual_type === 'process') visual.followSteps = true;
       const path = visual.panels?.[0]?.focus_path;
       if (path && (path.length > cues.length || cues.slice(0, path.length).some(cue => !/[\p{L}\p{N}]/u.test(cue)))) {
         throw new Error('focus_path 每一行都需要一句有内容的旁白；按顺序对应前几句或仅保留 focus');
@@ -277,9 +284,25 @@ export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLangua
   return parsed;
 }
 
+// 有 from 的对象先停在起点，轮到这一句再移动。没有 from 的对象到句首才出现。
+function canvasPose(layer: CanvasLayer, x: number, y: number, clock: string, at: (cue: number) => number, duration: number) {
+  const start = at(layer.cue ?? 0);
+  if (!layer.from) return {x:String(x),y:String(y),show:start ? `:enable='gte(${clock},${start.toFixed(6)})'` : ''};
+  const ease = eased(clock,start,Math.min(.42,(duration-start)*.7));
+  return {x:`${x}+(${layer.from[0]})*${ease}`,y:`${y}+(${layer.from[1]})*${ease}`,show:''};
+}
+
 /** Shared text placement for static layout proofs and the production compositor. */
 async function prepareSceneText(work: string, prefix: string, scene: ReturnType<typeof prepareLifeScenes>[number],
   plan: LifeMotion, index: number, total: number) {
+  if (scene.visual.canvas) {
+    const files = await writeTextLines(work,`${prefix}-canvas`,plan.textSlots.map(slot => slot.text));
+    return (clock: string, at: (cue: number) => number, _last: number, _cover = false, duration = 10) =>
+      plan.textSlots.map((slot,i) => {
+        const pose = canvasPose(slot.canvasLayer!,slot.x,slot.y,clock,at,duration);
+        return draw(files[i]!,slot.size,pose.x,`${pose.y}-text_h/2`,slot.color,0,`:borderw=${slot.size >= 64 ? 2 : 1}:bordercolor=0x${slot.color}${pose.show}`);
+      });
+  }
   const headline = await writeTextLines(work, `${prefix}-headline`, scene.headline);
   const detail = await writeTextLines(work, `${prefix}-detail`, scene.detail);
   const labels = await writeTextLines(work, `${prefix}-label`, scene.visual.labels ?? []);
@@ -355,9 +378,17 @@ async function prepareFonts(work: string, font: string, look?: LifeVideoLook) {
 
 function sceneBackground(work: string, palette: LifeMotion['palette'], look?: LifeVideoLook) {
   let regular: Promise<string> | undefined, poster: Promise<string> | undefined;
-  return (visual: LifeVisual) => visual.studioPoster
-    ? (poster ??= prepareLifeBackdrop(work,palette,look,true,true))
-    : (regular ??= prepareLifeBackdrop(work,palette,look));
+  const plates = new Map<string,Promise<string>>();
+  return (visual: LifeVisual) => {
+    if (visual.canvas) {
+      const color = visual.canvas.background;
+      if (!plates.has(color)) plates.set(color,canvasBackdrop(work,color));
+      return plates.get(color)!;
+    }
+    return visual.studioPoster
+      ? (poster ??= prepareLifeBackdrop(work,palette,look,true,true))
+      : (regular ??= prepareLifeBackdrop(work,palette,look));
+  };
 }
 
 /** Static final poses only: no TTS, timing estimate, motion review or production receipt. */
@@ -472,7 +503,8 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       const plan = await prepareMotion(work, scenePrefix, scene.visual, palette, await backgroundFor(scene.visual), index === 0 || continuing, verified,input.look);
       const sceneText = await prepareSceneText(work, scenePrefix, scene, plan, index, parsed.length);
       if (index === 0) {
-        const plate = await prepareLifeBackdrop(work,palette,input.look,false,scene.visual.studioPoster);
+        const plate = scene.visual.canvas ? await canvasBackdrop(work,scene.visual.canvas.background,false)
+          : await prepareLifeBackdrop(work,palette,input.look,false,scene.visual.studioPoster);
         await composeStill(ffmpeg,work,plate,plan,sceneText('10',()=>0,0,true),'cover.jpg');
         const decoded = JSON.parse(await command(ffprobe,['-v','error','-show_entries','stream=codec_name,width,height','-of','json','cover.jpg'],work));
         const [cover] = Array.isArray(decoded?.streams) ? decoded.streams : [];
@@ -481,7 +513,7 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
       }
       const bridge = previous && !previous.plan.fixedSurface && !plan.fixedSurface ? bridgeHero(previous.plan, plan, previous.pose) : undefined;
       if (bridge) motion[bridge.kind === 'match' ? 'matched' : 'handoffs']++;
-      const audioCues: {prefix: string; audio: string; cueFrames: number}[] = [];
+      const audioCues: {prefix: string; audio: string; cueFrames: number; startFrame: number}[] = [];
       const cues: LifeMediaResult['inspection']['scenes'][number]['cues'] = [];
       let decodedFrames = frames;
       for (const [cueIndex, cue] of scene.cues.entries()) {
@@ -508,9 +540,10 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         if (!peak || !Number.isFinite(Number(peak)) || Number(peak) <= -55) throw new Error('TTS 输出静音或音量过低，拒绝无声成片');
         await command(ffmpeg, ['-v', 'error', '-y', '-i', spoken, '-af', `aresample=${HZ},apad,atrim=end_sample=${cueFrames * (HZ / FPS)}`,
           '-ar', String(HZ), '-ac', '1', '-c:a', 'pcm_s16le', audio], work);
-        audioCues.push({prefix, audio, cueFrames});
+        audioCues.push({prefix, audio, cueFrames, startFrame: decodedFrames - frames - cueFrames});
       }
-      const beats = diagramBeats(audioCues.map(cue => cue.cueFrames),
+      const beats = scene.visual.canvas ? audioCues.map(cue => cue.startFrame / FPS)
+        : diagramBeats(audioCues.map(cue => cue.cueFrames),
         Math.max(1, scene.visual.labels?.length ?? 0, ...plan.layers.map(layer => layer.before && audioCues.length > 1 ? 2 : (layer.beat ?? 0) + 1)), FPS);
       const duration = (decodedFrames - frames) / FPS;
       timings.push({scene:index+1,start_frame:frames,end_frame:decodedFrames,
@@ -524,13 +557,17 @@ export async function renderLifeVideo(input: LifeMediaInput): Promise<LifeMediaR
         // Keep one scene clock across sentence clips, so the visual does not restart with each caption.
         const layers = [...(bridge?.outgoing ? [bridge.outgoing] : []), ...plan.layers];
         const highlightCap = plan.evidenceReady && scene.visual.layout === 'compare' ? 1.45 : Infinity;
-        const enterAt = (beat: number, settle = 0) => Math.min(duration * .78, Math.min(beats[beat]!, highlightCap) + settle);
+        const enterAt = (beat: number, settle = 0) => scene.visual.canvas ? beats[beat]! : Math.min(duration * .78, Math.min(beats[beat]!, highlightCap) + settle);
         const loopImage = (file: string) => ['-loop', '1', '-framerate', String(FPS), '-i', file];
         const inputs = layers.flatMap(layer => layer.before ? loopImage(layer.file) : ['-i',layer.file]);
         let nextInput = layers.length + 1;
         const overlays = layers.map((layer, number) => {
           const base = number === 0 ? '[stage]' : `[layer${number}]`;
           let x: string, y: string;
+          if (layer.canvasLayer) {
+            const pose = canvasPose(layer.canvasLayer,layer.x,layer.y,clock,enterAt,duration);
+            return `${base}[${number+1}:v]overlay=x='${pose.x}':y='${pose.y}':eval=frame:format=yuv420${pose.show}[layer${number+1}]`;
+          }
           if (layer === bridge?.outgoing) {
             const progress = `(1-${eased(clock, 0, .48)})`;
             x = `${layer.x}-(${layer.x - safe.left + 344})*${progress}`;
