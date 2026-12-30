@@ -11,6 +11,11 @@
 | 看不懂按了哪里、同一文件怎么变化 | [motion-design-skill](../../../reference-library/motion-design-skill/skills/motion-design/SKILL.md) 的主体、视觉层级与编排 | 用 `visual.canvas.layers` 绘制输入、操作和结果，把 `cue` 与 `from` 对齐决定下一步的语句 |
 | 多镜头割裂、像机械翻页 | [onetake](../../../reference-library/onetake/SKILL.md) 的本地入口和适用参考；许可不满足时用本地动效与 vidmoat | 同一任务对象的承接和实际内容变化，落实后续镜头 `bridge` 及对应 `visual`；不能把说明文字当已执行的动画 |
 | 两种条件如何一眼看懂、五图如何独立阅读 | `baoyu-skills/skills/baoyu-diagram` 的比较与步骤图 | 相同尺度的对照，两到三步顺序图；用 `cover_layout` 选择真正不同的封面构图，五页独立，不截视频帧 |
+| 标题没点击、搜不到 | [xiaohongshu-skills / title-writing](../../../reference-library/xiaohongshu-skills/skills/title-writing/SKILL.md) | 5 选 1 标题赛马、核心爽点前置、小红书 ≤20 字、自然嵌入任务检索词，与封面错位互补 |
+| 封面在信息流里不抓眼 | [xiaohongshu-skills / cover-design](../../../reference-library/xiaohongshu-skills/skills/cover-design/SKILL.md) | 封面主标压到 6–12 字（建议 ≤14 字）、单一高对比焦点、双版不同构图对比与 180px 缩略图 0.5 秒测试 |
+| 抖音前 3 秒留不住人、节奏拖沓 | [xiaohongshu-skills / short-video-production](../../../reference-library/xiaohongshu-skills/skills/short-video-production/SKILL.md) | 前 3 秒 3 变体赛马（痛点叫停/结果反差/动作直给）、首句 12–24 字、0.0s 视觉冲突直出、黄金 30–50 秒紧凑完播 |
+| 卖点太散、废话太多 | [xiaohongshu-skills / script-writing](../../../reference-library/xiaohongshu-skills/skills/script-writing/SKILL.md) | 锁死「一期只讲一个爽点」，砍掉次要功能堆砌与报幕垫词，初稿狠砍 30%–50% 废话 |
+| 小红书五图滑屏率低、标签不准 | [xiaohongshu-skills / graphic-content-creation](../../../reference-library/xiaohongshu-skills/skills/graphic-content-creation/SKILL.md) 与 [copywriting-and-hashtags](../../../reference-library/xiaohongshu-skills/skills/copywriting-and-hashtags/SKILL.md) | 首图投入 50% 精力、五页逐页给增量、正文短段清单体、大词+长尾任务词+精准场景词 3 层搜索标签 |
 | 手机上有字撑破安全区 | `vidmoat/skills/core/caption-styling` 的可读性；`vidmoat/skills/vidmoat/titles` 与 `reframing` 的信息层级 | 短标签与清晰字幕，用 `life layout` 的真实换行决定改哪句 |
 
 [按题编写画面的调研](../../../../docs/skill-upstream-sync.md#2026-12-23-code2video)与[双平台公开技能调研](../../../../docs/skill-upstream-sync.md#2026-12-20-公开技能调研)落实在原有步骤中。选题时区分材料可读性，写稿时核对承诺与画面依据，样张时对读两端总览，排错时查真实句时和页码。沿用一份设计记录，写下具体改动即可。

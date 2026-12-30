@@ -26,4 +26,7 @@ V7 立项时，第 3 页给出入口和关键动作，用 `claim_ids` 说明依�
 
 双栏不是万能模板：能比较两个条件时用 `split-proof`，两边同尺度，不贴“赢家”标签；有一组成对的授权裁片就保留原图与对应标签，否则两侧排第二页写好的两个条件。要读原文或查清限制，用 `field-guide` 把两个核对对象印成清单。适合一句讲清的判断用 `type-poster`，让标题本身当主角。照片或界面细节用 `contact-sheet`；没有授权裁片时，使用第四页已写好的具体例子与原创图解，不生成假截图。不要把同一首图换四种颜色当四个候选。
 
-缩小到手机阅读宽度查看首图能否说明任务，再检查第二页的对比条件、中间页的断行和例子、第五页的行动与适用范围。在本轮设计记录记下封面选择和实际看到的问题。只有在 App 里实际查看过，才写已在 App 确认。
+把首图投入 **50% 的打磨精力**（参考 [cover-design](../../../reference-library/xiaohongshu-skills/skills/cover-design/SKILL.md) 与 [graphic-content-creation](../../../reference-library/xiaohongshu-skills/skills/graphic-content-creation/SKILL.md)）：
+- **极短强钩子主标**：`xhs_cards[0].headline` 尽量压在 **6–12 字**（建议 ≤14 字），与 `copy.xhs.title` 错位互补、绝不整句复读。
+- **手机双列 0.5 秒缩略图测试**：把 `overview.note` 缩到约 180px 手机双列宽度查看，遮住发布标题看首图能否在 0.5 秒内讲清对象与唯一爽点。
+- **五页逐页给增量、狠删废话**：检查第二页是否立刻给回报/对照、第三页是否只讲 1 句核心机制、第四页例子是否沿用同一任务、第五页是否干脆给出第一步与边界（绝不凑字数或放求收藏口令）。在本轮 `visual-direction.md` 记下 5 选 1 标题与双版封面淘汰理由。只有在 App 里实际查看过，才写已在 App 确认。

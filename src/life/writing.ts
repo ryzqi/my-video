@@ -4,7 +4,7 @@ import { audienceFirstLine, emptyAttentionLead } from './attention.ts';
 
 export interface WritingIssue {
   path: string;
-  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'copy_intro_echo' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience' | 'pointer_only_body' | 'dense_narration' | 'duplicated_screen_message' | 'blanket_opening_claim';
+  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'copy_intro_echo' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience' | 'pointer_only_body' | 'dense_narration' | 'duplicated_screen_message' | 'blanket_opening_claim' | 'filler_throat_clearing' | 'multi_payoff_bloat' | 'opening_too_slow' | 'cover_headline_too_long' | 'title_cover_duplicate';
   level: 'error' | 'suggestion';
   fix: string;
 }
@@ -50,6 +50,9 @@ const pointerOnly = /^(?:(?:具体|详细|完整)?(?:操作)?(?:方法|步骤|�
 // Reject editorial scaffolding without treating ordinary instructions ("核对识别结果") as a test report.
 const sourceProcess = /(?:有(?:网友|人)在(?:论坛|社区|Reddit|Linux\s?DO|X|V2EX)(?:上|里)?(?:发帖|留言)?(?:吐槽|反馈|说自己|分享自己|提到自己)|原帖(?:作者|中|里|提到|说|报告)|发帖者(?:遇到|说|表示|报告|试了|发现|建议)|作者(?:遇到|踩到|踩了|反馈|自述|试了|发现)|帖子(?:里(?:报告|说|提到)|中(?:报告|提到))|(?:选题)?线索来自|(?:独立|本次|我们|样本|本地|现场)复现|复现(?:步骤|过程|结果|得到|时)|(?:本次|这次)(?:实测|验证|测试)|实测(?:结果|对照|样本)|测试(?:回执|样本)|(?:用|拿)[^。！？\n]{0,18}样本(?:验证|复现|实测))/iu;
 const firstPersonExperience = /(?:我(?:们)?(?:刚|最近|亲测|实测|实操|自己试|测试|复现|也遇到|也踩|踩过|之前也|以前|用过|试了|试过|用了|学会|学到|发现)|我(?:们)?(?:把|拿|用|一开始|后来)[^。！？\n]{0,28}(?:踩坑|测了|试了|试过|复现|发现|才知道)|亲测(?:有效|可用)|本人实测)/u;
+// Cut-fluff & single-payoff advisory lints (derived from xiaohongshu-skills script-writing / short-video-production).
+const fillerThroatClearing = /(?:接下来(?:我们|大家)?(?:来看|聊聊|说说|讲讲|介绍)|下面(?:给大家|来|我们)?(?:介绍|演示|看看|说说)一下|大家可以看到|需要注意的是|值得一提的是|简单来说就是|说白了就是|众所周知|其实很简单|话不多说|总而言之)/u;
+const multiPayoffBloat = /(?:不仅能[^。！？\n]{1,18}还能[^。！？\n]{1,18}(?:甚至|还)(?:能|可以)|顺便还能|除此之外还支持|另外它还支持|同时还具备(?:多种|以下)?|一站式解决所有|全能(?:AI)?神器)/u;
 
 /** A local lint, not a writing score or a verifier for claims, tone, or originality. */
 export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[] } {
@@ -109,6 +112,14 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
           '例子两侧仅有前后标签，画面没说在比什么。把双方标签换成实际值或条件，或在面板里展示对应内容。');
       }
     }
+    if (fillerThroatClearing.test(scene.narration)) {
+      add(`scenes[${i}].narration`, 'filler_throat_clearing', 'suggestion',
+        '检测到报幕或过渡废话（如「接下来/下面介绍/需要注意的是」）。直接删掉垫词，用动作、对象或结果开口。');
+    }
+    if (multiPayoffBloat.test(scene.narration)) {
+      add(`scenes[${i}].narration`, 'multi_payoff_bloat', 'suggestion',
+        '一期只讲一个爽点。删掉「顺便还能/不仅能…还能…甚至能…」等次要功能堆砌，把全部篇幅留给主爽点。');
+    }
     scene.visual?.panels?.forEach((panel, j) => {
       inspectPublic(`scenes[${i}].visual.panels[${j}].title`, panel.title);
       panel.lines.forEach((line, k) => inspectPublic(`scenes[${i}].visual.panels[${j}].lines[${k}]`, line));
@@ -128,7 +139,25 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
   });
   inspectLead('scenes[0].narration', draft.scenes[0]!.narration);
   inspectLead('scenes[0].headline', draft.scenes[0]!.headline);
-  if (draft.xhs_cards?.[0]) inspectLead('xhs_cards[0].headline', draft.xhs_cards[0].headline);
+  if (Array.from(key(audienceFirstLine(draft.scenes[0]!.narration))).length > 26) {
+    add('scenes[0].narration', 'opening_too_slow', 'suggestion',
+      '首镜第一句超过 26 个正文字符，容易错过黄金前 3 秒。压成 12–24 字短句，第一口就抛出痛点、反差或核心爽点。');
+  }
+  if (Array.from(key(draft.scenes[0]!.headline)).length > 14) {
+    add('scenes[0].headline', 'cover_headline_too_long', 'suggestion',
+      '抖音首屏/封面主标超过 14 个正文字符。建议压到 6–12 字，确保手机信息流 0.5 秒一眼读完。');
+  }
+  if (draft.xhs_cards?.[0]) {
+    inspectLead('xhs_cards[0].headline', draft.xhs_cards[0].headline);
+    if (Array.from(key(draft.xhs_cards[0].headline)).length > 14) {
+      add('xhs_cards[0].headline', 'cover_headline_too_long', 'suggestion',
+        '小红书首图主标超过 14 个正文字符。建议压到 6–12 字极短强钩子，把细节留给发布标题和第 2 页。');
+    }
+    if (key(draft.xhs_cards[0].headline) === key(draft.copy.xhs.title)) {
+      add('copy.xhs.title', 'title_cover_duplicate', 'suggestion',
+        '小红书发布标题与首图主标完全相同。建议首图打极短视觉冲击，标题补全场景与自然检索词，形成互补。');
+    }
+  }
   const copyBodies = [draft.copy.douyin.body, draft.copy.xhs.body].map(key);
   if (nearDuplicate(draft.copy.douyin.body, draft.copy.xhs.body)) {
     add('copy.xhs.body', 'copy_near_duplicate', 'error', '两端正文近似复用。保留相同事实与必要背景，分享按工具→痛点→用法，踩坑按问题→办法；抖音精简说明，小红书另写可照做的步骤和验证条件，不为去重删掉前提。');
@@ -162,6 +191,14 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
       add(`${base}.body`, 'repeat_title', 'suggestion', '正文第一句不再念标题，直接补标题没有交代的场景、尺度或例外。');
     }
     const bodyKey = copyBodies[index]!;
+    if (fillerThroatClearing.test(body)) {
+      add(`${base}.body`, 'filler_throat_clearing', 'suggestion',
+        '正文包含报幕或过渡废话。直接删掉垫词，第一行就给场景、动作或结论。');
+    }
+    if (multiPayoffBloat.test(body)) {
+      add(`${base}.body`, 'multi_payoff_bloat', 'suggestion',
+        '正文出现多卖点堆砌。本期只打透一个爽点，删掉无关的次要功能罗列。');
+    }
     if (Array.from(bodyKey).length >= 28 && draft.scenes.some(scene => key(scene.narration).includes(bodyKey))) {
       add(`${base}.body`, 'pasted_narration', 'error', '正文整段取自旁白。用这个平台的阅读任务重新组织，不是原样搬字幕。');
     }

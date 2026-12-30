@@ -6,6 +6,19 @@
 
 验证：从仓库根执行 `node scripts/maintenance/verify-skills.ts` 和 `node --test tests/life/skill.test.ts`。日常入口仍为 `/skill:life-video-pipeline 自动选题并制作一期`；独立工具实测入口保持按需使用。
 
+## 2026-12-28 xiaohongshu-skills（死磕前 3 秒、标题封面与单爽点删废话）
+
+本机于 2026-12-28 检索并审阅 [vivy-yi/xiaohongshu-skills](https://github.com/vivy-yi/xiaohongshu-skills)（v3.0，139 个小红书运营技能）。只精选与本仓库双平台内容生产直接强相关的 `01-内容创作/` 核心 6 项工艺，本地适配后收录于 `.pi/reference-library/xiaohongshu-skills/`，登记于 `.pi/skills-lock.json` 与 `.pi/skills-manifests/xiaohongshu-skills.json`。不引入上游的账号运营/直播/电商带货/外部修图剪辑 App 指令或自动发布流程。
+
+| 上游技能 | 对本项目的吸收与改造 | 明确剔除项 |
+| --- | --- | --- |
+| `title-writing` | 吸收「标题占 50% 点击」、4 大框架、5 变体赛马、核心词前置与 ≤20 字红线；落入 `writing_brief.title_cover_gate` | 剔除夸大情绪词（「惊呆了所有人」）与标题党 |
+| `cover-design` | 吸收「封面占 80% 点击」、6–12 字极短主标、高对比焦点、双版不同构图与手机缩略图 0.5 秒测试；增加 `cover_headline_too_long` 与 `title_cover_duplicate` 提醒 | 剔除醒图/美图秀秀/Canva 外部操作与伪造对比图 |
+| `short-video-production` | 吸收「前 3 秒决定 80% 留存」、0–3s 视听双钩、3 变体开头赛马、单爽点 30–50 秒高完播与静音可读；增加 `opening_too_slow` 提醒 | 剔除剪映外部剪辑流程、1.5x 整体变速与求关注口令 |
+| `script-writing` | 吸收「One Main Idea 单爽点锁定」与「初稿狠砍 30%–50% 废话」；增加 `filler_throat_clearing` 与 `multi_payoff_bloat` 提醒 | 剔除「评论区扣词领资料」「下集见」等扣答案套路 |
+| `graphic-content-creation` | 吸收「首图投入 50% 精力」「五页滑屏逐页给增量」「手机端高留白扫描感」；与现有 `baoyu-diagram` 和 5 页 `xhs_cards` 契约融合 | 剔除无依据数据案例与凑页数 CTA 页 |
+| `copywriting-skills` + `hashtag-optimization` | 吸收短段编号清单、具体细节替代泛夸赞、3 层搜索标签组合（大词 + 任务长尾词 + 工具/场景限定词） | 剔除「OMG姐妹们」「绝绝子」「宝宝们」等假人设口头禅 |
+
 ## 2026-12-23 Code2Video
 
 本机于 2026-12-23 检索并阅读公开技能。日期为所读仓库快照的提交日期（UTC），单个文件可能更早。下表链接固定到查阅的版本。只借鉴方法，未安装上游代码、渲染服务或语音模型。

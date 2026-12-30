@@ -277,3 +277,36 @@ test('copy review distinguishes full-screen narration echoes and overbroad leads
   draft.copy.douyin.title = '通知上的日期看不清？先找清晰原图';
   assert.deepEqual(issues(), []);
 });
+
+test('xiaohongshu-skills integration exposes first-3s, title/cover, single-payoff, and cut-fluff gates in writing_brief', async () => {
+  const {planLifeHooks} = await import('../../src/life/attention.ts');
+  const topic = JSON.parse(await readFile(new URL('tests/life/board.example.json', root), 'utf8')).topics[0];
+  const brief = planLifeHooks(topic).writing_brief;
+  assert.match(brief.single_payoff.rule, /一期只讲一个爽点/);
+  assert.match(brief.first_3s_gate.rule, /前3秒/);
+  assert.match(brief.title_cover_gate.rule, /标题占50%点击/);
+  assert.match(brief.edit_pass.cut_fluff.job, /30%–50%/);
+  for (const ref of [
+    ...brief.first_3s_gate.references,
+    ...brief.title_cover_gate.references,
+    ...brief.edit_pass.cut_fluff.references,
+    ...brief.edit_pass.xiaohongshu_skills.references,
+  ]) {
+    await readFile(new URL(ref, root), 'utf8');
+  }
+});
+
+test('advisory lints catch throat-clearing filler, multi-payoff bloat, slow openings, and cover/title duplication without breaking crisp drafts', async () => {
+  const draft = await fixture();
+  assert.deepEqual(reviewLifeWriting(draft).issues, []);
+  draft.scenes[0]!.narration = '接下来我们来看一下在聊天软件里收到很长通知截图的时候为什么直接识字经常容易出错。';
+  draft.scenes[0]!.headline = '为什么你直接截聊天缩略图识字总是认错门牌号';
+  draft.scenes[1]!.narration = '它不仅能提取文字，还能自动翻译，甚至能帮你做会议纪要。';
+  draft.xhs_cards![0]!.headline = '截图文字怎么复制？先找回原图';
+  draft.copy.xhs.title = '截图文字怎么复制？先找回原图';
+  const codes = new Set(reviewLifeWriting(draft).issues.map(i => i.code));
+  for (const expected of ['filler_throat_clearing', 'opening_too_slow', 'cover_headline_too_long', 'multi_payoff_bloat', 'title_cover_duplicate'] as const) {
+    assert.ok(codes.has(expected), `expected advisory issue: ${expected}`);
+  }
+  assert.ok(reviewLifeWriting(draft).issues.every(i => i.level === 'suggestion'));
+});

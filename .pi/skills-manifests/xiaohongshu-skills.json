@@ -1,0 +1,44 @@
+{
+  "bundle": "xiaohongshu-skills",
+  "repository": "https://github.com/vivy-yi/xiaohongshu-skills",
+  "commit": "b42ff69",
+  "checked_at": "2026-12-28T12:35:00.000Z",
+  "files": [],
+  "adapter_files": [
+    {
+      "local_path": ".pi/reference-library/xiaohongshu-skills/SKILL.md",
+      "bytes": 2691,
+      "sha256": "bfe1876106996252ec310698c819c544fa27924b1d6df856683cdc281b1a2fcf"
+    },
+    {
+      "local_path": ".pi/reference-library/xiaohongshu-skills/skills/copywriting-and-hashtags/SKILL.md",
+      "bytes": 1939,
+      "sha256": "cf2ccb1b8ca653018047653e53fa5cd737a4be6c24acd56b9c43bd1576976d33"
+    },
+    {
+      "local_path": ".pi/reference-library/xiaohongshu-skills/skills/cover-design/SKILL.md",
+      "bytes": 2143,
+      "sha256": "22eef75990d2158c9d49fb06c0c29254d3f5a0ce3027b69fc27473eaab95ed51"
+    },
+    {
+      "local_path": ".pi/reference-library/xiaohongshu-skills/skills/graphic-content-creation/SKILL.md",
+      "bytes": 1921,
+      "sha256": "6db032f73a9903e992af8bfe43da1b252bd7e503ca6dd4426530869adf13c5aa"
+    },
+    {
+      "local_path": ".pi/reference-library/xiaohongshu-skills/skills/script-writing/SKILL.md",
+      "bytes": 2692,
+      "sha256": "34c8355cd81cfc125d0918f5bbb57b5dc66be1cc2b2b63742d0a9839a32ac2d8"
+    },
+    {
+      "local_path": ".pi/reference-library/xiaohongshu-skills/skills/short-video-production/SKILL.md",
+      "bytes": 2592,
+      "sha256": "6064a4d484a903efce5cae03efa81dac7756f9b79efc76f25b1f45a6979d46fc"
+    },
+    {
+      "local_path": ".pi/reference-library/xiaohongshu-skills/skills/title-writing/SKILL.md",
+      "bytes": 2416,
+      "sha256": "bece479a20a89e809266196b6fa5044e11b5e12e8638b2001389ff1b3528fae5"
+    }
+  ]
+}

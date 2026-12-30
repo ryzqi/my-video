@@ -85,7 +85,29 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
   const anchor = (field: string, text: string) => ({field, text});
   const {practice, angle, solution, depth, entry, decision} = topic;
   return {
-    purpose: '围绕同一任务分别写口播、抖音正文、五页图文和小红书笔记。用下面的材料核对事实，公开稿另写。',
+    purpose: '围绕同一任务分别写口播、抖音正文、五页图文和小红书笔记。死磕前3秒与标题封面，一期只打一个爽点、狠删废话；用下面的材料核对事实，公开稿另写。',
+    single_payoff: {
+      rule: '一期只讲一个爽点：锁死「具体对象 + 痛点卡点 + 1 个立竿见影的爽点结果」。凡是不服务于这个爽点的第二个功能、背景故事或次要选项一律砍掉。',
+      anchors: [anchor('practice.subject', practice.subject), anchor('angle.tension', angle.tension), anchor('angle.reveal', angle.reveal)],
+    },
+    first_3s_gate: {
+      rule: '前3秒决定80%留存：首镜第一句控在 12–24 字（约 2–3.5 秒），必须做到「0.0s 视觉冲突/结果反差 + 0–3s 零铺垫痛点/反差首句」。写稿前先拟 3 版不同角度开头（痛点叫停 / 结果反差 / 动作直给）赛马，只留最狠 1 版。',
+      references: [
+        '.pi/reference-library/xiaohongshu-skills/skills/short-video-production/SKILL.md',
+        '.pi/reference-library/xiaohongshu-skills/skills/script-writing/SKILL.md',
+      ],
+      anchors: [anchor('entry.douyin.opening', entry.douyin.opening), anchor('angle.first_frame', angle.first_frame), anchor('entry.douyin.early_payoff', entry.douyin.early_payoff)],
+    },
+    title_cover_gate: {
+      rule: '标题占50%点击、封面占80%点击：先拟 5 个不同框架的候选标题（痛点叫停 / 具体结果 / 反差疑问 / 精准检索 / 数字步骤）赛马，小红书 ≤20 字且前 12 字露爽点；封面大字压到 6–12 字（建议 ≤14 字），与标题错位互补绝不复读，并在缩略图宽度下做 0.5 秒可读测试。',
+      references: [
+        '.pi/reference-library/xiaohongshu-skills/skills/title-writing/SKILL.md',
+        '.pi/reference-library/xiaohongshu-skills/skills/cover-design/SKILL.md',
+        '.pi/reference-library/xiaohongshu-skills/skills/graphic-content-creation/SKILL.md',
+        '.pi/reference-library/xiaohongshu-skills/skills/copywriting-and-hashtags/SKILL.md',
+      ],
+      anchors: [anchor('entry.xhs.search_term', entry.xhs.search_term), anchor('entry.xhs.cover', entry.xhs.cover), anchor('entry.douyin.early_payoff', entry.douyin.early_payoff)],
+    },
     promise: {
       subject: anchor('practice.subject', practice.subject),
       moment: anchor('angle.moment', angle.moment),
@@ -112,6 +134,23 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
       humanizer: {
         references: ['.pi/reference-library/humanizer/SKILL.md', `.pi/reference-library/${humanizer}/SKILL.md`],
         job: '初稿写好后，分别读口播、抖音正文、五页图文和小红书笔记。删掉空铺垫、假对比和重复总结。拗口的段落按眼前的动作重讲，回读并对照原稿核准事实、条件和确定程度。',
+      },
+      cut_fluff: {
+        references: [
+          '.pi/reference-library/xiaohongshu-skills/skills/script-writing/SKILL.md',
+          '.pi/reference-library/xiaohongshu-skills/skills/short-video-production/SKILL.md',
+        ],
+        job: '狠砍初稿 30%–50% 废话：删掉报幕垫词（接下来/下面介绍/需要注意的是）、空形容词、多卖点堆砌与音画复读；合并无增量镜头，默认收紧到 4–6 镜、总口播 160–280 字的高完播黄金节奏。',
+      },
+      xiaohongshu_skills: {
+        references: [
+          '.pi/reference-library/xiaohongshu-skills/SKILL.md',
+          '.pi/reference-library/xiaohongshu-skills/skills/title-writing/SKILL.md',
+          '.pi/reference-library/xiaohongshu-skills/skills/cover-design/SKILL.md',
+          '.pi/reference-library/xiaohongshu-skills/skills/graphic-content-creation/SKILL.md',
+          '.pi/reference-library/xiaohongshu-skills/skills/copywriting-and-hashtags/SKILL.md',
+        ],
+        job: '套用小红书高点击标题/封面/滑屏流/搜索标签分层结构，严格过滤上游假人设口头禅、扣答案互动口令和无依据承诺。',
       },
     },
     speech: [

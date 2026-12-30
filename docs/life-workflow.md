@@ -88,7 +88,7 @@ life verify 按日期定位并校验 8.0.0 本地回执（含抖音封面），�
 - 先按[公开字段预检](../.pi/skills/life-video-pipeline/references/editorial.md#公开表达与内部证据)检查两端文案、旁白、画面字（含内容面板）和五页卡片，再用 `life check` 查稿件（`visual_notes` 提示哪些主镜缺可读证据，不阻断旧稿）、`life layout` 展开实际字幕行和图文断行。用 `life storyboard` 在配音前检查抖音各镜和小红书各页的主体、可读性和具体例子。填完两端再制作；主技能还要核对语义和实际画面。视频预览仅用于明确预览或排错。
 - `run` 成功后按[交付规范](../.pi/skills/life-video-pipeline/references/distribution.md)验收一次：已有完整解码证据，再做 `verify` 哈希核验，读两端文案、看五张实际 JPG；无变化或疑点就停止。不为补元数据重跑成功的配音，模型真实后端如未留存就记未知。
 - `selection.json` 中的 `production` 保存时长、音频峰值和逐镜帧范围，起始帧计入，结束帧不计入。`beats_seconds` 为镜内计划节拍，具体图层可能另有限时。全片解码同时检查持续至少 0.10 秒且 99% 近黑的片段、成片峰值是否高于 −55 dB。检查不能证明内容易懂。新模板首次完整验收，复杂镜头抽看开头、关键动作、遮挡及结果停留，普通期保留静态排版复核。
-- 本轮测试、样音、日志和临时作业须在确认结束并获得明确清理授权后才删除；没有授权就保留。正式素材、模型、字体及归属不明文件不在清理范围。历史执行记录可在 Git 历史查看，不作为现行操作步骤。
+- 交付核验通过即视为本轮中间产物的清理授权：每期 `verify` 成功后删除本轮 `.scratch/life/<id>` 残留、`preview` 的 `.scratch/life-preview`、`storyboard --out` 样张目录及临时抓取/中间 JSON、HTML、抽帧等，保留 `output/` 正式产物与 `.life/<id>/` 回执、`input/life/<id>/` 内部存档；需长期留存的样张或回执先归档再删。正式素材、模型、字体、TensorRT 引擎及归属不明文件不在清理范围；其他仍在进行的 run 的 `.scratch` 不动。历史执行记录可在 Git 历史查看，不作为现行操作步骤。
 
 ### 续跑与修订
 
@@ -107,6 +107,8 @@ life verify 按日期定位并校验 8.0.0 本地回执（含抖音封面），�
 
 `npm run test:life` 运行选题、中文编辑、按日期交付、抖音视频与小红书五图、内部字幕、真实 CLI 预览渲染、同日多期、旧目录防覆盖、哈希篡改/路径映射阻断、文件冲突回滚和本地交付回归。CLI 预览使用短音调夹具，只证明导出链路，不证明正式配音质量。`npm run test:life:media` 需要含 `drawtext` 的 FFmpeg；使用可移植 PCM 夹具。测试音频只用于真实渲染、批量与逐句接口、封面尺寸、缺失及静音输出检查，不作为正式发布建议。`npm run test:voice` 用小型真实 Qwen2 检查低内存初始化、严格权重加载与推理一致性；这些夹具不证明正式配音的自然程度。
 
-### 文案改稿和检查
+### 文案改稿和检查（前 3 秒 · 标题封面 · 单爽点删废话）
+
+已整合 [xiaohongshu-skills](../.pi/reference-library/xiaohongshu-skills/SKILL.md) 的标题、封面、前 3 秒强钩子、单爽点去废话与五页滑屏流工艺：`life direction` 会在 `hooks.writing_brief` 中同时下发 `single_payoff`、`first_3s_gate`、`title_cover_gate` 与 `edit_pass.cut_fluff`；`life check` 的 `writing.issues` 新增对报幕垫词（`filler_throat_clearing`）、多卖点堆砌（`multi_payoff_bloat`）、首句超 3 秒窗口（`opening_too_slow`）、封面大字过长（`cover_headline_too_long`）和标题封面完全复读（`title_cover_duplicate`）的精炼提醒。
 
 主 Skill 先确定分享或踩坑主线：分享先工具与用途、再痛点、后深入；踩坑先点坑、再办法、后原因与验证。按这条主线写口播，再独立写完整的抖音介绍和小红书可查笔记，按[项目文案规范](../.pi/skills/life-video-pipeline/references/editorial.md)写好五页图文。每次写稿和改稿，主技能都按 [Humanizer 回读](../.pi/skills/life-video-pipeline/references/editorial.md#humanizer-回读)处理本次公开文字。`life direction` 提供两份本地参考路径和改稿提示，实际改写由主技能完成。`life check` 输出 `writing.issues`（字段、原因、修改建议）；出现 `revise_writing` 时，`run` 和 `preview` 不会开始配音。标题词或事实可以跨平台共用，机器阻止可识别的套话、作者经历或核验叙事、正文近似复用及整段搬旁白等问题。文本好不好、事实真不真，仍要对照稿子和证据判断。
