@@ -4,7 +4,7 @@ import { audienceFirstLine, emptyAttentionLead } from './attention.ts';
 
 export interface WritingIssue {
   path: string;
-  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'copy_intro_echo' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience' | 'pointer_only_body' | 'dense_narration' | 'duplicated_screen_message' | 'blanket_opening_claim' | 'filler_throat_clearing' | 'multi_payoff_bloat' | 'opening_too_slow' | 'cover_headline_too_long' | 'title_cover_duplicate';
+  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'copy_intro_echo' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience' | 'pointer_only_body' | 'dense_narration' | 'duplicated_screen_message' | 'blanket_opening_claim' | 'filler_throat_clearing' | 'multi_payoff_bloat' | 'opening_too_slow' | 'cover_headline_too_long' | 'title_cover_duplicate' | 'compliance_risk' | 'ai_taste_phrasing' | 'douyin_topic_cap' | 'topic_duplicate' | 'douyin_script_bloat';
   level: 'error' | 'suggestion';
   fix: string;
 }
@@ -53,6 +53,9 @@ const firstPersonExperience = /(?:我(?:们)?(?:刚|最近|亲测|实测|实操|
 // Cut-fluff & single-payoff advisory lints (derived from xiaohongshu-skills script-writing / short-video-production).
 const fillerThroatClearing = /(?:接下来(?:我们|大家)?(?:来看|聊聊|说说|讲讲|介绍)|下面(?:给大家|来|我们)?(?:介绍|演示|看看|说说)一下|大家可以看到|需要注意的是|值得一提的是|简单来说就是|说白了就是|众所周知|其实很简单|话不多说|总而言之)/u;
 const multiPayoffBloat = /(?:不仅能[^。！？\n]{1,18}还能[^。！？\n]{1,18}(?:甚至|还)(?:能|可以)|顺便还能|除此之外还支持|另外它还支持|同时还具备(?:多种|以下)?|一站式解决所有|全能(?:AI)?神器)/u;
+// Douyin compliance, AI-taste & pacing advisory lints (derived from douyin-prohibited-word, huashu-douyin-script & douyin-publisher).
+const complianceRisk = /(?:\d+\s*(?:秒|分钟|小时|天|周|个月)(?:内)?(?:缓解|见效|根治|治愈|淡斑|美白|祛痘|涨粉|变现|学会全部|彻底解决)|(?:全网最低|吊打所有|百分之百准确|100%准确|永久免费|保证涨粉|稳赚不赔|包教包会|零风险|绝对有效|唯一能))/u;
+const aiTastePhrasing = /(?:在当今时代|随着AI(?:的)?发展|不是[^。！？\n]{1,16}而是[^。！？\n]{1,16}不是|不仅[^。！？\n]{1,16}而且[^。！？\n]{1,16}甚至|显著提升|充分利用|极大改善|具体取决于实际情况|综上所述)/u;
 
 /** A local lint, not a writing score or a verifier for claims, tone, or originality. */
 export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[] } {
@@ -73,6 +76,12 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
       add(path, 'firstperson_experience', 'error', '不要写成创作者亲历，改成观众可以直接使用的方法。');
     } else if (sourceProcess.test(value)) {
       add(path, 'source_process', 'error', '省略作者经历和核验过程，直接说怎么做、何时适用；出处与回执单独留档。');
+    }
+    if (complianceRisk.test(value.normalize('NFKC'))) {
+      add(path, 'compliance_risk', 'suggestion', '检测到抖音高危合规表述（绝对化用语、时间+功效承诺或绝对保证）。改写成具体前提下的可核对变化，不得丢掉适用边界。');
+    }
+    if (aiTastePhrasing.test(value.normalize('NFKC'))) {
+      add(path, 'ai_taste_phrasing', 'suggestion', '检测到明显 AI 腔或空泛套话。拆成口语短句，直说具体对象、操作动作与分流条件。');
     }
   };
   inspectPublic('topic', draft.topic);
@@ -202,6 +211,22 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
     if (Array.from(bodyKey).length >= 28 && draft.scenes.some(scene => key(scene.narration).includes(bodyKey))) {
       add(`${base}.body`, 'pasted_narration', 'error', '正文整段取自旁白。用这个平台的阅读任务重新组织，不是原样搬字幕。');
     }
+    if (platform === 'douyin' && topics.length > 5) {
+      add(`${base}.topics`, 'douyin_topic_cap', 'suggestion', '抖音描述区话题硬上限为 5 个。保留 1 个核心主题词 + 1–2 个场景词 + 1–2 个精准任务词，删掉泛词。');
+    }
+    const seenTopics = new Set<string>();
+    for (const [ti, tag] of topics.entries()) {
+      const tk = key(tag);
+      if (tk && seenTopics.has(tk)) {
+        add(`${base}.topics[${ti}]`, 'topic_duplicate', 'suggestion', `话题「${tag}」重复，替换成更精准的搜索长尾词或直接删除。`);
+      }
+      seenTopics.add(tk);
+    }
+  }
+  const totalSpokenChars = draft.scenes.reduce((sum, scene) => sum + Array.from(key(scene.narration)).length, 0);
+  if (draft.scenes.length > 7 || totalSpokenChars > 360) {
+    add('scenes', 'douyin_script_bloat', 'suggestion',
+      `当前 ${draft.scenes.length} 镜、总口播 ${totalSpokenChars} 字，超出抖音黄金完播建议区间（4–6 镜、160–280 字，上限建议 ≤360 字）。合并无增量镜头并狠删过渡废话。`);
   }
   const previous = new Set<string>();
   for (const [i, scene] of draft.scenes.entries()) {

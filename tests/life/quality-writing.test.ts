@@ -310,3 +310,37 @@ test('advisory lints catch throat-clearing filler, multi-payoff bloat, slow open
   }
   assert.ok(reviewLifeWriting(draft).issues.every(i => i.level === 'suggestion'));
 });
+
+test('douyin-skills integration exposes dual-platform differentiation, compliance gate, and verified reference files', async () => {
+  const {planLifeHooks} = await import('../../src/life/attention.ts');
+  const topic = JSON.parse(await readFile(new URL('tests/life/board.example.json', root), 'utf8')).topics[0];
+  const brief = planLifeHooks(topic).writing_brief;
+  assert.match(brief.platform_differentiation.douyin, /话题硬上限 ≤5/);
+  assert.match(brief.platform_differentiation.xhs, /5 张独立 3:4/);
+  assert.match(brief.edit_pass.douyin_skills.job, /话题硬上限 ≤5/);
+  assert.match(brief.edit_pass.compliance_gate.job, /时间\+功效/);
+  for (const ref of [
+    ...brief.first_3s_gate.references,
+    ...brief.edit_pass.douyin_skills.references,
+    ...brief.edit_pass.compliance_gate.references,
+  ]) {
+    await readFile(new URL(ref, root), 'utf8');
+  }
+});
+
+test('douyin advisory lints flag compliance risks, AI-taste phrasing, topic cap/duplicates, and script bloat', async () => {
+  const draft = await fixture();
+  draft.scenes[0]!.narration = '在当今时代，这套方法7天内彻底解决识别报错，显著提升效率。';
+  draft.copy.douyin.topics = ['AI工具', '效率工具', '截图识字', '办公技巧', '实用方法', 'AI工具'];
+  draft.scenes.push(
+    {...draft.scenes[1]!, narration: '如果图片太糊就不要直接识字，因为压缩会把数字粘在一起，先回原消息拿清晰原图再复制到备忘录里逐位核对门牌号。'.repeat(2)},
+    {...draft.scenes[1]!, narration: '如果图片太糊就不要直接识字，因为压缩会把数字粘在一起，先回原消息拿清晰原图再复制到备忘录里逐位核对门牌号。'.repeat(2)},
+    {...draft.scenes[1]!, narration: '如果图片太糊就不要直接识字，因为压缩会把数字粘在一起，先回原消息拿清晰原图再复制到备忘录里逐位核对门牌号。'.repeat(2)},
+  );
+  const issues = reviewLifeWriting(draft).issues;
+  const codes = new Set(issues.map(i => i.code));
+  for (const expected of ['compliance_risk', 'ai_taste_phrasing', 'douyin_topic_cap', 'topic_duplicate', 'douyin_script_bloat'] as const) {
+    assert.ok(codes.has(expected), `expected advisory issue: ${expected}`);
+  }
+  assert.ok(issues.every(i => i.level === 'suggestion'));
+});

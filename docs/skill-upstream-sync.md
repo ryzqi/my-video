@@ -48,3 +48,22 @@
 | [xhs-check](https://github.com/oil-oil/xhs-check/blob/c3a781dbfe632dbd0d80e6f0ec6138211bc659b3/SKILL.md) | 2026-12-18 | 记录问题发生的页码或时码，分清画面所见、平台真实反馈和待检验解释。单次低播放量不足以归因 |
 
 对应的执行顺序见[主技能](../.pi/skills/life-video-pipeline/SKILL.md)与[本地工作流](life-workflow.md)。只需在相关环节核对已经生成的材料。日常制作无需访问这些外部仓库。
+
+## 2026-12-30 抖音 Skill 调研与双轨整合
+
+基于 6 个真实核验的抖音开源 Skill/工作流仓库，沉淀精简只读参考包 `.pi/reference-library/douyin-skills/`，并与既有 `xiaohongshu-skills` 形成抖音 × 小红书双平台差异化规范：
+
+| 仓库 | 核验 URL | 吸收的可复用模块 |
+| --- | --- | --- |
+| `alchaincyf/huashu-skills` (`huashu-douyin-script`) | https://github.com/alchaincyf/huashu-skills/blob/master/huashu-douyin-script/SKILL.md | 0.0s 视觉钩子×文案钩子双线拆解、时间+功效高危合规规则、6 大 AI 腔审校、口语短句基准 |
+| `Huangxxuan/douyin-operator` | https://github.com/Huangxxuan/douyin-operator | 爆款 5 段式、字幕 4 层规范、看后搜与搜索运营五要素 |
+| `WebJeffery/media-creator-skills` | https://github.com/WebJeffery/media-creator-skills/blob/main/AGENTS.md | 四阶段目录规范、抖音/小红书平台参数速查、标题/钩子/SEO 分工 |
+| `redfox-data/redfox-community` (`douyin-prohibited-word`) | https://github.com/redfox-data/redfox-community/blob/main/skills/douyin-prohibited-word/SKILL.md | 违禁词检测三板块输出、替换理由表、英文子串误匹配过滤 |
+| `JustChenk/vibe-video-skills` (`douyin-publisher`) | https://github.com/JustChenk/vibe-video-skills/blob/main/skills/douyin-publisher/SKILL.md | 话题硬上限 ≤5、seed 包含相关性闸门、热点词黑名单、封面分离 |
+| `5tldr/claude-skills` (`douyin-script`) | https://github.com/5tldr/claude-skills/blob/main/skills/douyin-script/SKILL.md | 60s/3min 节奏模板、200–250 字/分钟语速、完播率优先逻辑 |
+
+**本地整合落点**：
+- `src/life/attention.ts`：`writing_brief` 新增 `douyin_skills`、`compliance_gate` 与 `platform_differentiation` 字段，并将抖音钩子参考加入 `first_3s_gate`。
+- `src/life/writing.ts`：新增 5 条非阻断 `suggestion` 级校验：`compliance_risk`、`ai_taste_phrasing`、`douyin_topic_cap`、`topic_duplicate`、`douyin_script_bloat`。
+- `.pi/skills/life-video-pipeline/references/skill-routing.md`：补齐抖音 4 行路由表。
+- **不接入项**：yt-dlp 下载、账号登录/Cookie 持久化、红狐 API 充值与自动发布脚本。

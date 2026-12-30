@@ -16,6 +16,10 @@
 | 抖音前 3 秒留不住人、节奏拖沓 | [xiaohongshu-skills / short-video-production](../../../reference-library/xiaohongshu-skills/skills/short-video-production/SKILL.md) | 前 3 秒 3 变体赛马（痛点叫停/结果反差/动作直给）、首句 12–24 字、0.0s 视觉冲突直出、黄金 30–50 秒紧凑完播 |
 | 卖点太散、废话太多 | [xiaohongshu-skills / script-writing](../../../reference-library/xiaohongshu-skills/skills/script-writing/SKILL.md) | 锁死「一期只讲一个爽点」，砍掉次要功能堆砌与报幕垫词，初稿狠砍 30%–50% 废话 |
 | 小红书五图滑屏率低、标签不准 | [xiaohongshu-skills / graphic-content-creation](../../../reference-library/xiaohongshu-skills/skills/graphic-content-creation/SKILL.md) 与 [copywriting-and-hashtags](../../../reference-library/xiaohongshu-skills/skills/copywriting-and-hashtags/SKILL.md) | 首图投入 50% 精力、五页逐页给增量、正文短段清单体、大词+长尾任务词+精准场景词 3 层搜索标签 |
+| 抖音完播率低、前 3 秒拖沓 | [douyin-skills / douyin-hook-and-pacing](../../../reference-library/douyin-skills/skills/douyin-hook-and-pacing/SKILL.md) | 0.0s 视觉冲突×12–24 字口播双钩、短句 ≤15–20 字、200–250 字/分钟语速、4–6 镜黄金完播（160–280 字） |
+| 抖音违禁词/时间+功效承诺/AI 腔 | [douyin-skills / douyin-compliance-gate](../../../reference-library/douyin-skills/skills/douyin-compliance-gate/SKILL.md) | 扫雷绝对化用语、时间+功效高危承诺与 6 大 AI 腔；英文词按单词边界校验，保留原有事实确定程度 |
+| 抖音话题超限、看后搜不准 | [douyin-skills / douyin-seo-and-hashtags](../../../reference-library/douyin-skills/skills/douyin-seo-and-hashtags/SKILL.md) | 话题硬上限 ≤5 个、无重复、seed 语义强相关防歧义跑偏、首镜自然埋搜索词 |
+| 抖音成片发布前自检 | [douyin-skills / douyin-publishing-checklist](../../../reference-library/douyin-skills/skills/douyin-publishing-checklist/SKILL.md) | 9:16 安全区、独立封面分离、无第三方水印/logo、文案脱离视频自足、核验后清理临时文件 |
 | 手机上有字撑破安全区 | `vidmoat/skills/core/caption-styling` 的可读性；`vidmoat/skills/vidmoat/titles` 与 `reframing` 的信息层级 | 短标签与清晰字幕，用 `life layout` 的真实换行决定改哪句 |
 
 [按题编写画面的调研](../../../../docs/skill-upstream-sync.md#2026-12-23-code2video)与[双平台公开技能调研](../../../../docs/skill-upstream-sync.md#2026-12-20-公开技能调研)落实在原有步骤中。选题时区分材料可读性，写稿时核对承诺与画面依据，样张时对读两端总览，排错时查真实句时和页码。沿用一份设计记录，写下具体改动即可。

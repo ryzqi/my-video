@@ -95,6 +95,7 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
       references: [
         '.pi/reference-library/xiaohongshu-skills/skills/short-video-production/SKILL.md',
         '.pi/reference-library/xiaohongshu-skills/skills/script-writing/SKILL.md',
+        '.pi/reference-library/douyin-skills/skills/douyin-hook-and-pacing/SKILL.md',
       ],
       anchors: [anchor('entry.douyin.opening', entry.douyin.opening), anchor('angle.first_frame', angle.first_frame), anchor('entry.douyin.early_payoff', entry.douyin.early_payoff)],
     },
@@ -152,6 +153,21 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
         ],
         job: '套用小红书高点击标题/封面/滑屏流/搜索标签分层结构，严格过滤上游假人设口头禅、扣答案互动口令和无依据承诺。',
       },
+      douyin_skills: {
+        references: [
+          '.pi/reference-library/douyin-skills/SKILL.md',
+          '.pi/reference-library/douyin-skills/skills/douyin-hook-and-pacing/SKILL.md',
+          '.pi/reference-library/douyin-skills/skills/douyin-seo-and-hashtags/SKILL.md',
+          '.pi/reference-library/douyin-skills/skills/douyin-publishing-checklist/SKILL.md',
+        ],
+        job: '按抖音完播率优先逻辑编排 0.0s 视觉钩子×12–24 字口播双钩、4–6 镜节奏（160–280 字）、看后搜埋词与话题硬上限 ≤5，严禁无关泛词或热点蹭流。',
+      },
+      compliance_gate: {
+        references: [
+          '.pi/reference-library/douyin-skills/skills/douyin-compliance-gate/SKILL.md',
+        ],
+        job: '排查绝对化用语、时间+功效高危承诺、跨界功效词与 6 大 AI 腔句式；英文敏感词须带单词边界避免误判，改写后不得丢失原有事实条件与确定程度。',
+      },
     },
     speech: [
       {job: mode === 'share' ? '点名工具和白话用途' : '点名具体症状',
@@ -167,8 +183,12 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
         anchors: [anchor('solution.limit', solution.limit), anchor('solution.fallback', solution.fallback)],
         visual_job: '保留一个检查点，不以关注口令、下集预告或重复总结收尾。'},
     ],
+    platform_differentiation: {
+      douyin: '9:16 竖屏 4–6 镜（160–280 字），完播率优先，描述 ≤100–200 字，话题硬上限 ≤5 个且强相关。',
+      xhs: '5 张独立 3:4 图文逐页给增量，点击率+收藏率优先，封面 6–12 字与 ≤20 字标题互补，正文短段清单体自然埋检索词。',
+    },
     douyin_post: {
-      job: '短而自足：脱离视频，也知道工具或症状、第一步和关键限制；不是字幕摘录。',
+      job: '短而自足：脱离视频，也知道工具或症状、第一步和关键限制；不是字幕摘录。话题控制在 3–5 个（硬上限 5）。',
       anchors: [anchor('practice.subject', practice.subject), anchor('angle.tension', angle.tension),
         anchor('solution.first_step', solution.first_step), anchor('solution.limit', solution.limit)],
     },
