@@ -80,4 +80,5 @@ if ($hash -ne 'A8C36E65DD5C90CFF369B11411C1EB447837F5A90275E3581EF54C32F2BE5A55'
     throw '官方 CLI 指南与已确认版本不符，请重新审阅。'
 }
 Write-Output "已核对 ego lite $version 程序签名与 Skill。仅文件自检，不代表浏览器、MCP 或平台已连接。"
+Write-Output '交互式 Pi 已加载 /ego-check 时可执行该命令检查路径与候选工具；否则见 docs/workbench.md 的离线步骤。'
 Write-Output $cli

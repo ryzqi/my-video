@@ -31,7 +31,7 @@ publishJobId,checkpoint,views,likes,comments,collects,shares,newFollowers
 - `G:\mmm\.workbench` 保存 SQLite、证据、封面、WebView2 数据和隔离的 Pi 目录。备份先关窗，完整保留工作区和所引用的素材，妥善保管私有数据。新入队文件和新存案例图片使用相对路径，旧绝对路径不会被静默改写。不要删除日常数据库或将其打进安装包。若提示资料库版本不支持，请用匹配该版本的程序打开，不要手改版本号。
 - ASR 使用本机 CPU，时间戳属于语音段，不是逐字对齐。仅保留模型实际返回的情绪、事件和可抽到的画面。转写或导出中请等任务结束再关闭。异常断电后若报旧锁，先确认本项目已无工作台和外部任务，仅在明确提示原所有者已退出时按提示处理 `.workbench/external-job.lock`；不删除存活或归属不明的锁。
 - Pi 文字建议默认不开通。获准使用某个模型后，指定 `piProvider`、`piModel`，并单独为 `G:\mmm\.workbench\pi` 提供授权。不要把密钥写入项目配置或 Git。确认费用及允许外发范围后再请求；会按任务发送案例文字、选题和链接、脚本或匹配的复盘规则，运行上下文可能含绝对路径。未配置仍可手工编辑。
-- **ego lite 只完成文件与指南核对，不等于连接。** 新的项目 Pi 会话可用 `/skill:workbench-ego`。下方自检只验证正式签名与对应指南；若本地副本缺失且已获准，可去掉 `-CheckOnly`，从本机正式安装的 0.6.6.32 复用程序文件，不迁移登录资料。CLI 连接失败按官方 MCP 指南处理，客户端不受支持且没有所需工具则停止，不改用其他浏览器。见[项目 Skill](../.pi/skills/workbench-ego/SKILL.md)及[配方合同](../packages/ego-recipes/README.md)。
+- ego lite 的程序、会话工具和实际搜索分开验收。见下方步骤、[项目 Skill](../.pi/skills/workbench-ego/SKILL.md)和[配方合同](../packages/ego-recipes/README.md)。
 - 自动发现、登录、上传填表、定时发布和自动回采没有接通；`browserEnabled`、`schedulerEnabled` 或 `egoGuideVerified` 都不能解除阻断。模型与平台动作的 `Blocked` 不是成功回执。
 
 ```powershell
@@ -39,6 +39,30 @@ Set-Location -LiteralPath 'G:\mmm'
 & 'G:\mmm\.tools\node\node.exe' 'G:\mmm\scripts\workbench\setup.ts' doctor
 pwsh -NoProfile -File 'G:\mmm\scripts\workbench\prepare-ego.ps1' -CheckOnly
 ```
+
+## ego lite：从离线检查到搜索验收
+
+在源码项目 `G:\mmm` 的交互式 Pi 里，先看命令补全列表。已有 `/ego-check` 时直接执行，它只读取本地路径与当前会话登记的工具。自解压版不含项目扩展。**不要为离线检查执行 `/reload` 或 `pi mcp list`**：这两种操作都可能连接已启用的服务。
+
+若当前会话还没有这个命令，可在 PowerShell 单独启动只加载工作台扩展的 Pi，再输入 `/ego-check`：
+
+```powershell
+Set-Location -LiteralPath 'G:\mmm'
+& 'G:\mmm\.tools\node\node.exe' 'G:\mmm\node_modules\@earendil-works\pi-coding-agent\dist\cli.js' --offline --no-session --no-mcp --no-extensions -e 'G:\mmm\.pi\extensions\workbench\index.ts'
+```
+
+此独立进程禁用了 MCP，因此“未发现工具”是预期结果，不能用来判断其他会话的连接。项目未受信任时，命令不读取配置或程序路径，可用上方 PowerShell 文件自检。
+
+| 看到什么 | 说明与下一步 |
+| --- | --- |
+| 程序路径缺失或不符 | 对照 [配置模板](../config/workbench.example.json) 的 `egoExecutable`。保留 `Application/ego.exe` 和同一版本目录下的 CLI、MCP 程序，单独复制 CLI 不够。仅在已授权且本机已有 0.6.6.32 时，可在项目 `Application` 目录不存在时去掉上方 `-CheckOnly` 复用程序文件。不会覆盖已有目录或迁移登录资料。 |
+| 路径齐全 | 仅核对三个非空程序文件。用上方 PowerShell 自检验证程序签名与指南；两项检查都不测试浏览器。 |
+| 未发现、缺少工具或不可见 | 若已启用内置 MCP，在 `/mcp` 查看服务状态、来源和工具可见性。服务若仍在初始化，完成后再检查。不要把不同服务的工具拼在一起。 |
+| 同一服务有候选工具 | 核对 `space_open`、`code_run` 来自同一官方 ego-browser MCP。名称匹配不证明身份或实时连接；离线命令不调用工具、模型或浏览器。 |
+
+[官方 Pi 插件](https://github.com/citrolabs/ego-lite/blob/main/plugins/ego/README.md#pi)提供 Skill，不等于浏览器服务。Pi 能读取可信项目的 [MCP 配置](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/mcp.md)，但本机 ego 指南 v2.3.1 的自动注册名单不含 Pi。CLI 启动或连接失败后，只按 `G:\mmm\.tools\ego\Application\0.6.6.32\ego-skills\ego-browser\references\mcp.md` 处理。若当前 Pi 没有官方工具，停止浏览器操作；需官方提供适用于 Pi 的接入说明，或在已经加载官方 MCP 的受支持客户端继续。不要猜参数、冒用其他客户端、重试 CLI 或改用其他浏览器。
+
+**以后需要实测时**，在已核实官方工具的会话中明确提出：“仅用 ego lite 搜索公开关键词 citrolabs ego-lite，返回一条相关结果的标题和公开链接。不要登录、上传或发布。” 使用一个 TaskSpace，先看当前页；能从实际结果页读到匹配项才算搜索通过，正常结束后另起一轮完成 `task.finish({ keep: [] })`。工具缺失、人工接管、网络异常、无匹配项和任务结束失败分别报告，不以其他搜索结果补齐。公开搜索通过也不证明平台配方可用。
 
 ## 源码构建与回归
 

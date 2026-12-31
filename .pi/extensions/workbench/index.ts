@@ -1,5 +1,6 @@
 import type { ExtensionAPI, ExtensionToolContext } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
+import { inspectEgoFiles, inspectEgoTools } from './ego-check.ts';
 import { lstatSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { WorkRequest, WorkspaceSnapshot } from '../../../packages/schema/src/index.ts';
@@ -126,8 +127,20 @@ export async function executeWorkbenchTool(name: WorkbenchToolName, input: unkno
   }
 }
 
-// 工厂只注册工具；无进程设置修改、数据库创建、后台任务或自动注入。
-export default function workbench(pi: Pick<ExtensionAPI, 'registerTool'>): void {
+// 工厂只注册工具和命令；不启动进程、建库、连接 MCP 或改变工具可见性。
+export default function workbench(pi: Pick<ExtensionAPI, 'registerTool' | 'registerCommand' | 'getAllTools' | 'getActiveTools'>): void {
+  pi.registerCommand('ego-check', {
+    description: '离线检查项目程序路径与本次 Pi 会话的 ego MCP 候选工具，不启动浏览器。',
+    async handler(_args, ctx) {
+      if (!ctx.hasUI) return;
+      const files = ctx.isProjectTrusted() ? inspectEgoFiles(ctx.cwd) : '当前项目未受信任，未读取配置和程序路径。';
+      const result = inspectEgoTools(pi.getAllTools(), pi.getActiveTools());
+      ctx.ui.notify([
+        'ego lite · 离线检查', '项目：' + files, '会话：' + result.message,
+        '本次未检测浏览器连接，未执行搜索。验签与后续步骤见 docs/workbench.md。',
+      ].join('\n'), result.state === 'candidate' ? 'info' : 'warning');
+    },
+  });
   for (const name of workbenchToolNames) {
     pi.registerTool({
       name, label: name, description: `${descriptions[name]} 模型可见 JSON 超过 48000 字节时返回截断提示，完整结果保留在 details。`, parameters,

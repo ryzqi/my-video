@@ -285,7 +285,7 @@
       "role": "工作台项目内 ego lite 程序、Skill 和连接状态分级核对，不接管平台账号。",
       "runtime_requirements": "Windows x64，PowerShell 7，ego lite 0.6.6.32 配套指南 v2.3.1。",
       "integrity_manifest": ".pi/skills-manifests/workbench-ego.json",
-      "integrity_manifest_sha256": "8571095ef2638b139d15a5dd2243a62b02ed4de9af0a5c476e43cdda32dd0075"
+      "integrity_manifest_sha256": "4ba6531acaa56eafee0ca861310d6f1f8f1af1369a24c04a4a26ade5698b6292"
     }
   ],
   "runtime": {

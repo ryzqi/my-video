@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import type { ToolInfo } from '@earendil-works/pi-coding-agent';
+import * as ego from '../../.pi/extensions/workbench/ego-check.ts';
 import workbench, { executeWorkbenchTool, workbenchToolNames, type WorkbenchToolContext, type WorkbenchToolName } from '../../.pi/extensions/workbench/index.ts';
 import { inspectRecipe, parseRecipeManifest } from '../../packages/ego-recipes/src/index.ts';
 import { WorkbenchRuntime } from '../../packages/workbench-core/src/runtime.ts';
+import { runLocal } from '../../packages/workbench-core/src/process.ts';
 
 const project = resolve(import.meta.dirname, '../..');
 function temporary(): string {
@@ -22,7 +24,7 @@ function call(name: WorkbenchToolName, value: unknown, ctx: WorkbenchToolContext
 const topic = { title: '本地整理文档', singlePayoff: '更快找到原始文件', evidenceUrl: 'https://example.org/evidence', sourceViralId: null, contentFormat: 'dual', status: 'idea', priority: 2, scheduledDate: null, targetPlatforms: ['douyin', 'xiaohongshu'] };
 const script = { topicId: 'preview', hookVariants: [], chosenHook: '大家好今天聊聊整理文档', firstFrameSpec: '', coverSpec: { headline: '文档整理一步到位', subtitle: '', theme: 'blue' }, dyTitle: '整理文档', xhsTitle: '整理文档', rawBody: '先打开文件夹。再核对来源。', trimmedBody: '打开文件夹。' };
 
-test('extensions factory 注册六工具，无文件/环境/后台资源副作用', () => {
+test('extensions factory 仅注册六工具和离线命令，加载时不查会话、不启动任务', () => {
   const root = temporary();
   try {
     const before = readdirSync(root);
@@ -30,8 +32,15 @@ test('extensions factory 注册六工具，无文件/环境/后台资源副作�
     const cwd = process.cwd();
     const resources = process.getActiveResourcesInfo().sort();
     const tools: { name: string; description: string; executionMode?: unknown; parameters: unknown }[] = [];
-    const api: Pick<ExtensionAPI, 'registerTool'> = { registerTool(tool) { tools.push(tool); } };
+    const commands: string[] = [];
+    const api: Parameters<typeof workbench>[0] = {
+      registerTool(tool) { tools.push(tool); },
+      registerCommand(name) { commands.push(name); },
+      getAllTools() { throw new Error('加载时不读工具'); },
+      getActiveTools() { throw new Error('加载时不读会话'); },
+    };
     workbench(api);
+    assert.deepEqual(commands, ['ego-check']);
     assert.deepEqual(tools.map(tool => tool.name), workbenchToolNames);
     for (const tool of tools) {
       assert.equal(tool.executionMode, 'sequential');
@@ -42,6 +51,81 @@ test('extensions factory 注册六工具，无文件/环境/后台资源副作�
     assert.equal(JSON.stringify({ ...process.env }) === JSON.stringify(environment), true, '工厂不得修改进程环境');
     assert.equal(process.cwd(), cwd);
     assert.deepEqual(process.getActiveResourcesInfo().sort(), resources);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('ego-check 按单个 Pi MCP 命名空间匹配，拒绝拼接、同名扩展和隐藏工具', () => {
+  const tool = (namespace: string, id: string, exposure: ToolInfo['exposure'] = 'codemode') => ({
+    name: namespace + '__' + id, namespace: { name: namespace }, exposure,
+    sourceInfo: { path: 'builtin:mcp', source: 'builtin', scope: 'temporary', origin: 'top-level' } as const,
+  });
+  const open = tool('mcp__example', 'space_open');
+  const run = tool('mcp__example', 'code_run', 'deferred');
+  const other = tool('mcp__other', 'code_run');
+  const active = ['codemode'];
+  assert.equal(ego.inspectEgoTools([], active).state, 'missing');
+  assert.equal(ego.inspectEgoTools([open], active).state, 'partial');
+  assert.match(ego.inspectEgoTools([open], active).message, /缺少 code_run/);
+  assert.equal(ego.inspectEgoTools([open, other], active).state, 'partial');
+  assert.equal(ego.inspectEgoTools([open, { ...run, namespace: other.namespace }], active).state, 'partial');
+  assert.equal(ego.inspectEgoTools([open, { ...run, sourceInfo: { ...run.sourceInfo, path: 'other.ts', source: 'local' } }], active).state, 'partial');
+  assert.equal(ego.inspectEgoTools([open, { ...run, exposure: 'hidden' }], [...active, run.name]).state, 'restricted');
+  assert.equal(ego.inspectEgoTools([open, run], []).state, 'restricted');
+  const direct = { ...open, exposure: 'direct' } as const;
+  assert.equal(ego.inspectEgoTools([direct, run], active).state, 'restricted');
+  for (const routes of [[open.name, run.name], [open.name, 'tool_search'], [open.name, 'codemode']]) {
+    const candidate = ego.inspectEgoTools([direct, run], routes);
+    assert.equal(candidate.state, 'candidate');
+    assert.match(candidate.message, /候选/);
+    assert.doesNotMatch(candidate.message, /已连接|已接通/);
+  }
+  assert.equal(ego.inspectEgoTools([other, open, run], active).state, 'candidate');
+});
+
+test('ego-check 验证工作台实际配置与成套路径，不运行程序、不暴露配置内容', () => {
+  const root = temporary();
+  try {
+    const base = join(root, '.tools/ego/Application');
+    const version = join(base, '0.6.6.32');
+    mkdirSync(version, { recursive: true });
+    writeFileSync(join(version, 'ego-browser.exe'), 'not executable');
+    assert.match(ego.inspectEgoFiles(root), /ego.exe/);
+    writeFileSync(join(base, 'ego.exe'), 'not executable');
+    writeFileSync(join(version, 'ego-browser-mcp.exe'), '');
+    assert.match(ego.inspectEgoFiles(root), /ego-browser-mcp.exe/);
+    writeFileSync(join(version, 'ego-browser-mcp.exe'), 'not executable');
+    assert.match(ego.inspectEgoFiles(root), /路径齐全.*未验签/);
+    mkdirSync(join(root, 'config'));
+    const file = join(root, 'config/workbench.local.json');
+    writeFileSync(file, JSON.stringify({ egoExecutable: '.tools/ego/ego-browser.exe', egoGuideVerified: true }));
+    assert.match(ego.inspectEgoFiles(root), /egoExecutable/);
+    writeFileSync(file, '{"private":"DO_NOT_ECHO"');
+    const message = ego.inspectEgoFiles(root);
+    assert.match(message, /配置/);
+    assert.doesNotMatch(message, /DO_NOT_ECHO/);
+    assert.deepEqual(readdirSync(root).sort(), ['.tools', 'config']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('Pi RPC 实载 /ego-check：不信任目录时跳过文件，不启动模型或 MCP', async () => {
+  const root = temporary();
+  try {
+    const node = join(root, 'node.exe');
+    linkSync(join(project, '.tools/node/node.exe'), node);
+    const result = await runLocal(root, node, [
+      join(project, 'node_modules/@earendil-works/pi-coding-agent/dist/cli.js'),
+      '--mode', 'rpc', '--offline', '--no-session', '--no-approve', '--no-mcp', '--no-extensions',
+      '--no-context-files', '--no-skills', '--no-prompt-templates', '-e', join(project, '.pi/extensions/workbench/index.ts'),
+    ], { timeoutMs: 30_000, input: JSON.stringify({ id: 'diagnostic', type: 'prompt', message: '/ego-check' }) + '\n' });
+    assert.equal(result.code, 0);
+    const events = result.stdout.trim().split('\n').map(line => JSON.parse(line));
+    assert.equal(events.some(row => row.type === 'agent_start' || row.type === 'tool_execution_start'), false);
+    assert.equal(events.find(row => row.id === 'diagnostic')?.data?.disposition, 'handled');
+    const notice = events.find(row => row.type === 'extension_ui_request' && row.method === 'notify');
+    assert.equal(notice?.notifyType, 'warning');
+    assert.match(notice.message, /未受信任/);
+    assert.match(notice.message, /未发现 space_open 和 code_run/);
+    assert.match(notice.message, /未执行搜索/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

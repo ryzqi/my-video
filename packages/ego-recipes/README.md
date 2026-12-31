@@ -29,7 +29,7 @@
 
 ## 项目级 Pi 扩展
 
-入口 `G:/mmm/.pi/extensions/workbench/index.ts` 使用 Pi 1.12.0 官方函数工厂、主机提供的 `typebox` 与 `registerTool`，只注册六个工具：`workbench_db`、`quality_gates`、`compliance_guard`、`radar_pipeline`、`local_asr_tool`、`retro_injector`。所有工具输入均为 `{json:string}`，内部拒绝未知字段，返回 JSON 文本和 `details`；错误可修正重试。模型可见输出上限为 48000 字节，超限时返回合法 JSON 截断提示，完整数据保留在 `details`；不会为只读工具额外落盘。
+入口 `G:/mmm/.pi/extensions/workbench/index.ts` 使用 Pi 1.12.0 官方函数工厂、主机提供的 `typebox` 与 `registerTool`，注册一个本地命令 `/ego-check`（只看项目程序路径与本会话的 MCP 工具元数据，见[工作台手册](../../docs/workbench.md)）和六个工具：`workbench_db`、`quality_gates`、`compliance_guard`、`radar_pipeline`、`local_asr_tool`、`retro_injector`。所有工具输入均为 `{json:string}`，内部拒绝未知字段，返回 JSON 文本和 `details`；错误可修正重试。模型可见输出上限为 48000 字节，超限时返回合法 JSON 截断提示，完整数据保留在 `details`；不会为只读工具额外落盘。
 
 写入/本地转写必须有交互 UI 并逐次 `confirm`，取消或无 UI 即拒绝。Runtime 动态按需创建且 `finally close`；工厂不建库、不启动进程、不加载 native、不改环境变量，不安装依赖。禁止发布收据登记、模型调用、导出生产、平台自动动作。ASR 可产生本地临时音频与证据文件，由已有 Runtime 管理，必须确认；非逐字对齐和未知标签不伪装为已识别。
 
