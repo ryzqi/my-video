@@ -3,6 +3,12 @@
 
 # 依赖与虚拟环境（都装本地）
 node_modules/
+.tools/
+.workbench/
+apps/desktop/dist/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+config/workbench.local.json
 .venv/
 .venv-*/
 
@@ -23,6 +29,7 @@ __pycache__/
 htmlcov/
 coverage/
 /dist/
+/创作者工作台.exe
 /build/
 .playwright/
 .playwright-cli/

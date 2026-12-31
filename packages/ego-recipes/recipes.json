@@ -1,0 +1,140 @@
+{
+  "contractVersion": 1,
+  "verified": false,
+  "officialVersion": null,
+  "entrypoint": "ego-browser nodejs -e",
+  "mode": "draft_confirm",
+  "stopBeforePublish": true,
+  "humanExitCode": 2,
+  "spaces": [
+    "niche-radar",
+    "dy-creator",
+    "xhs-creator"
+  ],
+  "rateLimit": {
+    "concurrency": 1,
+    "minIntervalMs": 5000,
+    "maxItemsPerRun": 30
+  },
+  "deduplication": [
+    "platform",
+    "platformItemId"
+  ],
+  "requiredEvidenceFields": [
+    "platform",
+    "platformItemId",
+    "url",
+    "publishedAt",
+    "capturedAt"
+  ],
+  "recipes": [
+    {
+      "id": "douyin-keyword",
+      "platform": "douyin",
+      "space": "niche-radar",
+      "stage": "discover",
+      "route": "keyword",
+      "verified": false,
+      "connected": false
+    },
+    {
+      "id": "douyin-creator_discovery",
+      "platform": "douyin",
+      "space": "niche-radar",
+      "stage": "discover",
+      "route": "creator_discovery",
+      "verified": false,
+      "connected": false
+    },
+    {
+      "id": "douyin-watch_rising",
+      "platform": "douyin",
+      "space": "niche-radar",
+      "stage": "discover",
+      "route": "watch_rising",
+      "verified": false,
+      "connected": false
+    },
+    {
+      "id": "douyin-trending",
+      "platform": "douyin",
+      "space": "niche-radar",
+      "stage": "discover",
+      "route": "trending",
+      "verified": false,
+      "connected": false
+    },
+    {
+      "id": "douyin-draft",
+      "platform": "douyin",
+      "space": "dy-creator",
+      "stage": "draft",
+      "route": null,
+      "verified": false,
+      "connected": false
+    },
+    {
+      "id": "douyin-metrics",
+      "platform": "douyin",
+      "space": "dy-creator",
+      "stage": "metrics",
+      "route": null,
+      "verified": false,
+      "connected": false
+    },
+    {
+      "id": "xiaohongshu-keyword",
+      "platform": "xiaohongshu",
+      "space": "niche-radar",
+      "stage": "discover",
+      "route": "keyword",
+      "verified": false,
+      "connected": false
+    },
+    {
+      "id": "xiaohongshu-creator_discovery",
+      "platform": "xiaohongshu",
+      "space": "niche-radar",
+      "stage": "discover",
+      "route": "creator_discovery",
+      "verified": false,
+      "connected": false
+    },
+    {
+      "id": "xiaohongshu-watch_rising",
+      "platform": "xiaohongshu",
+      "space": "niche-radar",
+      "stage": "discover",
+      "route": "watch_rising",
+      "verified": false,
+      "connected": false
+    },
+    {
+      "id": "xiaohongshu-trending",
+      "platform": "xiaohongshu",
+      "space": "niche-radar",
+      "stage": "discover",
+      "route": "trending",
+      "verified": false,
+      "connected": false
+    },
+    {
+      "id": "xiaohongshu-draft",
+      "platform": "xiaohongshu",
+      "space": "xhs-creator",
+      "stage": "draft",
+      "route": null,
+      "verified": false,
+      "connected": false
+    },
+    {
+      "id": "xiaohongshu-metrics",
+      "platform": "xiaohongshu",
+      "space": "xhs-creator",
+      "stage": "metrics",
+      "route": null,
+      "verified": false,
+      "connected": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "bundle": "workbench-ego",
+  "files": [],
+  "adapter_files": [
+    {
+      "local_path": ".pi/skills/workbench-ego/SKILL.md",
+      "sha256": "9839ad91d25be593242ea331b77808d5eb139568d079efcecbb9e2ca63d20ce8",
+      "bytes": 2469
+    }
+  ]
+}

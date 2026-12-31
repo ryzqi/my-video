@@ -2,7 +2,7 @@
   "schema_version": 4,
   "scope": "project",
   "installed_at": "2026-10-29",
-  "discovery": "Pi discovers only the two canonical .pi/skills/<name>/SKILL.md entries. All other pinned material is read by path and lives outside the discovery tree.",
+  "discovery": "Pi discovers only the registered .pi/skills/<name>/SKILL.md entries. All other pinned material is read by path and lives outside the discovery tree.",
   "strategy": "Canonical project entrypoints and pinned reference bundles are separate. Keep source commits and byte hashes; only load applicable references. No automatic install, upgrade, upstream execution or publishing.",
   "component_root": ".pi/reference-library",
   "sources": [
@@ -277,6 +277,15 @@
         "douyin-seo-and-hashtags",
         "douyin-publishing-checklist"
       ]
+    },
+    {
+      "bundle": "workbench-ego",
+      "repository": "local",
+      "path": ".pi/skills/workbench-ego",
+      "role": "工作台项目内 ego lite 程序、Skill 和连接状态分级核对，不接管平台账号。",
+      "runtime_requirements": "Windows x64，PowerShell 7，ego lite 0.6.6.32 配套指南 v2.3.1。",
+      "integrity_manifest": ".pi/skills-manifests/workbench-ego.json",
+      "integrity_manifest_sha256": "8571095ef2638b139d15a5dd2243a62b02ed4de9af0a5c476e43cdda32dd0075"
     }
   ],
   "runtime": {
@@ -289,10 +298,11 @@
     "image_generation": "禁用；只用真实截图、Remotion/HTML/确定性 SVG。",
     "verification": "npm test；完整视频链路 node src/cli.ts selftest。夹具不作为正式工具交付。"
   },
-  "updated_at": "2026-12-30T10:35:00.000Z",
+  "updated_at": "2026-12-30T17:02:00.000Z",
   "update_record": "docs/production-workflow.md",
   "entrypoints": [
     "life-video-pipeline",
-    "tool-video-pipeline"
+    "tool-video-pipeline",
+    "workbench-ego"
   ]
 }

@@ -35,7 +35,7 @@ export interface CleanupOutcome {
 }
 
 /** 顶层目录永远不删：它们装着共享内容或其它 run 的东西。 */
-const PROTECTED_TOP = new Set(['workspaces', 'runs', 'scan', 'input', 'output', '.cache', '.scratch', 'assets', 'templates', 'src', 'config', 'schemas', 'tests', 'scripts', 'third_party', 'docs', 'node_modules']);
+const PROTECTED_TOP = new Set(['workspaces', 'runs', 'scan', 'input', 'output', '.cache', '.scratch', 'assets', 'templates', 'src', 'config', 'schemas', 'tests', 'scripts', 'third_party', 'docs', 'node_modules', 'apps', 'packages', '.tools', '.workbench']);
 
 const relOf = (abs: string): string => relative(at(), abs).split(sep).join('/');
 

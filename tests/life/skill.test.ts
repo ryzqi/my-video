@@ -9,7 +9,7 @@ const tool = new URL('tool-video-pipeline/', skills);
 
 test('Pi discovers only canonical entrypoints; workflow references resolve', async () => {
   const lock = JSON.parse(await readFile(new URL('.pi/skills-lock.json', root), 'utf8'));
-  assert.deepEqual(lock.entrypoints, ['life-video-pipeline', 'tool-video-pipeline']);
+  assert.deepEqual(lock.entrypoints, ['life-video-pipeline', 'tool-video-pipeline', 'workbench-ego']);
   assert.deepEqual((await readdir(skills)).sort(), lock.entrypoints);
   async function checkLinks(file: URL) {
     const text = await readFile(file, 'utf8');
@@ -22,6 +22,10 @@ test('Pi discovers only canonical entrypoints; workflow references resolve', asy
   }
   const text = await checkLinks(new URL('SKILL.md', main));
   await checkLinks(new URL('SKILL.md', tool));
+  const ego = await checkLinks(new URL('workbench-ego/SKILL.md', skills));
+  const config = JSON.parse(await readFile(new URL('config/workbench.example.json', root), 'utf8'));
+  assert.ok(ego.includes(config.egoExecutable));
+  assert.ok(ego.includes('references/mcp.md'));
   for (const file of await readdir(new URL('references/', main))) {
     if (file.endsWith('.md')) await checkLinks(new URL(`references/${file}`, main));
   }
