@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/vercel-labs/agent-browser",
-  "commit": "95bad4a1944efb5f38824f9a81ab0b4c27825be6",
+  "commit": "e8d8cd2531f4b945c2d442b23cdadad7f80d3b80",
   "installed_at": "2026-12-02T08:01:01.362Z",
   "files": [
     {
@@ -12,17 +12,21 @@
     },
     {
       "source_path": "skill-data/core/references/authentication.md",
-      "git_blob": "6ee24ad25cfc3a32ee37e2e593f096e3d685557f",
-      "sha256": "dae0692b370d557135a678c816aa78a0b8c39bc036a40c9452d2e8c3292aea1d",
-      "bytes": 15229,
-      "local_path": ".pi/reference-library/agent-browser/references/authentication.md"
+      "git_blob": "4cdb251960d4ac79df62d6cbfa7ce1b4cfcbc1e1",
+      "sha256": "e0db0108f112cc0918e824a8ddc960488b102b15820541273906fa4246553439",
+      "bytes": 15409,
+      "local_path": ".pi/reference-library/agent-browser/references/authentication.md",
+      "mode": "100644",
+      "change": "changed"
     },
     {
       "source_path": "skill-data/core/references/commands.md",
-      "git_blob": "a694f64c8e308383784ac60258c454525c449a15",
-      "sha256": "8c6f5ac6d53d5b76a5eb5bf0cabcc5a8bb8cfff64804dd46e4819faaecf44cb4",
-      "bytes": 73640,
-      "local_path": ".pi/reference-library/agent-browser/references/commands.md"
+      "git_blob": "ec2241d2faea15efaab2d6586e37c99b9c312186",
+      "sha256": "735122721de7f055d4949723b8e9f22ab8c70c39034d6a33f00f5f8042e85d1f",
+      "bytes": 79857,
+      "local_path": ".pi/reference-library/agent-browser/references/commands.md",
+      "mode": "100644",
+      "change": "changed"
     },
     {
       "source_path": "skill-data/core/references/profiling.md",
@@ -40,24 +44,30 @@
     },
     {
       "source_path": "skill-data/core/references/session-management.md",
-      "git_blob": "9ea6fe850bf7aaf4963dac89617b85770d292e8e",
-      "sha256": "ad04231dce7062f262b446658d5074bd6f151701c501c4b303508ee791648a54",
-      "bytes": 20103,
-      "local_path": ".pi/reference-library/agent-browser/references/session-management.md"
+      "git_blob": "b1c1f80caf65099162c3bc0e84960233c8a12fcd",
+      "sha256": "fbd5f895cc65bb93d2769f5391e615daa053d5cb6eeb6fc4842645539a3a3eed",
+      "bytes": 20364,
+      "local_path": ".pi/reference-library/agent-browser/references/session-management.md",
+      "mode": "100644",
+      "change": "changed"
     },
     {
       "source_path": "skill-data/core/references/snapshot-refs.md",
-      "git_blob": "a9638231284649151688826e1a5a029f10492e70",
-      "sha256": "542aadf94674f647a0ccd6f21267fffcace8d6209b03ee7597e579183e54dedd",
-      "bytes": 10609,
-      "local_path": ".pi/reference-library/agent-browser/references/snapshot-refs.md"
+      "git_blob": "92f3e27d2192889e3792c3075293f8afa1eba75f",
+      "sha256": "8ed72a6d3ba642680d0e53ebb4a1e3ee72800ab51ed7712db4635d030de103be",
+      "bytes": 12105,
+      "local_path": ".pi/reference-library/agent-browser/references/snapshot-refs.md",
+      "mode": "100644",
+      "change": "changed"
     },
     {
       "source_path": "skill-data/core/references/streaming.md",
-      "git_blob": "bae7e0d615ccb0ed6f7d80b39393d13ed8cb79f2",
-      "sha256": "18437a7df4199102fa9af8cffa571303875c096900c8cd9d4bca66b30a3c2034",
-      "bytes": 8006,
-      "local_path": ".pi/reference-library/agent-browser/references/streaming.md"
+      "git_blob": "98947ec74c3e04f0117b2c49ff86cd40af0d25d5",
+      "sha256": "5e308cd9514ad482e6cf0a0b0fcdaae2e058ecc8c111d11fcb005251c85723d4",
+      "bytes": 8242,
+      "local_path": ".pi/reference-library/agent-browser/references/streaming.md",
+      "mode": "100644",
+      "change": "changed"
     },
     {
       "source_path": "skill-data/core/references/trust-boundaries.md",
@@ -82,10 +92,15 @@
     },
     {
       "source_path": "skill-data/core/SKILL.md",
-      "git_blob": "328a3bf69117190c27d9f49e8bca51c80490d76b",
-      "sha256": "f90706dc43984dee586002f94b3e4b96b7076371b58d8b6743dc134a81a328e0",
-      "bytes": 19451,
-      "local_path": ".pi/reference-library/agent-browser/SKILL.md"
+      "git_blob": "6ab84e0d4444f68c6f81319fb80aeccea91923fa",
+      "sha256": "5cd3b4333d83b8116f1edb4ee1cf3a21d621520abdf618dd70d69d7a3df9b027",
+      "bytes": 21082,
+      "local_path": ".pi/reference-library/agent-browser/SKILL.md",
+      "mode": "100644",
+      "change": "changed"
     }
-  ]
+  ],
+  "commit_date": "2026-12-30T13:12:16-08:00",
+  "upstream_tree": "90c9749b50ec28cb56d9e69ac47b20fa4371f6c1",
+  "checked_at": "2027-01-01T13:03:04.015Z"
 }

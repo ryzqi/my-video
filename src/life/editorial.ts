@@ -1,6 +1,7 @@
 /** Input contract for the Chinese 普通人的 AI 实操 workflow.
  * Validation checks structure and editorial invariants, not source authenticity or claim entailment.
  */
+import { parseAll, parseGroups } from './records.ts';
 import { canvasImages, canvasText, parseLifeCanvas, type LifeCanvas } from './canvas.ts';
 import { DOUYIN_HOOK_LENSES, XHS_HOOK_LENSES, type LifeHookPair } from './attention.ts';
 import { LIFE_VIDEO_LOOKS, type LifeVideoLook } from './creative-direction.ts';
@@ -99,7 +100,7 @@ const multi = (raw: unknown, label: string, min: number, max: number): unknown[]
 const string = (raw: unknown, label: string, min: number, max: number, singleLine = false): string => {
   if (typeof raw !== 'string' || raw !== raw.trim()) return fail(label, '必须是无首尾空白的文本');
   const len = Array.from(raw).length;
-  if (len < min || len > max) return fail(label, `文本必须为 ${min}–${max} 个字符`);
+  if (len < min || len > max) return fail(label, `文本必须为 ${min}–${max} 个字符，当前 ${len} 个`);
   if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(raw) || (singleLine && /[\r\n\t]/u.test(raw))) return fail(label, '含不支持的控制字符或换行');
   return raw;
 };
@@ -281,7 +282,7 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
   });
   distinct(claims.map(claim => claim.id), 'claims.id');
   const byClaim = new Map(claims.map(claim => [claim.id, claim]));
-  const scenes = multi(row.scenes, 'scenes', 2, 12).map((item, index) => scene(item, `scenes[${index}]`));
+  const scenes = parseAll(multi(row.scenes, 'scenes', 2, 12), (item, index) => scene(item, `scenes[${index}]`));
   if (new Set(scenes.map(item => item.narration)).size !== scenes.length) fail('scenes', '不能重复使用同一场景旁白');
   const referenced = new Set<string>();
   for (const item of scenes) {
@@ -294,7 +295,7 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
     checkPercents(scenePublicText(item).join('\n'), allowed, 'scenes');
   }
   for (const claim of claims) if (!referenced.has(claim.id)) fail('scenes', `缺少对事实 ${claim.id} 的场景引用`);
-  const xhs_cards = row.xhs_cards === undefined ? undefined : multi(row.xhs_cards, 'xhs_cards', 5, 5).map((raw, index): LifeNoteCard => {
+  const xhs_cards = row.xhs_cards === undefined ? undefined : parseAll(multi(row.xhs_cards, 'xhs_cards', 5, 5), (raw, index): LifeNoteCard => {
     const path = `xhs_cards[${index}]`;
     const fields = ['role', 'headline', 'detail', 'items', 'claim_ids'];
     const card = index === 0
@@ -335,7 +336,7 @@ export function validateLifeEditorial(raw: unknown): LifeEditorial {
       percentTokens((byClaim.get(key) ?? fail(path, `未知事实 ${key}`)).zh))), path);
     return {title,body,topics,...(claim_ids ? {claim_ids} : {})};
   };
-  const copy: LifeEditorial['copy'] = { douyin: domesticCopy('douyin'), xhs: domesticCopy('xhs') };
+  const copy = parseGroups({ douyin: () => domesticCopy('douyin'), xhs: () => domesticCopy('xhs') });
   const normalized = (value: string) => value.normalize('NFKC').replace(/[\p{P}\p{Z}\s]/gu, '').toLowerCase();
   if (normalized(copy.douyin.title) === normalized(copy.xhs.title) || normalized(copy.douyin.body) === normalized(copy.xhs.body)) {
     fail('copy', '抖音和小红书各需独立标题、正文，不能只改标点');
@@ -428,37 +429,42 @@ export function assertLifeNarrativeReady(raw: unknown): LifeEditorial {
   return draft;
 }
 
-/** Current commissioning checks are separate so that archived editorial files remain readable. */
+function checkSceneProof(scene: LifeScene, index: number) {
+  const path = `scenes[${index}].visual_action`;
+  const plan = scene.visual_action ?? fail(path, '逐镜写出问题、动作、前后状态和可读证据');
+  const visual = scene.visual ?? fail(path, '缺少画面');
+  const panels = visual.panels ?? [];
+  if (scene.beat === 'example' && !scene.claim_ids.length) fail(path,'例子要绑定事实');
+  if (visual.canvas) {
+    const lines = canvasText(visual.canvas);
+    if (!lines.some(text => text.includes(plan.visual_proof))) fail(path,'visual_proof 须逐字来自本镜 canvas 文字');
+    if (plan.visual_type === 'screen-demo' && !canvasImages(visual.canvas).length) fail(path,'界面引导必须提供可核验的本地裁片');
+    if (plan.visual_type === 'before-after' && lines.length < 2 && canvasImages(visual.canvas).length < 2) fail(path,'对照镜需要两种可见状态');
+    if (['process','focus'].includes(plan.visual_type) && !visual.canvas.layers.some(layer => layer.from || layer.cue)) fail(path,'流程或焦点镜需要可见变化');
+    return;
+  }
+  const visible = [scene.headline, scene.detail, ...visual.labels ?? [], ...panels.flatMap(p => [p.title, ...p.lines])];
+  if (!visible.some(line => line?.includes(plan.visual_proof))) fail(path,'visual_proof 须逐字来自本镜画面，不能只在旁白里');
+  if (['hook','mechanism','example'].includes(scene.beat ?? '') && !panels.length) fail(path,'开场、机制与例子需要可见任务面板');
+  if (plan.visual_type === 'screen-demo' && !panels.some(p => p.image_sha256)) fail(path,'界面引导必须提供可核验的本地裁片');
+  if (plan.visual_type === 'before-after' && !(panels.length === 2 || panels.some(p => p.before_sha256))) fail(path,'前后对照需要双面板或同位前后裁片');
+  if (plan.visual_type === 'process' && visual.layout !== 'steps') fail(path,'流程镜使用 steps 标示各节点');
+  if (plan.visual_type === 'focus' && !panels.some(p => p.focus !== undefined)) fail(path,'焦点镜需要在面板指定 focus');
+}
+
 export function assertCreatorStoryboard(draft: LifeEditorial): void {
-  for (const [index, scene] of draft.scenes.entries()) {
-    const path = `scenes[${index}].visual_action`;
-    const plan = scene.visual_action ?? fail(path, '逐镜写出问题、动作、前后状态和可读证据');
-    const visual = scene.visual ?? fail(path, '缺少画面');
-    const panels = visual.panels ?? [];
-    if (scene.beat === 'example' && !scene.claim_ids.length) fail(path,'例子要绑定事实');
-    if (visual.canvas) {
-      const lines = canvasText(visual.canvas);
-      if (!lines.some(text => text.includes(plan.visual_proof))) fail(path,'visual_proof 须逐字来自本镜 canvas 文字');
-      if (plan.visual_type === 'screen-demo' && !canvasImages(visual.canvas).length) fail(path,'界面引导必须提供可核验的本地裁片');
-      if (plan.visual_type === 'before-after' && lines.length < 2 && canvasImages(visual.canvas).length < 2) fail(path,'对照镜需要两种可见状态');
-      if (['process','focus'].includes(plan.visual_type) && !visual.canvas.layers.some(layer => layer.from || layer.cue)) fail(path,'流程或焦点镜需要可见变化');
-      continue;
-    }
-    const visible = [scene.headline, scene.detail, ...visual.labels ?? [], ...panels.flatMap(p => [p.title, ...p.lines])];
-    if (!visible.some(line => line?.includes(plan.visual_proof))) fail(path,'visual_proof 须逐字来自本镜画面，不能只在旁白里');
-    if (['hook','mechanism','example'].includes(scene.beat ?? '') && !panels.length) fail(path,'开场、机制与例子需要可见任务面板');
-    if (plan.visual_type === 'screen-demo' && !panels.some(p => p.image_sha256)) fail(path,'界面引导必须提供可核验的本地裁片');
-    if (plan.visual_type === 'before-after' && !(panels.length === 2 || panels.some(p => p.before_sha256))) fail(path,'前后对照需要双面板或同位前后裁片');
-    if (plan.visual_type === 'process' && visual.layout !== 'steps') fail(path,'流程镜使用 steps 标示各节点');
-    if (plan.visual_type === 'focus' && !panels.some(p => p.focus !== undefined)) fail(path,'焦点镜需要在面板指定 focus');
-  }
-  for (const [platform, copy] of Object.entries(draft.copy)) {
-    if (!copy.claim_ids?.length) fail(`copy.${platform}.claim_ids`, '标明本平台正文依据');
-  }
-  const examples = new Set(draft.scenes.filter(s => s.beat === 'example').flatMap(s => s.claim_ids));
-  if (!draft.xhs_cards?.find(c => c.role === 'example')?.claim_ids.some(id => examples.has(id))) {
-    fail('xhs_cards','两端例子至少共享一项有据事实');
-  }
+  parseGroups({
+    scenes: () => parseAll(draft.scenes, checkSceneProof),
+    copy: () => parseAll(Object.entries(draft.copy), ([platform, copy]) => {
+      if (!copy.claim_ids?.length) fail(`copy.${platform}.claim_ids`, '标明本平台正文依据');
+    }),
+    example: () => {
+      const examples = new Set(draft.scenes.filter(s => s.beat === 'example').flatMap(s => s.claim_ids));
+      if (!draft.xhs_cards?.find(c => c.role === 'example')?.claim_ids.some(id => examples.has(id))) {
+        fail('xhs_cards','两端例子至少共享一项有据事实');
+      }
+    },
+  });
 }
 
 /** Local automated handoff is low-risk only; there is deliberately no approval override in this input. */

@@ -21,6 +21,14 @@ test('creator board separates independent demand, editorial approval and visual 
   topic.practice.community.published_at = topic.practice.community.observed_at = topic.solution.resource.checked_at = now;
   for (const s of topic.observations) s.signal_at = s.observed_at = now;
   const file = join(dir,'board.json'), draft = join(dir,'episode.json');
+  const malformed = structuredClone(board);
+  malformed.topics[0].depth.explanation.proof_kind = 'recorded-result';
+  malformed.topics[0].decision.fact_basis = Array(5).fill(topic.decision.fact_basis[0]);
+  await writeFile(file, JSON.stringify(malformed));
+  const errors = cli('select','--board',file);
+  assert.equal(errors.status,1);
+  assert.match(errors.stderr,/proof_kind.*documented-rule.*recorded-contrast/);
+  assert.match(errors.stderr,/fact_basis.*1–4/);
   const lead = {id:topic.id,task:topic.practice.task,community:topic.practice.community};
   await writeFile(file,JSON.stringify({schema_version:'7.0.0',topics:[],leads:[lead]}));
   const discovery = cli('select','--board',file);
@@ -75,8 +83,10 @@ test('creator board separates independent demand, editorial approval and visual 
   assert.ok(!('publish_checklist' in JSON.parse(checked.stdout)));
   const invalid = structuredClone(episode);
   delete invalid.scenes[1].visual_action;
+  delete invalid.scenes[2].visual_action;
+  delete invalid.copy.xhs.claim_ids;
   await writeFile(draft,JSON.stringify(invalid));
-  assert.match(check().stderr,/visual_action/);
+  assert.match(check().stderr,/scenes\[1\].visual_action[\s\S]*scenes\[2\].visual_action[\s\S]*copy.xhs.claim_ids/);
   for (const change of [{end_state:episode.scenes[0].visual_action.start_state},
     {visual_type:'screen-demo'}, {visual_proof:'完全不存在于画面的按钮'}]) {
     const broken = structuredClone(episode);

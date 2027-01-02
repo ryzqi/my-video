@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "ego-browser": {
+      "command": "G:/mmm/.tools/ego/Application/0.6.6.32/ego-browser.exe",
+      "args": [
+        "mcp",
+        "serve",
+        "--ego-browser",
+        "G:/mmm/.tools/ego/Application/0.6.6.32/ego-browser.exe"
+      ],
+      "exposure": "deferred"
+    }
+  }
+}

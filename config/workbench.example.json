@@ -1,13 +1,20 @@
 {
+  "agentEnabled": true,
+  "trendMonitorEnabled": true,
+  "trendMonitorIntervalMinutes": 30,
+  "trendAnalysisIntervalMinutes": 180,
   "dailyDouyin": 1,
-  "weeklyXhs": 3,
+  "dailyXhs": 1,
   "browserEnabled": false,
+  "practiceAgentEnabled": false,
+  "douyinDraftEnabled": false,
   "schedulerEnabled": false,
   "egoExecutable": ".tools/ego/Application/0.6.6.32/ego-browser.exe",
   "egoGuideVerified": false,
   "ffmpeg": ".tools/ffmpeg/ffmpeg.exe",
   "ffprobe": ".tools/ffmpeg/ffprobe.exe",
   "asrProfile": "sensevoice",
-  "piProvider": null,
-  "piModel": null
+  "piProvider": "magpie",
+  "piModel": "auto/deepseek-v4.1-flash",
+  "piThinkingLevel": "max"
 }

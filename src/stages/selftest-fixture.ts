@@ -92,9 +92,11 @@ export async function writeFixture(ctx: RunContext): Promise<{
   assets: Assets;
 }> {
   const input = fixtureInput();
-  await ensureDir(at('input', FIXTURE_CONTENT_ID));
-  await writeJson(at('input', FIXTURE_CONTENT_ID, 'input.json'), input);
-  await writeJson(at('input', FIXTURE_CONTENT_ID, 'pronunciation.json'), fixturePronunciation());
+  // 只有自检本身需要共享输入；注入用例只写各自 run 内的副本。
+  if (ctx.contentId === FIXTURE_CONTENT_ID) {
+    await writeJson(at('input', FIXTURE_CONTENT_ID, 'input.json'), input);
+    await writeJson(at('input', FIXTURE_CONTENT_ID, 'pronunciation.json'), fixturePronunciation());
+  }
 
   await ensureDir(ctx.abs('capture/snapshots'));
   await ensureDir(ctx.abs('capture/text'));

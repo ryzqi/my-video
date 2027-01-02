@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { projectRoot } from '../../src/lib/fsx.ts';
@@ -88,6 +88,7 @@ test('按题写画面，例子可先于机制，静帧与随句移动的图层�
   assert.equal(preview.status,0,preview.stderr);
   const verified = cli('verify-preview','--id',id);
   assert.equal(verified.status,0,verified.stderr);
+  assert.deepEqual(JSON.parse(verified.stdout),{id,status:'verified_preview_not_publishable',files:12});
   const output = await verifyLifeDelivery(join(cwd,'.scratch/life-preview'),id,'preview_not_publishable');
   const file = (name:string) => join(output.directory,output.paths[name]!);
   const receipt = JSON.parse(await readFile(file('selection.json'),'utf8'));
@@ -105,5 +106,9 @@ test('按题写画面，例子可先于机制，静帧与随句移动的图层�
   assert.ok(redLine(video,.48,616) && !redLine(video,.48,836));
   assert.ok(redLine(video,1.12,836) && !redLine(video,1.12,616));
   assert.ok(redLine(join(dir,'proof/scene-01.png'),-1,836) && redLine(file('video/cover.jpg'),-1,836));
-  await save('run',{cwd,command:'node --test tests/life/canvas.test.ts',id,preview:output.directory,verified:JSON.parse(verified.stdout)});
+  t.diagnostic(verified.stdout.trim());
+  // 断言失败时保留现场；成功只清理本次 ID，日期目录可能还有其他预览。
+  await rm(join(output.directory,id),{recursive:true});
+  await rm(join(output.directory,'.life',id),{recursive:true});
+  await rm(dir,{recursive:true});
 });

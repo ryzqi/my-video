@@ -73,8 +73,8 @@
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/SKILL.md",
-      "bytes": 14739,
-      "sha256": "44b08d94303bd44f972b8453958e04ff618fe418aac68d799f204be2b0510f2f"
+      "bytes": 14746,
+      "sha256": "ae4300e4a8641345bd6290de971a20b9ab475821dd72f29df0f9cb39504447c2"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/distribution.md",
@@ -83,13 +83,13 @@
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/editorial.md",
-      "bytes": 28009,
-      "sha256": "18ca11135308dd50d68d5c1c6f3a2ce19588fae5d6f5b339a49964757356fe33"
+      "bytes": 27428,
+      "sha256": "9696050e5681a4ec2b1a0f038eebc4d4a72c79fc2da9ba923f8eac9a4531c733"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/image-note.md",
-      "sha256": "220501165565dfbb22ea688e03ae6ac470f7e3ea450eb426454ccc962567981e",
-      "bytes": 5458
+      "sha256": "744fb420b9f98757f92ea773ce0ed46d9720359c54f116368fac29b0b34545b0",
+      "bytes": 5735
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/motion-design.md",
@@ -98,13 +98,13 @@
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/skill-routing.md",
-      "bytes": 6828,
-      "sha256": "819ad1a5ede2bd07b115d55ab45a4449fcd0aae016338c255c71569aaf9006f9"
+      "bytes": 6530,
+      "sha256": "84bf04872cd058c7a10ecb022920a17e47d30ac27b0b4afba9f663ae685b519b"
     },
     {
       "local_path": ".pi/skills/life-video-pipeline/references/topic-research.md",
-      "bytes": 19637,
-      "sha256": "97fdf9e3e663c66bfd47558ff7dd356893ff6c12eb0e20e6eb0ec4220889dfb8"
+      "bytes": 20204,
+      "sha256": "710581ef5760f43b63c588c146d068da6e7fb0102af34a949112141c6fc175bd"
     },
     {
       "local_path": ".pi/skills/tool-video-pipeline/SKILL.md",
@@ -135,6 +135,11 @@
       "local_path": ".pi/skills/life-video-pipeline/references/theme-routing.md",
       "bytes": 7856,
       "sha256": "c4f7504e1d1e7eac3aee3d05bef577a0ea53c052bcf5de0a80ac2551c6a33a73"
+    },
+    {
+      "local_path": ".pi/skills/life-video-pipeline/references/audience-value.md",
+      "bytes": 6190,
+      "sha256": "ee6808bc7a76c4c4d6675ef867da6e5adb36ebb726635e02fbc22f7024637d1c"
     }
   ]
 }

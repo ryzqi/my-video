@@ -1,44 +1,44 @@
 {
   "bundle": "xiaohongshu-skills",
   "repository": "https://github.com/vivy-yi/xiaohongshu-skills",
-  "commit": "b42ff69",
-  "checked_at": "2026-12-28T12:35:00.000Z",
+  "commit": "b42ff691c78c07bc917881d8ad3460b83fc0acb1",
+  "checked_at": "2027-01-01T09:44:46.638Z",
   "files": [],
   "adapter_files": [
     {
       "local_path": ".pi/reference-library/xiaohongshu-skills/SKILL.md",
-      "bytes": 2691,
-      "sha256": "bfe1876106996252ec310698c819c544fa27924b1d6df856683cdc281b1a2fcf"
+      "bytes": 1704,
+      "sha256": "fe0bb3ba8c6af00c2bb6e690b3549c5207eff52514b6f56c3c2b61e013739a16"
     },
     {
       "local_path": ".pi/reference-library/xiaohongshu-skills/skills/copywriting-and-hashtags/SKILL.md",
-      "bytes": 1939,
-      "sha256": "cf2ccb1b8ca653018047653e53fa5cd737a4be6c24acd56b9c43bd1576976d33"
+      "bytes": 1442,
+      "sha256": "6753bb09711264172934fb33c99367ae5df5d98c1a30064ef461a3c1f756f149"
     },
     {
       "local_path": ".pi/reference-library/xiaohongshu-skills/skills/cover-design/SKILL.md",
-      "bytes": 2143,
-      "sha256": "22eef75990d2158c9d49fb06c0c29254d3f5a0ce3027b69fc27473eaab95ed51"
+      "bytes": 1229,
+      "sha256": "109d2b06c8cf38b6d30e2f53ccabe5fe281653b65016bbfe682cd818337c0c3b"
     },
     {
       "local_path": ".pi/reference-library/xiaohongshu-skills/skills/graphic-content-creation/SKILL.md",
-      "bytes": 1921,
-      "sha256": "6db032f73a9903e992af8bfe43da1b252bd7e503ca6dd4426530869adf13c5aa"
+      "bytes": 1333,
+      "sha256": "f49a4a3b4a672f80969bd1dc1776f1ea663026078346b620a2395cf4122a1ee7"
     },
     {
       "local_path": ".pi/reference-library/xiaohongshu-skills/skills/script-writing/SKILL.md",
-      "bytes": 2692,
-      "sha256": "34c8355cd81cfc125d0918f5bbb57b5dc66be1cc2b2b63742d0a9839a32ac2d8"
+      "bytes": 1516,
+      "sha256": "d196fbbcfa5a2692b592543bbb25db138f68a338be3ad24f690b0937d964aea1"
     },
     {
       "local_path": ".pi/reference-library/xiaohongshu-skills/skills/short-video-production/SKILL.md",
-      "bytes": 2592,
-      "sha256": "6064a4d484a903efce5cae03efa81dac7756f9b79efc76f25b1f45a6979d46fc"
+      "bytes": 1502,
+      "sha256": "b66b48a7647cf589f81dbf5be075cb7beb45a7a7da58e4e8eb264eb80638d70a"
     },
     {
       "local_path": ".pi/reference-library/xiaohongshu-skills/skills/title-writing/SKILL.md",
-      "bytes": 2416,
-      "sha256": "bece479a20a89e809266196b6fa5044e11b5e12e8638b2001389ff1b3528fae5"
+      "bytes": 1261,
+      "sha256": "83d37f2b65cb220c88351d22893feb0ffe509f6df28f8084740c0909235c1fb1"
     }
   ]
 }

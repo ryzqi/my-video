@@ -1,10 +1,11 @@
 /** Read-only catalog. Access and freshness are decided at collection time, not presumed. */
-import { LIFE_TOPIC_BOARD_VERSION } from './selection.ts';
+import { BOARD_GUIDE, LIFE_TOPIC_BOARD_VERSION } from './selection.ts';
 import { COMMUNITY_PLATFORMS } from './community.ts';
 import { PRACTICE_CATEGORIES, PRACTICE_ROUTES } from './practice.ts';
 
 export const LIFE_TOPIC_SOURCES = {
   board_version: LIFE_TOPIC_BOARD_VERSION,
+  fields: BOARD_GUIDE,
   positioning: '普通人的 AI 实操实验室。用具体任务判断 AI 能做什么，展示结果、条件、成本和替代办法。',
   commissioning: {
     trial_mix: {task:40, workflow:30, pitfall:20, discovery:10},

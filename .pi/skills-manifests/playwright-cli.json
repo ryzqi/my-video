@@ -1,13 +1,13 @@
 {
   "bundle": "playwright-cli",
-  "commit": "57a222af808cdabefb76413a8f4f10f8562e4ca2",
+  "commit": "030f1f2d2e9462631507ec8a4957d79d5f9ae5c5",
   "files": [
     {
       "source_path": "skills/playwright-cli/SKILL.md",
       "local_path": "skills/playwright-cli/SKILL.md",
-      "git_blob": "4ad911bdb742adc1728ea4b3eb6c208e379386fa",
-      "sha256": "1c4c34000f6102ee71fe91bf25351a221f7da37f48f2d556e1756f66e17d356f",
-      "bytes": 16122,
+      "git_blob": "269832650cb2b072bc3489468bf687828fd149f6",
+      "sha256": "5496dc89594cae778ee7b06d96a7ad494419e1d6a7cbead885737da4840f683b",
+      "bytes": 17726,
       "mode": "100644",
       "change": "changed"
     },
@@ -41,11 +41,11 @@
     {
       "source_path": "skills/playwright-cli/references/request-mocking.md",
       "local_path": "skills/playwright-cli/references/request-mocking.md",
-      "git_blob": "9005fda67dfc4af13848fd9ebedee08420aeec97",
-      "sha256": "54e801c9663fc2b6d68ceb058cb1c360724c2499f42acc7852a68e83e5b5f37c",
-      "bytes": 2182,
+      "git_blob": "4cd3d9629d23e58781248431c5177d8528cd081c",
+      "sha256": "659d700e0bdf3aab40ae6cdfc2fc79448e442d60314594b68ebc2e80deb3a16c",
+      "bytes": 3208,
       "mode": "100644",
-      "change": "unchanged"
+      "change": "changed"
     },
     {
       "source_path": "skills/playwright-cli/references/running-code.md",
@@ -59,9 +59,9 @@
     {
       "source_path": "skills/playwright-cli/references/session-management.md",
       "local_path": "skills/playwright-cli/references/session-management.md",
-      "git_blob": "96f126b56e1b0b6d91d918f6b2987d9ec68d4dfd",
-      "sha256": "2f4d953136cbfb998136095c064c38f4223ea049d6e13610e17db078dde8971c",
-      "bytes": 7698,
+      "git_blob": "2168214272c0c2a0133035a889b32db8d15752d3",
+      "sha256": "227cb426f0f8aa4421917140dcb7631a621b15181584a38cf5b11ababf895b9e",
+      "bytes": 9262,
       "mode": "100644",
       "change": "changed"
     },
@@ -95,16 +95,18 @@
     {
       "source_path": "skills/playwright-cli/references/video-recording.md",
       "local_path": "skills/playwright-cli/references/video-recording.md",
-      "git_blob": "f0b528ab1a70f2e8d5a828862a3dd89b8644239b",
-      "sha256": "1c800b897824cb54394c34265d8ebffdbb530adfc8d612c5d798b667a1799f48",
-      "bytes": 9388,
+      "git_blob": "6bc7ba5170c9ea90dff036a07b31108597374a41",
+      "sha256": "3d20658567df37fdb35139a8a855e3d5595247aa5888daadd8635a1f56fcf5cd",
+      "bytes": 9593,
       "mode": "100644",
-      "change": "unchanged"
+      "change": "changed"
     }
   ],
   "removed": [],
   "excluded": [],
   "symlinks_as_text": [],
   "repository": "https://github.com/microsoft/playwright-cli",
-  "checked_at": "2026-12-09T10:35:26.565Z"
+  "checked_at": "2027-01-01T13:03:04.015Z",
+  "commit_date": "2026-12-28T16:14:04-08:00",
+  "upstream_tree": "76788860268a262fc369f0cf6d779623b834b8a9"
 }

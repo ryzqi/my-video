@@ -7,8 +7,9 @@ import { lifePaletteFor, prepareCoverArt, type LifeVisual } from './motion.ts';
 import { alternateNoteCover, preparePrintCover } from './note-cover.ts';
 import { prepareProofImages } from './proof-images.ts';
 import { LIFE_BRAND } from './visual-contract.ts';
+import { LIFE_NOTE_FILES } from './delivery.ts';
 
-export const LIFE_NOTE_FILES = ['01-封面.jpg', '02-对照.jpg', '03-机制.jpg', '04-例子.jpg', '05-行动.jpg'] as const;
+export { LIFE_NOTE_FILES };
 const width = 1080, height = 1440;
 const tool = (name: string | undefined, fallback: string) => name && /[/\\]/u.test(name) ? resolve(name) : name ?? fallback;
 const section = ['要解决什么', '先看条件', '为什么', '照着做', '现在动手'];

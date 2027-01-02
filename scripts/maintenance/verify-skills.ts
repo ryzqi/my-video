@@ -1,12 +1,13 @@
 /** 精简后的技能来源与本地适配完整性；不联网、不升级。 */
 import { readFile, readdir, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 import { at, readJson, writeJson } from '../../src/lib/fsx.ts';
 import { sha256File } from '../../src/lib/hash.ts';
 import { assertCurrentDirectoryIsProjectRoot } from '../../src/lib/boundary.ts';
 
 assertCurrentDirectoryIsProjectRoot();
-type Item = { local_path: string; sha256: string; bytes: number };
+type Item = { local_path: string; sha256: string; bytes: number; git_blob?: string; normalization?: string; upstream_sha256?: string };
 type Source = { bundle: string; path: string; integrity_manifest?: string; integrity_manifest_sha256?: string; [key: string]: unknown };
 const lock = await readJson<{ schema_version: number; entrypoints: string[]; sources: Source[] }>(at('.pi/skills-lock.json'));
 const refresh = process.argv.includes('--refresh-adapter');
@@ -15,7 +16,9 @@ const trackedFiles = new Set<string>();
 if (lock.schema_version !== 4 || !Array.isArray(lock.entrypoints)) throw new Error('技能清单版本无效');
 for (const source of lock.sources) {
   if (!source.integrity_manifest) continue;
-  const manifest = await readJson<{ files: Item[]; adapter_files?: Item[] }>(at(source.integrity_manifest));
+  const manifest = await readJson<{ commit?: string; files: Item[]; adapter_files?: Item[] }>(at(source.integrity_manifest));
+  if (source.commit && manifest.commit !== source.commit) throw new Error(`来源提交不一致：${source.bundle}`);
+  if (await sha256File(at(source.integrity_manifest)) !== source.integrity_manifest_sha256) throw new Error(`来源清单哈希不一致：${source.bundle}`);
   if (refresh && manifest.adapter_files?.length) {
     // 只更新已审阅的项目适配文件；上游原文仍按原哈希核对。
     for (const item of manifest.adapter_files ?? []) {
@@ -25,7 +28,6 @@ for (const source of lock.sources) {
     await writeJson(at(source.integrity_manifest), manifest);
     source.integrity_manifest_sha256 = await sha256File(at(source.integrity_manifest));
   }
-  if (await sha256File(at(source.integrity_manifest)) !== source.integrity_manifest_sha256) throw new Error(`来源清单哈希不一致：${source.bundle}`);
   for (const item of [...manifest.files, ...(manifest.adapter_files ?? [])]) {
     const path = item.local_path.startsWith('.pi/')
       ? at(item.local_path)
@@ -34,6 +36,12 @@ for (const source of lock.sources) {
     const actualHash = await sha256File(path);
     const { size } = await stat(path);
     if (actualHash !== item.sha256 || size !== item.bytes) throw new Error(`技能文件哈希或长度不符：${path}`);
+    if (item.git_blob && !item.upstream_sha256) {
+      const bytes = item.normalization === 'local CRLF retained'
+        ? Buffer.from((await readFile(path, 'utf8')).replaceAll('\r\n', '\n')) : await readFile(path);
+      const blob = createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
+      if (blob !== item.git_blob) throw new Error(`技能文件与来源 Git blob 不符：${path}`);
+    }
     count++;
   }
 }

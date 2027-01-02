@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { caseCoverUrl, dispatch } from '../api.ts';
+import { dispatch, parseAgentState } from '../api.ts';
+test('资料未变时复用已校验对象，任务开关仍更新，版本不符不能沿用旧资料', () => {
+  const workspace = { version: 1, run: null, topics: [], peers: [], reviews: [], inputs: { platform: null, feed: null, evidence: [], inspectComplete: false } };
+  const reply = { active: false, enabled: true, error: null, revision: '1', workspace };
+  const first = parseAgentState(reply);
+  const unchanged = { ...reply, workspace: null };
+  assert.equal(parseAgentState(unchanged, first), first);
+  const running = parseAgentState({ ...unchanged, active: true }, first);
+  assert.equal(running.active, true);
+  assert.equal(running.workspace, first.workspace);
+  assert.throws(() => parseAgentState(unchanged));
+  assert.throws(() => parseAgentState({ ...unchanged, revision: '2' }, first));
+  assert.throws(() => parseAgentState({ ...reply, revision: '2', workspace: {} }, first));
+});
 test('dispatch 浏览器桥接使用真实 WorkRequest 并解包响应', async () => {
   const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   const oldFetch = globalThis.fetch;
@@ -76,21 +89,6 @@ test('dispatch 不把工具错误、HTTP失败或畸形响应伪装为成功', a
     }), /无效响应/);
   } finally {
     globalThis.fetch = oldFetch;
-    if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow);else Reflect.deleteProperty(globalThis, 'window');
-  }
-});
-test('caseCoverUrl 浏览器媒体桥接仅传已入库caseId，不暴露本地路径', async () => {
-  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
-  Object.defineProperty(globalThis, 'window', {
-    value: {},
-    configurable: true
-  });
-  try {
-    assert.equal(await caseCoverUrl('a/b?x=1&path=secret'), '/api/workbench/media?caseId=a%2Fb%3Fx%3D1%26path%3Dsecret');
-    assert.equal(await caseCoverUrl('example', 0), '/api/workbench/media?caseId=example&frame=0');
-    assert.equal(await caseCoverUrl('example', 2), '/api/workbench/media?caseId=example&frame=2');
-    await assert.rejects(caseCoverUrl('example', 3), /帧/);
-  } finally {
     if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow);else Reflect.deleteProperty(globalThis, 'window');
   }
 });

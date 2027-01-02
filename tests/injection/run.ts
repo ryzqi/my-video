@@ -693,18 +693,16 @@ const runCases = async (): Promise<CaseResult[]> => {
 };
 
 const main = async (): Promise<number> => {
-  try {
-    process.stdout.write('视频与事件候选注入回归（工作流另见 tests/workflow）\n\n');
-    const results = await runCases();
-    const failed = results.filter((result) => !result.ok);
-    for (const result of results) {
-      process.stdout.write(`${result.ok ? '✓' : '✗'} ${result.id} ${result.scenario}\n    期望 ${result.expected}\n    实际 ${result.observed}\n`);
-    }
-    process.stdout.write(`\n共 ${results.length} 项，通过 ${results.length - failed.length}，失败 ${failed.length}\n`);
-    return failed.length === 0 ? 0 : 1;
-  } finally {
-    await cleanupTestRuns(testRuns);
+  process.stdout.write('视频与事件候选注入回归（工作流另见 tests/workflow）\n\n');
+  const results = await runCases();
+  const failed = results.filter((result) => !result.ok);
+  for (const result of results) {
+    process.stdout.write(`${result.ok ? '✓' : '✗'} ${result.id} ${result.scenario}\n    期望 ${result.expected}\n    实际 ${result.observed}\n`);
   }
+  process.stdout.write(`\n共 ${results.length} 项，通过 ${results.length - failed.length}，失败 ${failed.length}\n`);
+  if (failed.length) return 1;
+  await cleanupTestRuns(testRuns);
+  return 0;
 };
 
 process.exitCode = await main();

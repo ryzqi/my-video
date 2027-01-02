@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { readJsonInput } from './json-input.ts';
-import { WorkbenchRuntime, workResponse } from './runtime.ts';
+import type { WorkbenchRuntime } from './runtime.ts';
+import { workResponse } from './response.ts';
 
 export function workbenchMiddleware(runtime: WorkbenchRuntime, port = 1420) {
   const allowedHosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);

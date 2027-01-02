@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import { link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 
-import { LIFE_NOTE_FILES } from './note.ts';
+export const LIFE_NOTE_FILES = ['01-封面.jpg', '02-对照.jpg', '03-机制.jpg', '04-例子.jpg', '05-行动.jpg'] as const;
 
 type DeliveryState = 'exported_not_published' | 'preview_not_publishable';
 export type LifeDelivery = {

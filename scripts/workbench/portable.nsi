@@ -1,6 +1,8 @@
 Unicode true
 RequestExecutionLevel user
-SetCompressor /FINAL zlib
+SetCompressor /SOLID /FINAL lzma
+; FFmpeg 和 FFprobe 相邻存放，覆盖两个程序间约 99 MiB 的重复代码。
+SetCompressorDictSize 112
 Name "创作者工作台"
 OutFile "${OUTPUT}"
 Icon "${ICON}"

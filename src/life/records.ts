@@ -1,5 +1,26 @@
 export const contentKey = (id:string, platform:string) => `${id}:${platform}`;
 
+// 每个检查独立执行。任一失败就拒绝整批，绝不把部分解析的结果交给后续制作。
+export function parseAll<T, R>(values: readonly T[], parse: (value: T, index: number) => R): R[] {
+  const output: R[] = [];
+  const errors: Error[] = [];
+  for (const [index, value] of values.entries()) {
+    try { output.push(parse(value, index)); }
+    catch (error) {
+      if (!(error instanceof Error)) throw error;
+      errors.push(error);
+    }
+  }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length) throw new AggregateError(errors, errors.map(e => e.message).join('\n'));
+  return output;
+}
+
+export function parseGroups<T extends Record<string, () => unknown>>(groups: T): { [K in keyof T]: ReturnType<T[K]> };
+export function parseGroups(groups: Record<string, () => unknown>) {
+  return Object.fromEntries(parseAll(Object.entries(groups), ([key, read]) => [key, read()]));
+}
+
 /** Strict boundary for local operator records. */
 export function checkFields(raw: unknown, path: string, required: readonly string[], optional: readonly string[] = []) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`${path} 必须是 JSON 对象`);

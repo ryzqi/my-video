@@ -39,3 +39,15 @@
 | [宝玉：文章插图](https://www.baoyu.io/blog/2026/01/15/agent-skills-illustrator-tutorial)；[小红书信息图 Skill](https://github.com/JimLiu/baoyu-skills/blob/main/skills/baoyu-xhs-images/SKILL.md) | 图解减少理解成本，不是越多越好；同系列延续视觉语言，但按页面关系组织布局 | 同一篇保留主体、配色和术语，第二页按条件给做法，第四页用同一任务举例，第五页留检查点；不套每页同一模板 |
 
 以上是本项目的编辑取舍，不是平台排名公式；不移植广告结论，不复制作者标题、照片、过场或表达风格，也不把创作者的结果写成自己的实测。
+
+
+## 本轮来源与取舍
+
+访问日期：2027-01-01。已读取 GitHub 固定提交的相关正文，以及 X 长文正文、内嵌表格、提示词和四张配图；没有据这些截图观看示例视频或独立核验作者账号增长。
+
+| 来源 | 可支持的方法 | 本项目采用与边界 |
+| --- | --- | --- |
+| [vivy-yi/xiaohongshu-skills](https://github.com/vivy-yi/xiaohongshu-skills/tree/b42ff691c78c07bc917881d8ad3460b83fc0acb1)，提交于 2026-01-23；本轮读取相关章节：content-planning、account-positioning、competitor-analysis、content-portfolio、content-repurposing、performance-tracking、content-seo 及标题、封面、短视频、脚本、图文、正文、标签技能 | 从受众与内容方向选题，比较同类材料，按平台重写形式，保持标题与正文承诺一致，用真实反馈调整 | 合入选题、双端写稿和复盘；只保留适配摘要。上游的效果倍数、算法权重、固定发布时间和素材示例不作事实依据或项目指令 |
+| [Yooee：小红书起号完全指南：如何稳定出爆款（把爆款变成能力而非运气）](https://x.com/Yooeec3/status/2136058094501380329)，2026-12-24 发布与修改；[文章地址](https://x.com/i/article/2136047095325077504) | 从用户收益选展示对象，节点对应即时需求，减少真实使用阻力，准备已有带走项，区分一次欣赏和持续价值；用点击、体验、转化三阶段组织七层检查 | 改成[观众价值](audience-value.md)的任务问题，按两端观看方式落地。阶段迁移到抖音是本项目设计判断；作者自报增长不推导为方法因果，不复制其 IP 素材、身份反差、换壳重发、评论或关注换资料，以及未核实的平台入口推流承诺 |
+
+正文与内嵌内容通过 FxTwitter 公共只读接口取得，来源仍标原 X 帖。四张配图只作阅读核对，不导入创作素材。原文的七层设计不是七个强制卖点，发布效果也不构成普遍规律。正式规则集中维护在 `audience-value.md`、`editorial.md` 和两平台工艺参考；后续仅维护同一处规则，不叠加相反的旧说法。

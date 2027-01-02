@@ -77,9 +77,15 @@ export interface CrawlRun {
   status: string; errorLog: string | null; startedAt: string; finishedAt: string | null;
 }
 export interface ToolStatus { name: string; installed: boolean; path: string; detail: string }
-export interface WorkbenchSettings {
-  rootDir: string; dataDir: string; dailyDouyin: number; weeklyXhs: number;
-  tools: ToolStatus[]; browserEnabled: boolean; schedulerEnabled: boolean;
+export const PI_THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+export type PiThinkingLevel = typeof PI_THINKING_LEVELS[number];
+export interface PiModelSettings { piProvider: string; piModel: string; piThinkingLevel: PiThinkingLevel }
+export const DEFAULT_PI_SETTINGS: Readonly<PiModelSettings> = {
+  piProvider: 'magpie', piModel: 'auto/deepseek-v4.1-flash', piThinkingLevel: 'max',
+};
+export interface WorkbenchSettings extends PiModelSettings {
+  rootDir: string; dataDir: string; dailyDouyin: number; dailyXhs: number;
+  tools: ToolStatus[]; autoDiscovery: boolean; douyinDraftEnabled: boolean; browserEnabled: boolean; schedulerEnabled: boolean;
   asrProfile: 'sensevoice' | 'paraformer' | 'whisper';
 }
 export interface WorkspaceSnapshot {
@@ -97,7 +103,57 @@ export const SNAPSHOT_FIELDS = ['seeds', 'creators', 'cases', 'topics', 'scripts
 // after 只统计完整行；offset 是下一行 JSON 已传输的 Unicode 码点数。
 export interface SnapshotCursor { table: number; after: number; offset?: number }
 export interface SnapshotPage { part: WorkspaceSnapshot; next: SnapshotCursor | null; fragment?: string }
+export interface SourceLink {
+  url: string; title: string; kind: 'post' | 'peer' | 'evidence' | 'reference' | 'related';
+  author: string; profile: string; checkedOn?: string; site?: boolean;
+}
+export interface StudioItem {
+  id: string; title: string; subject: string; observed: string; date: string; links: SourceLink[];
+}
+// 公开搜索线索与已核对的原帖、案例及排期互不转换。
+export interface PracticeLead {
+  platform: Platform; url: string; title: string; excerpt: string; query: string; capturedAt: string;
+  searchLikes?: number | null;
+}
+export interface PracticeCheckpoint {
+  space: string; next: number; siteRead: boolean; candidates: PracticeLead[];
+  failure?: 'timeout' | 'receipt' | 'interrupted' | 'unrecognized';
+}
+// 每组依次为抖音站内、抖音备用索引、小红书站内。9 表示只差结束浏览器任务。
+export function completedSearchPages(next: number) {
+  return Math.floor(next / 3) * 2 + Number(next % 3 === 2);
+}
+export interface PracticeFeed {
+  attemptedAt: string; queries: string[]; pages: number; items: PracticeLead[];
+  unreadPages?: number[];
+  runId?: string; checkpoint?: PracticeCheckpoint;
+  pendingReview?: PracticeLead[];
+  modelFailure?: 'timeout' | 'length' | 'request' | 'format' | 'interrupted';
+  outcome: 'complete' | 'planning_failed' | 'review_failed' | 'browser_failed' | 'human' | 'interrupted';
+}
+export interface StudioLibrary {
+  daily: { date: string; verified: string[]; invalid: number; dailyDouyin: number; dailyXhs: number };
+  autoDiscovery: boolean; douyinDraftEnabled: boolean;
+  items: StudioItem[]; creators: { author: string; profile: string }[]; skipped: number; missing: string[];
+}
+export const DOUYIN_DRAFT_STATES = ['filled', 'human', 'page_changed', 'occupied', 'upload_failed', 'unconfirmed', 'mismatch', 'unavailable', 'interrupted', 'invalid_delivery'] as const;
+export type DouyinDraftState = typeof DOUYIN_DRAFT_STATES[number];
+export type PrepublishState = DouyinDraftState | 'not_started';
+export interface PrepublishResult { douyin: PrepublishState; xiaohongshu: PrepublishState }
+export const PRODUCTION_STAGES = ['research', 'writing', 'preview', 'render', 'verify', 'prepublish', 'ready', 'needs_human', 'failed'] as const;
+export interface ProductionProgress {
+  id: string; stage: typeof PRODUCTION_STAGES[number]; startedAt: string; updatedAt: string;
+}
+export interface ProductionResult {
+  douyinDraft?: DouyinDraftState;
+  prepublish?: PrepublishResult;
+  id: string; status: 'verified_export_not_published'; source_url: string;
+  public_files: { douyin: string[]; xhs: string[] };
+}
 export type WorkRequest =
+  | { action: 'agent_read' }
+  | { action: 'studio' }
+  | { action: 'studio_cover'; data: { date: string; id: string } }
   | { action: 'snapshot'; data?: { search?: string } }
   | { action: 'snapshot_page'; data: SnapshotCursor }
   | { action: 'save_seed'; data: SeedInput }

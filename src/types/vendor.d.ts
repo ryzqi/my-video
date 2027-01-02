@@ -12,7 +12,7 @@ declare module 'jsdom' {
   }
   export class JSDOM {
     constructor(html?: string, options?: JsdomOptions);
-    readonly window: { document: Document };
+    readonly window: { document: Document; close(): void };
   }
 }
 

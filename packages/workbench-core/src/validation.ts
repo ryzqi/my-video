@@ -85,6 +85,13 @@ export function parseRequest(input:unknown):S.WorkRequest {
  const request=object(input);for(const key of Object.keys(request))if(!['action','data'].includes(key))throw new Error(`不允许字段 ${key}`);
  const d=request.data;
  switch(request.action){
+ case 'agent_read':if(d!==undefined)throw new Error('Agent 资料读取不接受参数');return {action:'agent_read'};
+ case 'studio_cover': {
+  const data=shape({date:nonempty,id:nonempty})(d);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||!/^[a-z0-9-]{1,240}$/.test(data.id))throw new Error('交付日期或标识无效');
+  return {action:'studio_cover',data};
+ }
+ case 'studio':if(d!==undefined)throw new Error('来源库不接受外部路径或参数');return {action:'studio'};
  case 'snapshot':return {action:'snapshot',data:d===undefined?undefined:shape({search:optional(text)})(d)};
  case 'snapshot_page':return {action:'snapshot_page',data:shape({table:integer,after:integer,offset:optional(integer)})(d)};
  case 'save_seed':return {action:'save_seed',data:parseSeed(d)};

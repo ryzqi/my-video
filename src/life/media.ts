@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { projectRoot } from '../lib/fsx.ts';
+import { parseAll } from './records.ts';
 import { parseLifeCanvas, type CanvasLayer } from './canvas.ts';
 import { canvasBackdrop, readingShift, sameEvidenceStage, surfaceTiming, surfaceTransform, bridgeEase, bridgeHero, diagramBeats, heroPose, LIFE_MOTION_RENDERER, eased, LIFE_LAYOUTS, LIFE_PALETTES, LIFE_PROPS, lifePaletteFor, prepareCoverArt, prepareLifeBackdrop, prepareMotion, type LifeMotion, type LifeVisual } from './motion.ts';
 import { LIFE_MOBILE } from './mobile-layout.ts';
@@ -147,10 +148,20 @@ export function wrap(text: string, width: number, measure = units, stickClosing 
     line = line ? line + chunk : chunk.trimStart();
   }
   if (line.trim()) result.push(line.trim());
-  // 末行只有一两个汉字时，先按停顿，再按词边界重排最后两行。保留原文、字号和行数。
+  // 中文字幕优先在停顿处折行。没有合适的停顿时，只对孤字按词边界重排。
   const tail = result.at(-1), previous = result.at(-2);
-  if (previous && tail && /^\p{Script=Han}{1,2}\p{P}*$/u.test(tail) && text.trimEnd().endsWith(previous + tail)) {
+  if (previous && tail && text.trimEnd().endsWith(previous + tail)) {
     const joined = previous + tail;
+    if (stickClosing) {
+      const pauses = Array.from(joined.matchAll(/[，。！？；：](?=[\p{Script=Han}A-Za-z0-9])/gu), match => {
+        const index = match.index + 1;
+        const left = joined.slice(0, index), right = joined.slice(index);
+        return { left, right, a: measure(left), b: measure(right) };
+      }).filter(({a,b}) => a >= 3 && b >= 3 && a <= width && b <= width);
+      const best = pauses.sort((p,q) => Math.abs(p.a - p.b) - Math.abs(q.a - q.b))[0];
+      if (best) return [...result.slice(0, -2), best.left, best.right];
+    }
+    if (!/^\p{Script=Han}{1,2}\p{P}*$/u.test(tail)) return result;
     const breaks = Array.from(new Intl.Segmenter('zh-CN', {granularity:'word'}).segment(joined))
       .filter(({index, isWordLike}) => isWordLike && index > 0 && index < previous.length
         && /\p{Script=Han}/u.test(joined[index]!) && !/[\s（《“「]$/u.test(joined.slice(0, index)))
@@ -174,7 +185,7 @@ function cueStrings(narration: string, lang: LifeLanguage): string[] {
   for (const { segment } of segmenter.segment(narration)) {
     const sentence = segment.trim();
     if (!sentence) continue;
-    if (units(sentence) > 48) throw new Error('旁白句子过长；请按自然语意拆成短句，以保证字幕可读');
+    if (units(sentence) > 48) throw new Error(`旁白句子过长，第 ${result.length + 1} 句最多 48 个显示单位，请按语意用句号拆分`);
     result.push(sentence);
   }
   return result;
@@ -255,7 +266,7 @@ function parseVisual(raw: LifeVisual | undefined, index: number, total: number):
 export function prepareLifeScenes(scenes: LifeMediaScene[], language: LifeLanguage, look?: LifeVideoLook) {
   if (language !== 'zh-CN') throw new Error('未知的媒体语言');
   if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 16) throw new Error('媒体要求 1–16 个分镜');
-  const parsed = scenes.map((scene, index) => {
+  const parsed = parseAll(scenes, (scene, index) => {
     if (typeof scene?.narration !== 'string' || typeof scene.headline !== 'string' || (scene.detail !== undefined && typeof scene.detail !== 'string')) throw new Error(`分镜 ${index + 1} 文案缺失或格式错误`);
     const headline = scene.visual?.layout === 'canvas' ? [clean(scene.headline)] : wrap(clean(scene.headline), 10, layoutUnits, true);
     const detail = wrap(clean(scene.detail ?? ''), 21, layoutUnits, true);

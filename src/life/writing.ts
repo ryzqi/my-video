@@ -4,7 +4,7 @@ import { audienceFirstLine, emptyAttentionLead } from './attention.ts';
 
 export interface WritingIssue {
   path: string;
-  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'copy_intro_echo' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience' | 'pointer_only_body' | 'dense_narration' | 'duplicated_screen_message' | 'blanket_opening_claim' | 'filler_throat_clearing' | 'multi_payoff_bloat' | 'opening_too_slow' | 'cover_headline_too_long' | 'title_cover_duplicate' | 'compliance_risk' | 'ai_taste_phrasing' | 'douyin_topic_cap' | 'topic_duplicate' | 'douyin_script_bloat';
+  code: 'formulaic_hook' | 'engagement_bait' | 'withheld_answer' | 'empty_example' | 'copy_near_duplicate' | 'copy_intro_echo' | 'pasted_narration' | 'repeat_title' | 'repeated_transition' | 'source_process' | 'firstperson_experience' | 'pointer_only_body' | 'dense_narration' | 'duplicated_screen_message' | 'blanket_opening_claim' | 'filler_throat_clearing' | 'multi_payoff_bloat' | 'opening_too_slow' | 'cover_headline_too_long' | 'title_cover_duplicate' | 'compliance_risk' | 'ai_taste_phrasing' | 'douyin_topic_cap' | 'topic_duplicate';
   level: 'error' | 'suggestion';
   fix: string;
 }
@@ -35,7 +35,10 @@ function nearDuplicate(aText: string, bText: string): boolean {
 
 const emptyAsk = /^(?:(?:记得|赶紧|麻烦|别忘了)?(?:点赞(?:并?关注)?|关注我|点个赞|点个关注|一键三连|转发给(?:需要的)?朋友)(?:一下|哦|吧|呀)?|评论区(?:扣|打|回复)[一二三四五六七八九十0-9]+)[。！!\s]*$/u;
 // Match direct offers of a withheld resource, not “不能靠点赞解锁功能” or ordinary product instructions.
-const withheldAnswer = /^(?:请|先)?(?:点赞(?:收藏)?|点个赞|关注(?:我|账号)?|一键三连)(?:之后|后|才能|破[零一二三四五六七八九十百千万0-9.,]+|过[零一二三四五六七八九十百千万0-9.,]+)?(?:个赞|赞)?[,， ]*(?:我)?(?:才能|再|就|才|即可|可以)?(?:看|拿|领|解锁|公开|公布|揭晓|放出|发给大家|发)(?:到|取)?(?:完整(?:版)?|具体|详细|后续)?(?:教程|答案|步骤|办法|资料|清单|模板|方法|链接|下一集|下集)/u;
+const withheldAnswer = /^(?:请|先)?(?:点赞(?:收藏)?|点个赞|关注(?:我|账号)?|一键三连)(?:之后|后|才能|破[零一二三四五六七八九十百千万0-9.,]+|过[零一二三四五六七八九十百千万0-9.,]+)?(?:个赞|赞)?[,， ]*(?:我)?(?:才能|再|就|才|即可|可以)?(?:看|拿|领|解锁|公开|公布|揭晓|放出|发给大家|发)(?:到|取)?(?:完整(?:版)?|具体|详细|后续)?(?:教程|答案|步骤|办法|资料|清单|模板|方法|链接|提示词|参数|配方|工作流|下一集|下集)/u;
+// 只识别明确以评论换资料的句子；正常反馈问题、否定这种做法不命中。
+const commentGatedResource = /^(?:(?:请|先)?(?:在)?评论区(?:扣|打|回复|留言)[^。！？\n]{0,16}(?:领|获取|解锁|发你|发给你|私信发|私发)[^。！？\n]{0,12}(?:提示词|模板|工作流|资料|教程|步骤|清单|参数|配方|链接)|(?:想要|需要)(?:完整(?:版)?)?(?:提示词|模板|工作流|资料|教程|步骤|清单|参数|配方|链接)的?[,， ]*(?:请|先)?(?:在)?评论区(?:扣|打|回复|留言))/u;
+const messageGatedResource = /^(?:请|先)?(?:私信|私聊)(?:我|账号)?[^。！？\n]{0,12}(?:领|获取|解锁)[^。！？\n]{0,8}(?:提示词|模板|工作流|资料|教程|步骤|清单|参数|配方|链接)/u;
 // Narrow, whole-cell placeholders. “没识别出文字” is a result; two identical real values can also be useful evidence.
 const emptyCell = /^(?:使用前|使用后|处理前|处理后|优化前|优化后|原始状态|最终状态|对比前|对比后|之前|之后|优化效果|效果展示|结果展示|处理结果|优化结果|输入示例|输出示例|示例内容|具体内容|前后对比|效果更好|效果很好|非常方便|提升效率|效率提升|操作完成|步骤[一二三123])$/u;
 const onlyPlaceholder = (text: string): boolean => emptyCell.test(key(text));
@@ -69,8 +72,8 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
   };
   const inspectPublic = (path: string, value?: string) => {
     if (!value) return;
-    if (segments(value.normalize('NFKC')).some(line => withheldAnswer.test(line))) {
-      add(path, 'withheld_answer', 'error', '不要用点赞或关注解锁答案。把完整办法和适用条件放在本期；有延伸问题也不扣住这一步。');
+    if (segments(value.normalize('NFKC')).some(line => withheldAnswer.test(line) || commentGatedResource.test(line) || messageGatedResource.test(line))) {
+      add(path, 'withheld_answer', 'error', '不要用互动换取答案或资料。把完整办法、已有提示词或清单及适用条件放在本期；有延伸问题也不扣住这一步。');
     }
     if (firstPersonExperience.test(value)) {
       add(path, 'firstperson_experience', 'error', '不要写成创作者亲历，改成观众可以直接使用的方法。');
@@ -127,7 +130,7 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
     }
     if (multiPayoffBloat.test(scene.narration)) {
       add(`scenes[${i}].narration`, 'multi_payoff_bloat', 'suggestion',
-        '一期只讲一个爽点。删掉「顺便还能/不仅能…还能…甚至能…」等次要功能堆砌，把全部篇幅留给主爽点。');
+        '一期兑现一个具体收益。删无关功能，保留完成任务必要的分岔、条件、费用和失败处理。');
     }
     scene.visual?.panels?.forEach((panel, j) => {
       inspectPublic(`scenes[${i}].visual.panels[${j}].title`, panel.title);
@@ -150,11 +153,11 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
   inspectLead('scenes[0].headline', draft.scenes[0]!.headline);
   if (Array.from(key(audienceFirstLine(draft.scenes[0]!.narration))).length > 26) {
     add('scenes[0].narration', 'opening_too_slow', 'suggestion',
-      '首镜第一句超过 26 个正文字符，容易错过黄金前 3 秒。压成 12–24 字短句，第一口就抛出痛点、反差或核心爽点。');
+      '首镜第一句超过本项目 26 个正文字符的提醒值。优先压成 12–24 字，交代对象与用途或症状；实际时长以正式音频为准，不能从字数推断留存。');
   }
   if (Array.from(key(draft.scenes[0]!.headline)).length > 14) {
     add('scenes[0].headline', 'cover_headline_too_long', 'suggestion',
-      '抖音首屏/封面主标超过 14 个正文字符。建议压到 6–12 字，确保手机信息流 0.5 秒一眼读完。');
+      '抖音首屏/封面主标超过本项目 14 字提醒值。优先压到 6–12 字，再看实际缩略图中对象、用途与文字是否清楚。');
   }
   if (draft.xhs_cards?.[0]) {
     inspectLead('xhs_cards[0].headline', draft.xhs_cards[0].headline);
@@ -206,13 +209,13 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
     }
     if (multiPayoffBloat.test(body)) {
       add(`${base}.body`, 'multi_payoff_bloat', 'suggestion',
-        '正文出现多卖点堆砌。本期只打透一个爽点，删掉无关的次要功能罗列。');
+        '正文出现多卖点堆砌。聚焦同一具体收益，删无关功能，保留必要条件和失败处理。');
     }
     if (Array.from(bodyKey).length >= 28 && draft.scenes.some(scene => key(scene.narration).includes(bodyKey))) {
       add(`${base}.body`, 'pasted_narration', 'error', '正文整段取自旁白。用这个平台的阅读任务重新组织，不是原样搬字幕。');
     }
     if (platform === 'douyin' && topics.length > 5) {
-      add(`${base}.topics`, 'douyin_topic_cap', 'suggestion', '抖音描述区话题硬上限为 5 个。保留 1 个核心主题词 + 1–2 个场景词 + 1–2 个精准任务词，删掉泛词。');
+      add(`${base}.topics`, 'douyin_topic_cap', 'suggestion', '话题超过本项目 5 个的精简上限。只保留相关且不重复的工具、任务或场景词；这是项目约定，发布时仍按实际页面限制。');
     }
     const seenTopics = new Set<string>();
     for (const [ti, tag] of topics.entries()) {
@@ -222,11 +225,6 @@ export function reviewLifeWriting(draft: LifeEditorial): { issues: WritingIssue[
       }
       seenTopics.add(tk);
     }
-  }
-  const totalSpokenChars = draft.scenes.reduce((sum, scene) => sum + Array.from(key(scene.narration)).length, 0);
-  if (draft.scenes.length > 7 || totalSpokenChars > 360) {
-    add('scenes', 'douyin_script_bloat', 'suggestion',
-      `当前 ${draft.scenes.length} 镜、总口播 ${totalSpokenChars} 字，超出抖音黄金完播建议区间（4–6 镜、160–280 字，上限建议 ≤360 字）。合并无增量镜头并狠删过渡废话。`);
   }
   const previous = new Set<string>();
   for (const [i, scene] of draft.scenes.entries()) {

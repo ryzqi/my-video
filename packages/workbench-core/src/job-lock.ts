@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { inside, localDirectory } from './config.ts';
 
 // mkdir 的原子性覆盖同项目内的多个服务实例与多个进程。
-export function acquireJobLock(rootDir: string): () => void {
+export function acquireJobLock(rootDir: string, scope: 'external' | 'workflow' = 'external'): () => void {
   const directory = localDirectory(rootDir, '.workbench');
-  const lock = join(directory, 'external-job.lock');
+  const lock = join(directory, scope === 'workflow' ? 'agent-workflow.lock' : 'external-job.lock');
   const ownerFile = join(lock, 'owner.json');
   const token = randomUUID();
   try { mkdirSync(lock); }

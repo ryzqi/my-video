@@ -1,13 +1,7 @@
-import { createContext, useContext, useState, type Dispatch, type SetStateAction } from 'react';
-import type { ScriptInput, WorkRequest, WorkspaceSnapshot } from '../../../packages/schema/src/index';
-export type EditorBodies = ReadonlyMap<string, Pick<ScriptInput, 'rawBody' | 'trimmedBody'> & { saving: boolean }>;
+import { createContext, useContext, useState } from 'react';
+import type { WorkRequest, WorkbenchSettings } from '../../../packages/schema/src/index';
 export interface Workspace {
-  editorBodies: EditorBodies;
-  setEditorBodies: Dispatch<SetStateAction<EditorBodies>>;
-  snapshot: WorkspaceSnapshot;
-  selectedId: string;
-  select: (id: string) => void;
-  navigate: (page: string) => void;
+  settings: WorkbenchSettings;
   act: (request: WorkRequest) => Promise<unknown>;
 }
 export const WorkspaceContext = createContext<Workspace | null>(null);

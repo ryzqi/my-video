@@ -7,6 +7,7 @@
     "erasableSyntaxOnly": true
   },
   "include": [
+    "src/types/**/*.d.ts",
     "packages/**/*.ts",
     "scripts/workbench/**/*.ts",
     "tests/workbench/**/*.ts",

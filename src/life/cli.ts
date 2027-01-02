@@ -5,7 +5,7 @@ import { lstat, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONTENT_PILLARS, LIFE_TOPIC_BOARD_VERSION, evidenceUrl, lifeEvidenceKey, selectLifeTopics } from './selection.ts';
-import { choice } from './records.ts';
+import { choice, parseGroups } from './records.ts';
 import { creatorReport } from './creator.ts';
 import { LIFE_TOPIC_SOURCES } from './topic-sources.ts';
 import { audienceFirstLine, entryDraftProblems, planLifeHooks } from './attention.ts';
@@ -190,7 +190,7 @@ export async function lifeMain(args: string[]): Promise<number> {
   if (await realpath(process.cwd()) !== await realpath(root)) throw new Error('请在项目根运行 life 命令');
   if (command === 'sources') {
     flags(tail, []);
-    json({...LIFE_TOPIC_SOURCES,recent_exports:await readRecentLifeDirections(join(root,'output'),'',8)});
+    json({as_of:new Date().toISOString(),...LIFE_TOPIC_SOURCES,recent_exports:await readRecentLifeDirections(join(root,'output'),'',8)});
     return 0;
   }
   if (command === 'practice-proof') {
@@ -287,55 +287,70 @@ ${blockers.map(issue => `${issue.path}：${issue.fix}`).join('\n')}`);
     if (held) throw new Error(`选题暂缓：${held.reasons.join('。')}`);
     const chosen = selected.shortlist.find(x => x.id === draft.id);
     if (!chosen || chosen.pillar !== draft.pillar || chosen.topic !== draft.topic) throw new Error('稿件未对应当前入围选题，或选题信息不一致');
-    const entryProblems = entryDraftProblems(chosen.entry, draft);
-    if (entryProblems.length) throw new Error(`双端入口未兑现：
-${entryProblems.join('\n')}`);
-    const hooks = draft.hook_lenses;
-    if (hooks) {
-      const mode = chosen.practice.community ? [planLifeHooks(chosen)]
-        : [planLifeHooks(chosen, [], 'share'), planLifeHooks(chosen, [], 'pitfall')];
-      if (!mode.some(({eligible}) => eligible.douyin.includes(hooks.douyin) && eligible.xhs.includes(hooks.xhs))) {
-        throw new Error('开头思路与入围选题类型或现有证据不匹配；重新运行 life direction，或省略未采用的 hook_lenses');
-      }
-    }
-    const explanationAnchor = lifeEvidenceKey(chosen.depth.explanation.fact_url);
-    const matchedSources = new Set(draft.sources.filter(source =>
-      source.kind === 'primary' && lifeEvidenceKey(source.url) === explanationAnchor).map(source => source.id));
-    const mechanismClaims = new Set(draft.claims.filter(claim =>
-      claim.source_ids.some(id => matchedSources.has(id))).map(claim => claim.id));
-    const videoMechanism = new Set(draft.scenes.filter(scene => scene.beat === 'mechanism').flatMap(scene => scene.claim_ids)
-      .filter(id => mechanismClaims.has(id)));
-    if (!videoMechanism.size) {
-      throw new Error('机制分镜须引用选题板 depth.explanation.fact_url 对应的一手机制出处');
-    }
-    if (!cards.find(card => card.role === 'explain')!.claim_ids.some(id => videoMechanism.has(id))) {
-      throw new Error('小红书机制页须与抖音机制分镜共享同一条有据的机制事实');
-    }
-    if (selected.schema_version === LIFE_TOPIC_BOARD_VERSION) {
-      assertCreatorStoryboard(draft);
-      const verification = chosen.selection_brief.verification;
-      const result = verification?.result_url;
-      if (result) {
-        const sources = new Set(draft.sources.filter(s => s.kind === 'primary' && lifeEvidenceKey(s.url) === lifeEvidenceKey(result)
-          && (!verification.input_excerpt || s.excerpt.includes(verification.input_excerpt))
-          && (!verification.result_excerpt || s.excerpt.includes(verification.result_excerpt))).map(s => s.id));
-        const claims = draft.claims.filter(c => c.source_ids.some(id => sources.has(id)));
-        if (!claims.some(c => draft.scenes.some(s => s.beat === 'example' && s.claim_ids.includes(c.id))
-          && cards.some(card => card.role === 'example' && card.claim_ids.includes(c.id)))) {
-          throw new Error('公开结果出处须保留对应的输入和结果摘录，并绑定两端例子共享的事实');
-        }
-      }
-    } else if (!preview || !selected.fixture) {
+    if (selected.schema_version !== LIFE_TOPIC_BOARD_VERSION && (!preview || !selected.fixture)) {
       throw new Error('旧板仅供回看与夹具预览，正式制作请迁移至 7.0.0 并核对独立中文需求');
     }
-    const solutionProblems = solutionDraftProblems(chosen.solution, draft);
-    if (solutionProblems.length) throw new Error(`解决方法未落地：
+    parseGroups({
+      entry: () => {
+        const entryProblems = entryDraftProblems(chosen.entry, draft);
+        if (entryProblems.length) throw new Error(`双端入口未兑现：
+${entryProblems.join('\n')}`);
+      },
+      hooks: () => {
+        const hooks = draft.hook_lenses;
+        if (hooks) {
+          const mode = chosen.practice.community ? [planLifeHooks(chosen)]
+            : [planLifeHooks(chosen, [], 'share'), planLifeHooks(chosen, [], 'pitfall')];
+          if (!mode.some(({eligible}) => eligible.douyin.includes(hooks.douyin) && eligible.xhs.includes(hooks.xhs))) {
+            throw new Error('开头思路与入围选题类型或现有证据不匹配；重新运行 life direction，或省略未采用的 hook_lenses');
+          }
+        }
+      },
+      facts: () => {
+        const explanationAnchor = lifeEvidenceKey(chosen.depth.explanation.fact_url);
+        const matchedSources = new Set(draft.sources.filter(source =>
+          source.kind === 'primary' && lifeEvidenceKey(source.url) === explanationAnchor).map(source => source.id));
+        const mechanismClaims = new Set(draft.claims.filter(claim =>
+          claim.source_ids.some(id => matchedSources.has(id))).map(claim => claim.id));
+        const videoMechanism = new Set(draft.scenes.filter(scene => scene.beat === 'mechanism').flatMap(scene => scene.claim_ids)
+          .filter(id => mechanismClaims.has(id)));
+        if (!videoMechanism.size) {
+          throw new Error('机制分镜须引用选题板 depth.explanation.fact_url 对应的一手机制出处');
+        }
+        if (!cards.find(card => card.role === 'explain')!.claim_ids.some(id => videoMechanism.has(id))) {
+          throw new Error('小红书机制页须与抖音机制分镜共享同一条有据的机制事实');
+        }
+      },
+      storyboard: () => {
+        if (selected.schema_version === LIFE_TOPIC_BOARD_VERSION) assertCreatorStoryboard(draft);
+      },
+      result: () => {
+        const verification = chosen.selection_brief.verification;
+        const result = verification?.result_url;
+        if (result) {
+          const sources = new Set(draft.sources.filter(s => s.kind === 'primary' && lifeEvidenceKey(s.url) === lifeEvidenceKey(result)
+            && (!verification.input_excerpt || s.excerpt.includes(verification.input_excerpt))
+            && (!verification.result_excerpt || s.excerpt.includes(verification.result_excerpt))).map(s => s.id));
+          const claims = draft.claims.filter(c => c.source_ids.some(id => sources.has(id)));
+          if (!claims.some(c => draft.scenes.some(s => s.beat === 'example' && s.claim_ids.includes(c.id))
+            && cards.some(card => card.role === 'example' && card.claim_ids.includes(c.id)))) {
+            throw new Error('公开结果出处须保留对应的输入和结果摘录，并绑定两端例子共享的事实');
+          }
+        }
+      },
+      solution: () => {
+        const solutionProblems = solutionDraftProblems(chosen.solution, draft);
+        if (solutionProblems.length) throw new Error(`解决方法未落地：
 ${solutionProblems.join('\n')}`);
-    const practiceProblems = practiceDraftProblems(chosen.practice, draft);
-    if (practiceProblems.length) throw new Error(`标题需重写：
+      },
+      practice: () => {
+        const practiceProblems = practiceDraftProblems(chosen.practice, draft);
+        if (practiceProblems.length) throw new Error(`标题需重写：
 ${practiceProblems.join('\n')}`);
+      },
+      layout: () => prepareLifeScenes(draft.scenes, 'zh-CN', direction.videoLook),
+    });
     await verifyPractice(chosen);
-    prepareLifeScenes(draft.scenes, 'zh-CN', direction.videoLook);
     const evidenceMap = draft.scenes.map((scene, index) => {
       const sources = new Set(draft.claims.filter(claim => scene.claim_ids.includes(claim.id)).flatMap(claim => claim.source_ids));
       return {

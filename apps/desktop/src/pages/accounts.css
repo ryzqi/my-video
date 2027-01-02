@@ -1,0 +1,32 @@
+.accounts header { display:flex; align-items:center; justify-content:space-between; gap:6px 12px; flex-wrap:wrap; }
+.accounts header :is(h2,h3) { margin:0; }
+.account-row { border-top:1px solid var(--line); padding-top:20px; margin-top:18px; font-variant-numeric:tabular-nums; }
+.account-row h3 { font-size:18px; }
+.account-row h3 span { margin-left:14px; font-size:14px; font-weight:500; overflow-wrap:anywhere; }
+.account-row :is(summary,small,.account-period,.account-totals) { font-size:13px; }
+.account-totals { display:flex; flex-wrap:wrap; gap:6px 20px; margin:6px 0 16px; }
+.account-period,.account-totals { color:var(--muted); }
+.account-metrics { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin:10px 0; }
+.account-metrics dt { font-size:13px; color:var(--muted); }
+.account-metrics dd { font-size:21px; font-weight:600; margin:0; overflow-wrap:anywhere; }
+.account-metrics div:first-child dd { color:var(--blue); }
+.account-row details { margin:0; padding:0; border:none; }
+.account-row summary { cursor:pointer; color:var(--blue); padding:6px 0; }
+.recent-works table { min-width:550px; }
+.recent-works th:first-child { white-space:normal; width:50%; overflow-wrap:anywhere; }
+.recent-works td,.recent-works th:not(:first-child) { text-align:right; }
+.recent-works summary { font-weight:500; }
+.recent-works th summary { color:var(--ink); }
+.recent-works th small { display:block; font-weight:400; }
+.recent-works .account-metrics { grid-template-columns:repeat(2,1fr); }
+.recent-works .account-metrics dd { font-size:14px; }
+@media(max-width:900px) { .account-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:500px) { .account-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .account-metrics dd { font-size:18px; } }
+@media(max-width:750px) {
+  .recent-works table,.recent-works tbody { min-width:0; display:block; }
+  .recent-works thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .recent-works tr { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-top:1px solid var(--line); }
+  .recent-works th:first-child { grid-column:1/-1; width:auto; min-width:0; padding:10px 0; border:none; }
+  .recent-works td { padding:3px 0 10px; text-align:left; border:none; overflow-wrap:anywhere; }
+  .recent-works td:before { display:block; content:attr(data-label); font-size:12px; color:var(--muted); }
+}

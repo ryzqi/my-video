@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/coreyhaines31/marketingskills",
-  "commit": "911ac974ec2f6891e99622f6fa4b5233fde86878",
+  "commit": "47035bbd89c1b472dc54c011189d234d68e9c234",
   "installed_at": "2026-12-02T08:01:17.586Z",
   "files": [
     {
@@ -26,17 +26,21 @@
     },
     {
       "source_path": "skills/content-strategy/references/headless-cms.md",
-      "git_blob": "fa01433bf3b29a33fef40c3a580a6087495d3fcc",
-      "sha256": "efc796ae9596d1efcb876683db2d9b7c10c83e76e1cb69e527097907d5b4fc3f",
-      "bytes": 8583,
-      "local_path": ".pi/reference-library/marketingskills/skills/content-strategy/references/headless-cms.md"
+      "git_blob": "2e0eb602e862afc7df8bcd80a96ef5c2bdb1bd44",
+      "sha256": "1950496e9255362904bf734eb4e9b559af913856e4f914ec7e09e1f006003c09",
+      "bytes": 9070,
+      "local_path": ".pi/reference-library/marketingskills/skills/content-strategy/references/headless-cms.md",
+      "mode": "100644",
+      "change": "changed"
     },
     {
       "source_path": "skills/content-strategy/SKILL.md",
-      "git_blob": "61a9c7ad6dd9ec215d28f8bfe72820ab3f6a1023",
-      "sha256": "6bc1c8df711a6c9466e312dca9c99a895bd76989b7a52d0f39dca340db3bc5f5",
+      "git_blob": "f873648acbc2a1fafabb2ed73bdbffe0d9ab21c7",
+      "sha256": "475d3c462eaa7475cba34da991f0ecd4596abb2502309c385cd5fd5deb3ba0c9",
       "bytes": 19040,
-      "local_path": ".pi/reference-library/marketingskills/skills/content-strategy/SKILL.md"
+      "local_path": ".pi/reference-library/marketingskills/skills/content-strategy/SKILL.md",
+      "mode": "100644",
+      "change": "changed"
     },
     {
       "source_path": "skills/video/evals/evals.json",
@@ -68,17 +72,24 @@
     },
     {
       "source_path": "skills/video/references/product-demo-recording.md",
-      "git_blob": "ad5fb6da35a7b70f16facb37c21d0409f4a4c966",
-      "sha256": "4bbc44e02f963df8c36e06d96ae195d3e8af911f604cb08fd7b7ea72c974fba5",
-      "bytes": 10635,
-      "local_path": ".pi/reference-library/marketingskills/skills/video/references/product-demo-recording.md"
+      "git_blob": "62541691f6c0ee19e076f9c8b80181d18412e714",
+      "sha256": "ea8083022cfb80f2d7167e350551f4e2a5b797b092c4fdf488bc101eac4f62a4",
+      "bytes": 11371,
+      "local_path": ".pi/reference-library/marketingskills/skills/video/references/product-demo-recording.md",
+      "mode": "100644",
+      "change": "changed"
     },
     {
       "source_path": "skills/video/SKILL.md",
-      "git_blob": "72c85ba93dc63082c56a846f2975012bbb50421f",
-      "sha256": "cbc6483db9cd316dc49166c8ab03340c1a1fbac5ff0101b61bd2131f91aaebdd",
-      "bytes": 18638,
-      "local_path": ".pi/reference-library/marketingskills/skills/video/SKILL.md"
+      "git_blob": "fdc31549a8b813d3da7f9a61ab5fbf3851174a85",
+      "sha256": "1627111f8143bcd915f79fb55ecea3bbe1411a636e85bdd4443b6d8588cb87ac",
+      "bytes": 19634,
+      "local_path": ".pi/reference-library/marketingskills/skills/video/SKILL.md",
+      "mode": "100644",
+      "change": "changed"
     }
-  ]
+  ],
+  "commit_date": "2026-12-29T00:53:24-08:00",
+  "upstream_tree": "62148dc438ef99e83247dcea534acf8adcc48701",
+  "checked_at": "2027-01-01T13:03:04.015Z"
 }

@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/Melvynx/video-agent-skills",
-  "commit": "e431aef86b707e88045fa6f3c83fd028992e60be",
+  "commit": "537c354e2429210a93b0dba8128624556362465a",
   "installed_at": "2026-12-02T08:01:06.790Z",
   "files": [
     {
@@ -76,5 +76,8 @@
       "bytes": 11462,
       "local_path": ".pi/reference-library/video-agent-skills/skills/studio-script/SKILL.md"
     }
-  ]
+  ],
+  "commit_date": "2026-12-13T10:11:19+08:00",
+  "upstream_tree": "88ec4e1ce76196c2c22b78e4533c36e5cef31996",
+  "checked_at": "2027-01-01T13:03:04.015Z"
 }

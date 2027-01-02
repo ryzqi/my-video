@@ -36,7 +36,6 @@ export class PiBridge {
   constructor(config: RuntimeConfig, idleMs = 300_000) { this.config = config; this.idleMs = idleMs; }
   private start(): PiProcess {
     if (this.generation) return this.generation;
-    if (!this.config.piProvider || !this.config.piModel) throw new Error('Blocked: 先在 config/workbench.local.json 配置 piProvider / piModel，并向项目内 .workbench/pi 提供授权；未调用付费模型。');
     const root = this.config.rootDir;
     const node = inside(root, '.tools/node/node.exe');
     const cli = inside(root, 'node_modules/@earendil-works/pi-coding-agent/dist/cli.js');
@@ -47,6 +46,7 @@ export class PiBridge {
         cli, '--mode', 'rpc', '--no-session', '--no-context-files', '--system-prompt', '你是中文内容编辑，只根据本次提供的材料和要求给出可核对的文字建议。',
         '--no-tools', '--no-mcp', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-themes',
         '--agent-dir', localDirectory(root, '.workbench/pi'), '--provider', this.config.piProvider, '--model', this.config.piModel,
+        '--thinking', this.config.piThinkingLevel,
       ], { cwd: root, env: localEnvironment(root, temporary, { NODE_DISABLE_COMPILE_CACHE: '1' }), shell: false, windowsHide: true, detached: process.platform !== 'win32', stdio: 'pipe' });
     } catch (error) {
       rmSync(inside(root, temporary), { recursive: true, force: true });

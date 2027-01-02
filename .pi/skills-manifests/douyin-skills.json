@@ -2,33 +2,110 @@
   "bundle": "douyin-skills",
   "repository": "curated (6 verified GitHub repos)",
   "commit": null,
-  "checked_at": "2026-12-30T10:35:00.000Z",
+  "checked_at": "2027-01-01T13:03:04.015Z",
   "files": [],
   "adapter_files": [
     {
       "local_path": ".pi/reference-library/douyin-skills/SKILL.md",
-      "bytes": 4064,
-      "sha256": "60805ff54185bde2693bef3b85977352e726c47b3552ee1885e0dcb4760fc896"
+      "bytes": 2379,
+      "sha256": "5aa1512f877113151ec261a4d9a2c7ac9c562d4aceceb79bd8fbf8a4c928d805"
     },
     {
       "local_path": ".pi/reference-library/douyin-skills/skills/douyin-compliance-gate/SKILL.md",
-      "bytes": 2618,
-      "sha256": "5de41cc014be27a4ae5e9a42677293df4a7f86c6a0b8998ff6cf3b66b785806e"
+      "bytes": 1474,
+      "sha256": "54ad97d3f853445923a95e37813addebfa240eeea516c900c0b56cd2b4470b08"
     },
     {
       "local_path": ".pi/reference-library/douyin-skills/skills/douyin-hook-and-pacing/SKILL.md",
-      "bytes": 2313,
-      "sha256": "a89076f8648bf64033b96cce059a94265f56e596eb5e6db460a09272d1baff56"
+      "bytes": 1886,
+      "sha256": "73a823bd3ea64591768fb8eefd56c665a1c2d7c91c24562a7791ea92e298b59e"
     },
     {
       "local_path": ".pi/reference-library/douyin-skills/skills/douyin-publishing-checklist/SKILL.md",
-      "bytes": 1553,
-      "sha256": "f78d54c9332672838a2395ca1daef0d6bc3e3bd8951edb5eacef20511083f7c6"
+      "bytes": 1375,
+      "sha256": "4d5257fd8d207c07612b05c77949854cca908a82306a8aad18e7c71d0920da9a"
     },
     {
       "local_path": ".pi/reference-library/douyin-skills/skills/douyin-seo-and-hashtags/SKILL.md",
-      "bytes": 1671,
-      "sha256": "33cb5d1e551904b098d5a1d25e6c471f5c5a297db8985d50061ea3a1e0a55011"
+      "bytes": 1249,
+      "sha256": "0a1b6b436c82a24210e1047e27010a93a8636371c7317ce3e3cc6e9b8ffce4c7"
+    }
+  ],
+  "adapted_at": "2027-01-01T13:03:04.015Z",
+  "upstreams": [
+    {
+      "repository": "https://github.com/alchaincyf/huashu-skills",
+      "commit": "7f14033606351ad4eeec8596d94312f0b52a937d",
+      "commit_date": "2026-12-29T10:46:00+11:00",
+      "files": [
+        {
+          "source_path": "huashu-douyin-script/SKILL.md",
+          "git_blob": "6d8687a036696d20eeb3f0d757b80e96d1176fc9"
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/Huangxxuan/douyin-operator",
+      "commit": "ac20ff10dcb6a743c4c2984cb27ca82f8adad55d",
+      "commit_date": "2026-09-02T07:32:56+08:00",
+      "files": [
+        {
+          "source_path": "SKILL.md",
+          "git_blob": "6163b60b82608c23a9594a38458a13560bb8e2b2"
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/WebJeffery/media-creator-skills",
+      "commit": "2a38924f88fb2c58bcc91ce5ec3eea370433d841",
+      "commit_date": "2026-02-20T09:05:52+08:00",
+      "files": [
+        {
+          "source_path": "skills/douyin/01-planning/douyin-topic-finder/SKILL.md",
+          "git_blob": "882e48418e0f73f865521d9f591e6997bb639a22"
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/redfox-data/redfox-community",
+      "commit": "14a000c62ba24432f8275b7f83b537189beef007",
+      "commit_date": "2026-11-24T15:29:11+08:00",
+      "files": [
+        {
+          "source_path": "skills/douyin-content-surge/SKILL.md",
+          "git_blob": "00b869ac1aa56dc40c7dc09b5d4590252ec68574"
+        },
+        {
+          "source_path": "skills/douyin-account-diagnosis/SKILL.md",
+          "git_blob": "8ef706e8b24863b7aa288c4b48a78c8b228e5824"
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/JustChenk/vibe-video-skills",
+      "commit": "8072f0ec0fa3ce8fe27d10e635e9bd48a7e38df1",
+      "commit_date": "2026-11-07T07:38:55+08:00",
+      "files": [
+        {
+          "source_path": "skills/douyin-cover-generator/SKILL.md",
+          "git_blob": "80425d4ed8ccc84383a3be15e2b5172093aaffc3"
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/5tldr/claude-skills",
+      "commit": "9bc1ecad2a44147646e2bd3a9dd43c3923e09b7e",
+      "commit_date": "2026-01-18T14:53:49+08:00",
+      "files": [
+        {
+          "source_path": "skills/douyin-trending/SKILL.md",
+          "git_blob": "d4f080682cbb7eee7fa750bed26206bd490d368c"
+        },
+        {
+          "source_path": "skills/douyin-script/SKILL.md",
+          "git_blob": "d00a488af1b5735c62260003055577eeb7e95fdb"
+        }
+      ]
     }
   ]
 }

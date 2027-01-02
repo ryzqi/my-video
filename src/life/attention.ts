@@ -85,13 +85,27 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
   const anchor = (field: string, text: string) => ({field, text});
   const {practice, angle, solution, depth, entry, decision} = topic;
   return {
-    purpose: '围绕同一任务分别写口播、抖音正文、五页图文和小红书笔记。死磕前3秒与标题封面，一期只打一个爽点、狠删废话；用下面的材料核对事实，公开稿另写。',
+    purpose: '先明确谁在什么场景能拿走什么，再围绕同一任务分别写口播、抖音正文、五页图文和小红书笔记。每期兑现一个具体收益；下面是选题锚点，公开稿另写。',
+    audience_value: {
+      reference: '.pi/skills/life-video-pipeline/references/audience-value.md',
+      audience: anchor('solution.fit', solution.fit),
+      moment: anchor('angle.moment', angle.moment),
+      friction: anchor('angle.tension', angle.tension),
+      useful_result: anchor('angle.reveal', angle.reveal),
+      first_step: anchor('solution.first_step', solution.first_step),
+      prerequisite_or_limit: anchor('solution.limit', solution.limit),
+      result_check: anchor('depth.explanation.discriminator', depth.explanation.discriminator),
+      fallback: anchor('solution.fallback', solution.fallback),
+      takeaway: '从本期已有且可公开的步骤、提示词、参数、清单或工具入口中选 1–2 项。没有现成资料就交完整步骤，不承诺未制作的附件；正文直接给，不用评论、私信或关注换取。',
+      why_now: '节点必须与任务和使用时间有关，重新核实需求与官方条件；常青题说明反复发生的场景，不硬蹭热点。',
+      continuation: '同一受众的相邻问题留在内部选题记录，核查新增输入、判断或结果。本期独立完整，持续价值靠后续真实解决同类问题建立。',
+    },
     single_payoff: {
-      rule: '一期只讲一个爽点：锁死「具体对象 + 痛点卡点 + 1 个立竿见影的爽点结果」。凡是不服务于这个爽点的第二个功能、背景故事或次要选项一律砍掉。',
+      rule: '一期兑现一个具体收益：明确对象、卡点和可核对的结果。删除无关功能，保留完成任务所需的条件、费用、失败处理与分岔；不承诺立竿见影。',
       anchors: [anchor('practice.subject', practice.subject), anchor('angle.tension', angle.tension), anchor('angle.reveal', angle.reveal)],
     },
     first_3s_gate: {
-      rule: '前3秒决定80%留存：首镜第一句控在 12–24 字（约 2–3.5 秒），必须做到「0.0s 视觉冲突/结果反差 + 0–3s 零铺垫痛点/反差首句」。写稿前先拟 3 版不同角度开头（痛点叫停 / 结果反差 / 动作直给）赛马，只留最狠 1 版。',
+      rule: '前3秒让人辨认对象与用途：首帧展示结果、操作对象或症状，口播解释同一件事。比较 3 版有依据的开场后择一；首句按本项目 12–24 字目标写，实际时长以正式音频为准，不按字数推算留存。',
       references: [
         '.pi/reference-library/xiaohongshu-skills/skills/short-video-production/SKILL.md',
         '.pi/reference-library/xiaohongshu-skills/skills/script-writing/SKILL.md',
@@ -100,7 +114,7 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
       anchors: [anchor('entry.douyin.opening', entry.douyin.opening), anchor('angle.first_frame', angle.first_frame), anchor('entry.douyin.early_payoff', entry.douyin.early_payoff)],
     },
     title_cover_gate: {
-      rule: '标题占50%点击、封面占80%点击：先拟 5 个不同框架的候选标题（痛点叫停 / 具体结果 / 反差疑问 / 精准检索 / 数字步骤）赛马，小红书 ≤20 字且前 12 字露爽点；封面大字压到 6–12 字（建议 ≤14 字），与标题错位互补绝不复读，并在缩略图宽度下做 0.5 秒可读测试。',
+      rule: '两端各比较 5 版有依据的标题，不凑固定框架。小红书标题按项目 ≤20 字约束，自然包含任务检索词；封面主标目标 6–12 字，与标题互补。抖音另查自动播放的首帧和独立封面。缩略图检查对象、收益和可读性，不预测点击率。',
       references: [
         '.pi/reference-library/xiaohongshu-skills/skills/title-writing/SKILL.md',
         '.pi/reference-library/xiaohongshu-skills/skills/cover-design/SKILL.md',
@@ -141,7 +155,7 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
           '.pi/reference-library/xiaohongshu-skills/skills/script-writing/SKILL.md',
           '.pi/reference-library/xiaohongshu-skills/skills/short-video-production/SKILL.md',
         ],
-        job: '狠砍初稿 30%–50% 废话：删掉报幕垫词（接下来/下面介绍/需要注意的是）、空形容词、多卖点堆砌与音画复读；合并无增量镜头，默认收紧到 4–6 镜、总口播 160–280 字的高完播黄金节奏。',
+        job: '删报幕、空形容词、无关功能与音画复读，合并无增量镜头。30%–50% 仅作初稿压缩参考；必要步骤、费用、条件和失败处理优先保留。镜数与长度随任务变化，时长由正式音频测量。',
       },
       xiaohongshu_skills: {
         references: [
@@ -151,7 +165,7 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
           '.pi/reference-library/xiaohongshu-skills/skills/graphic-content-creation/SKILL.md',
           '.pi/reference-library/xiaohongshu-skills/skills/copywriting-and-hashtags/SKILL.md',
         ],
-        job: '套用小红书高点击标题/封面/滑屏流/搜索标签分层结构，严格过滤上游假人设口头禅、扣答案互动口令和无依据承诺。',
+        job: '按小红书双列浏览、逐页阅读与搜索回查设计：首图让人识别想要的结果，第二页先给可用信息，后续给步骤、例子和检查条件；已有资料在正文公开，不用评论换取。',
       },
       douyin_skills: {
         references: [
@@ -160,13 +174,13 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
           '.pi/reference-library/douyin-skills/skills/douyin-seo-and-hashtags/SKILL.md',
           '.pi/reference-library/douyin-skills/skills/douyin-publishing-checklist/SKILL.md',
         ],
-        job: '按抖音完播率优先逻辑编排 0.0s 视觉钩子×12–24 字口播双钩、4–6 镜节奏（160–280 字）、看后搜埋词与话题硬上限 ≤5，严禁无关泛词或热点蹭流。',
+        job: '按抖音自动播放组织：首帧有具体对象，口播同步解释，前两镜交出可用回报；每次变化推进同一任务，资料在正文直接给。自然保持工具与任务词一致；话题按项目上限 ≤5，只留相关项。留存、分享、收藏和关注分开观察，不宣称算法权重。',
       },
       compliance_gate: {
         references: [
           '.pi/reference-library/douyin-skills/skills/douyin-compliance-gate/SKILL.md',
         ],
-        job: '排查绝对化用语、时间+功效高危承诺、跨界功效词与 6 大 AI 腔句式；英文敏感词须带单词边界避免误判，改写后不得丢失原有事实条件与确定程度。',
+        job: '结合上下文核实无依据保证、时间+功效承诺、费用与空泛表达，复核真实上手条件和资料能否直接公开；英文自动规则须有单词边界。改写保留事实条件与确定程度，词表命中不等于平台违规判定。',
       },
     },
     speech: [
@@ -184,11 +198,11 @@ function writingBrief(topic: HookTopic, mode: HookMode) {
         visual_job: '保留一个检查点，不以关注口令、下集预告或重复总结收尾。'},
     ],
     platform_differentiation: {
-      douyin: '9:16 竖屏 4–6 镜（160–280 字），完播率优先，描述 ≤100–200 字，话题硬上限 ≤5 个且强相关。',
-      xhs: '5 张独立 3:4 图文逐页给增量，点击率+收藏率优先，封面 6–12 字与 ≤20 字标题互补，正文短段清单体自然埋检索词。',
+      douyin: '9:16 竖屏视频 + 独立封面；自动播放先看首帧与口播承诺是否兑现，按真实音频安排节奏，镜数随任务变化。正文短而自足，话题按项目上限 ≤5。',
+      xhs: '5 张独立 3:4 图文逐页给增量；封面和标题帮助识别用途，正文给可复制步骤与核对点，自然带任务检索词。只在有对应曝光、阅读、收藏、搜索或关注数据时复盘该环节，图文不算完播率。',
     },
     douyin_post: {
-      job: '短而自足：脱离视频，也知道工具或症状、第一步和关键限制；不是字幕摘录。话题控制在 3–5 个（硬上限 5）。',
+      job: '短而自足：脱离视频，也知道工具或症状、第一步和关键限制；有可公开提示词或清单就直接给。话题去重且相关，项目上限 5 个，不凑数量。',
       anchors: [anchor('practice.subject', practice.subject), anchor('angle.tension', angle.tension),
         anchor('solution.first_step', solution.first_step), anchor('solution.limit', solution.limit)],
     },

@@ -1,6 +1,7 @@
 /** Versioned demand evidence and deterministic editorial shortlist. No network or side effects. */
 import { COMMUNITY_PLATFORMS, communityPostIdentity } from './community.ts';
 import { isIP } from 'node:net';
+import { parseAll, parseGroups } from './records.ts';
 import { SOLUTION_KINDS, solutionPlanProblems, type LifeSolution } from './solution.ts';
 import { entryPlanProblems, type LifeEntryPlan } from './attention.ts';
 import { PRACTICE_ROUTES, PRACTICE_CATEGORIES, communityProblems, practiceProblems, type Practice } from './practice.ts';
@@ -43,31 +44,39 @@ const EDITORIAL_LANES = ['ai-practice', 'life-decision', 'basic-troubleshooting'
 const AXES = ['money', 'time', 'effort', 'relationship', 'control', 'health', 'opportunity'] as const;
 const FORMATS = ['calculation', 'scenario', 'diagram', 'checklist', 'demo'] as const;
 const TRACKS = ['event', 'seasonal', 'evergreen'] as const;
+const MAX_FACTS = 4;
+export const BOARD_GUIDE = {
+  content_pillar: CONTENT_PILLARS, format: FORMATS, track: TRACKS, lane: 'ai-practice',
+  depth: { scope: 'human-outcome', outcome: OUTCOMES, pressure: PRESSURE, proof_kind: PROOF_KINDS },
+  decision: { cost_axis: AXES, options: 2, fact_basis: [1, MAX_FACTS] },
+  observations: { platform: CHANNELS, kind: KINDS, role: PURPOSES },
+  evidence: '原帖、独立中文需求、竞品原作、官方依据分开记录。fact_basis 包含 explanation.fact_url。演示的输入和结果须摘自同一 finding。没有证据就留在候选池。',
+} as const;
 const TTL = { event: 48, seasonal: 168, evergreen: 2160 };
 const HOUR_MS = 3_600_000;
 const ANGLE_FIELDS = ['moment', 'tension', 'stakes', 'mechanism', 'counterpoint', 'actionable_step', 'first_frame', 'reveal'] as const;
 type Dict = Record<string, unknown>;
 const fail = (where: string): never => { throw new Error(`选题材料不符合约定：${where}`); };
 const record = (value: unknown, name: string): Dict =>
-  value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Dict : fail(name);
+  value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Dict : fail(`${name} 需要对象`);
 const list = (value: unknown, min: number, max: number, name: string): unknown[] =>
-  Array.isArray(value) && value.length >= min && value.length <= max ? value : fail(name);
+  Array.isArray(value) && value.length >= min && value.length <= max ? value : fail(`${name} 需要 ${min}–${max} 项${Array.isArray(value) ? '，当前 ' + value.length + ' 项' : '的数组'}`);
 const hasControlCharacter = (value: string): boolean => [...value].some(character => character.charCodeAt(0) < 0x20);
 const str = (value: unknown, max: number, name: string): string =>
-  typeof value === 'string' && value.trim() && value.length <= max && !hasControlCharacter(value) ? value.trim() : fail(name);
+  typeof value === 'string' && value.trim() && value.length <= max && !hasControlCharacter(value) ? value.trim() : fail(`${name} 需要 1–${max} 字的单行文本`);
 const pick = <T extends string>(value: unknown, choices: readonly T[], name: string): T =>
-  typeof value === 'string' && (choices as readonly string[]).includes(value) ? value as T : fail(name);
+  choices.find(choice => choice === value) ?? fail(`${name} 仅支持 ${choices.join('、')}`);
 const slug = (value: unknown, name: string): string => {
   const out = str(value, 64, name);
-  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(out) ? out : fail(name);
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(out) ? out : fail(`${name} 需要小写英文字母或数字，可用单个短横线分隔`);
 };
 const instant = (value: unknown, name: string): number => {
   const time = str(value, 40, name);
   const date = /^\d{4}-\d\d-\d\d/.exec(time)?.[0];
-  if (!date || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(time)) return fail(name);
+  if (!date || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(time)) return fail(name + " 需要有效 ISO 日期时间，须含秒及 Z 或时区偏移");
   const day = new Date(`${date}T00:00:00Z`);
   return Number.isFinite(Date.parse(time)) && Number.isFinite(day.valueOf()) && day.toISOString().startsWith(date)
-    ? Date.parse(time) : fail(name);
+    ? Date.parse(time) : fail(name + " 需要有效 ISO 日期时间，须含秒及 Z 或时区偏移");
 };
 export const evidenceUrl = (value: unknown, name: string): string => {
   let url: URL;
@@ -102,7 +111,7 @@ export const lifeEvidenceKey = (value: string): string => {
 };
 const normalize = (value: string) => value.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '');
 const point = (value: unknown, name: string): number =>
-  Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 3 ? Number(value) : fail(name);
+  Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 3 ? Number(value) : fail(`${name} 需要 0–3 的整数`);
 const substantive = (value: unknown, limit: number, name: string): string => {
   const out = str(value, limit, name);
   return normalize(out).length >= 8 ? out : fail(`${name}：写出具体内容，不能只填标签`);
@@ -244,6 +253,204 @@ function communityRecord(rawCommunity:Dict) {
   };
 }
 
+function readDepth(row: Dict, pillar: Pillar) {
+  const brief = record(row.depth, 'topic.depth');
+  const argument = record(brief.explanation, 'depth.explanation');
+  const explanation = {
+    why: substantive(argument.why, 240, 'depth.explanation.why'),
+    discriminator: substantive(argument.discriminator, 240, 'depth.explanation.discriminator'),
+    lever: substantive(argument.lever, 240, 'depth.explanation.lever'),
+    limit: substantive(argument.limit, 240, 'depth.explanation.limit'),
+    proof_kind: pick(argument.proof_kind, PROOF_KINDS, 'depth.explanation.proof_kind'),
+    fact_url: evidenceUrl(argument.fact_url, 'depth.explanation.fact_url'),
+  };
+  const depth = {
+    scope: pick(brief.scope, SCOPES, 'depth.scope'),
+    outcome: pick(brief.outcome, OUTCOMES[pillar], 'depth.outcome（须与栏目对应）'),
+    pressure: pick(brief.pressure, PRESSURE, 'depth.pressure'),
+    without_product: substantive(brief.without_product, 240, 'depth.without_product'),
+    bearer: substantive(brief.bearer, 200, 'depth.bearer'),
+    repeated_loss: substantive(brief.repeated_loss, 240, 'depth.repeated_loss'),
+    boundary: substantive(brief.boundary, 240, 'depth.boundary'),
+    explanation,
+  };
+  return depth;
+}
+
+function readEntry(row: Dict) {
+  const packaging = record(row.entry, 'topic.entry');
+  const douyin = record(packaging.douyin, 'entry.douyin');
+  const xhs = record(packaging.xhs, 'entry.xhs');
+  const entry: LifeEntryPlan = {
+    douyin: {
+      opening: substantive(douyin.opening, 40, 'entry.douyin.opening'),
+      first_image: substantive(douyin.first_image, 180, 'entry.douyin.first_image'),
+      early_payoff: substantive(douyin.early_payoff, 72, 'entry.douyin.early_payoff'),
+    },
+    xhs: {
+      search_term: str(xhs.search_term, 20, 'entry.xhs.search_term'),
+      cover: substantive(xhs.cover, 26, 'entry.xhs.cover'),
+      page2_payoff: substantive(xhs.page2_payoff, 90, 'entry.xhs.page2_payoff'),
+    },
+  };
+  return entry;
+}
+
+function readSolution(row: Dict) {
+  const remedy = record(row.solution, 'topic.solution');
+  const resourceRow = remedy.resource === undefined ? undefined : record(remedy.resource, 'solution.resource');
+  const solution: LifeSolution = {
+    kind: pick(remedy.kind, SOLUTION_KINDS, 'solution.kind'),
+    name: str(remedy.name, 100, 'solution.name'),
+    first_step: str(remedy.first_step, 56, 'solution.first_step'),
+    fit: substantive(remedy.fit, 240, 'solution.fit'),
+    limit: str(remedy.limit, 56, 'solution.limit'),
+    fallback: substantive(remedy.fallback, 240, 'solution.fallback'),
+    ...(resourceRow ? { resource: {
+      official_url: evidenceUrl(resourceRow.official_url, 'solution.resource.official_url'),
+      checked_at: new Date(instant(resourceRow.checked_at, 'solution.resource.checked_at')).toISOString(),
+      access: substantive(resourceRow.access, 240, 'solution.resource.access'),
+      ...(resourceRow.cost === undefined ? {} : {cost: substantive(resourceRow.cost, 140, 'solution.resource.cost')}),
+      ...(resourceRow.account === undefined ? {} : {account: substantive(resourceRow.account, 140, 'solution.resource.account')}),
+      ...(resourceRow.privacy === undefined ? {} : {privacy: substantive(resourceRow.privacy, 180, 'solution.resource.privacy')}),
+      ...(resourceRow.license === undefined ? {} : { license: str(resourceRow.license, 100, 'solution.resource.license') }),
+    } } : {}),
+  };
+  return solution;
+}
+
+function readPractice(row: Dict) {
+  const rawPractice = record(row.practice, 'topic.practice');
+  if (Object.hasOwn(rawPractice, 'origin_note')) fail('不再接收个人经历记录，请用公开原帖重新采集');
+  const rawReach = record(rawPractice.reach, 'practice.reach');
+  const rawTest = rawPractice.test === undefined ? undefined : record(rawPractice.test, 'practice.test');
+  const rawCommunity = rawPractice.community === undefined ? undefined : record(rawPractice.community, 'practice.community');
+  const rawPeer = rawPractice.peer === undefined ? undefined : record(rawPractice.peer, 'practice.peer');
+  let test: Practice['test'];
+  if (rawTest) {
+    const receipt = str(rawTest.receipt, 240, 'practice.test.receipt');
+    const sha256 = str(rawTest.sha256, 64, 'practice.test.sha256');
+    if (!/^input\/life\/practice\/[a-z0-9-]+\.json$/.test(receipt) || !/^[a-f0-9]{64}$/.test(sha256)) fail('实测回执路径或 SHA-256 无效');
+    test = {
+      tested_at: new Date(instant(rawTest.tested_at, 'practice.test.tested_at')).toISOString(),
+      by: pick(rawTest.by, ['agent'] as const, 'practice.test.by'),
+      environment: substantive(rawTest.environment, 180, 'practice.test.environment'),
+      input: substantive(rawTest.input, 240, 'practice.test.input'),
+      before: substantive(rawTest.before, 240, 'practice.test.before'),
+      after: substantive(rawTest.after, 240, 'practice.test.after'),
+      boundary: substantive(rawTest.boundary, 240, 'practice.test.boundary'),
+      visible_result: substantive(rawTest.visible_result, 28, 'practice.test.visible_result'),
+      receipt, sha256,
+    };
+  }
+  // This is an optional editorial classification of the main solution's setup
+  // cost, not an inference from product names or free-form negations in Chinese.
+  const start = rawReach.start === undefined ? undefined
+    : pick(rawReach.start, Object.keys(STARTER_ACCESS) as Start[], 'practice.reach.start');
+  const practice: Practice & { reach: { start?: Start } } = {
+    route: pick(rawPractice.route, PRACTICE_ROUTES, 'practice.route'),
+    category: pick(rawPractice.category, PRACTICE_CATEGORIES, 'practice.category'),
+    subject: str(rawPractice.subject, 100, 'practice.subject'),
+    task: substantive(rawPractice.task, 180, 'practice.task'),
+    reach: {
+      ...(start ? { start } : {}),
+      contexts: list(rawReach.contexts, 0, 4, 'practice.reach.contexts').map(x => substantive(x, 100, 'practice.reach.contexts')),
+      search: str(rawReach.search, 24, 'practice.reach.search'),
+      barrier: substantive(rawReach.barrier, 180, 'practice.reach.barrier'),
+    },
+    ...(test ? { test } : {}),
+    ...(rawCommunity ? {community:communityRecord(rawCommunity)} : {}),
+    ...(rawPeer ? {peer: {
+      url: evidenceUrl(rawPeer.url, 'practice.peer.url'),
+      source_title: substantive(rawPeer.source_title, 160, 'practice.peer.source_title'),
+      hook: substantive(rawPeer.hook, 200, 'practice.peer.hook'),
+      rhythm: substantive(rawPeer.rhythm, 200, 'practice.peer.rhythm'),
+      ...(rawPeer.observed_metric === undefined ? {} : { observed_metric: substantive(rawPeer.observed_metric, 180, 'practice.peer.observed_metric') }),
+      original_delta: substantive(rawPeer.original_delta, 240, 'practice.peer.original_delta'),
+      ...(rawPeer.trend_url === undefined ? {} : { trend_url: evidenceUrl(rawPeer.trend_url, 'practice.peer.trend_url') }),
+      ...(rawPeer.trend_term === undefined ? {} : { trend_term: substantive(rawPeer.trend_term, 120, 'practice.peer.trend_term') }),
+      observed_at: new Date(instant(rawPeer.observed_at, 'practice.peer.observed_at')).toISOString(),
+    }} : {}),
+  };
+  return practice;
+}
+
+function readReviewFlags(row: Dict) {
+  const review_flags = [...new Set(list(row.review_flags, 0, LIFE_RISK_FACTORS.length, 'review_flags')
+    .map(flag => pick(flag, LIFE_RISK_FACTORS, 'review_flags')))];
+  return review_flags;
+}
+
+function readDecision(row: Dict) {
+  const proof = record(row.decision, 'topic.decision');
+  const decision = {
+    cost_axis: pick(proof.cost_axis, AXES, 'decision.cost_axis'),
+    ...(proof.case_id === undefined ? {} : { case_id: slug(proof.case_id, 'decision.case_id') }),
+    hidden_cost: substantive(proof.hidden_cost, 200, 'decision.hidden_cost'),
+    hinge: substantive(proof.hinge, 200, 'decision.hinge'),
+    model: substantive(proof.model, 240, 'decision.model'),
+    options: list(proof.options, 2, 2, 'decision.options').map(raw => {
+      const o = record(raw, 'decision option');
+      return { when: substantive(o.when, 180, 'decision.when'), action: substantive(o.action, 180, 'decision.action'),
+        outcome: substantive(o.outcome, 200, 'decision.outcome') };
+    }),
+    fact_basis: list(proof.fact_basis, 1, MAX_FACTS, 'decision.fact_basis').map(raw => {
+      const f = record(raw, 'decision fact basis');
+      return { url: evidenceUrl(f.url, 'decision.fact_basis.url'), finding: substantive(f.finding, 240, 'decision.fact_basis.finding') };
+    }),
+  };
+  return decision;
+}
+
+function readScores(row: Dict) {
+  const clarity = point(row.clarity, 'topic.clarity');
+  const visual = point(row.visual, 'topic.visual');
+  return {clarity, visual};
+}
+
+function readAngle(row: Dict) {
+  const card = record(row.angle, 'topic.angle');
+  const angle = Object.fromEntries(ANGLE_FIELDS.map(
+    key => [key, substantive(card[key], 240, `topic.angle.${key}`)],
+  )) as Record<typeof ANGLE_FIELDS[number], string>;
+  return angle;
+}
+
+function readGap(row: Dict, current: boolean) {
+  const rawGap = record(row.gap, 'topic.gap');
+  const gapNote = (key: string) => !current || rawGap[key] === undefined ? undefined
+    : substantive(rawGap[key], 240, `topic.gap.${key}`);
+  const gap = {
+    attention: gapNote('attention'), unanswered: gapNote('unanswered'),
+    save_reason: gapNote('save_reason'), series: gapNote('series'),
+    common_answer: substantive(rawGap.common_answer, 240, 'topic.gap.common_answer'),
+    new_angle: substantive(rawGap.new_angle, 240, 'topic.gap.new_angle'),
+    references: list(rawGap.references, 0, 8, 'topic.gap.references').map(raw => {
+      const r = record(raw, 'topic.gap reference');
+      return { url: evidenceUrl(r.url, 'topic.gap.url'), observation: substantive(r.observation, 240, 'topic.gap.observation') };
+    }),
+  };
+  return gap;
+}
+
+function readVerification(row: Dict, current: boolean) {
+  const checks = current && row.verification !== undefined ? record(row.verification, 'verification') : undefined;
+  const verification = checks && {
+    facts: pick(checks.facts, ['checked','pending'] as const, 'verification.facts'),
+    cost: pick(checks.cost, ['known','unknown'] as const, 'verification.cost'),
+    demonstration: pick(checks.demonstration, ['honest','fabricated'] as const, 'verification.demonstration'),
+    result_url: checks.result_url === undefined ? undefined : evidenceUrl(checks.result_url, 'verification.result_url'),
+    input_excerpt: checks.input_excerpt === undefined ? undefined : substantive(checks.input_excerpt,240,'verification.input_excerpt'),
+    result_excerpt: checks.result_excerpt === undefined ? undefined : substantive(checks.result_excerpt,240,'verification.result_excerpt'),
+  };
+  return verification;
+}
+
+function readObservations(row: Dict) {
+  const observations = parseAll(list(row.observations, 0, 16, 'topic.observations'), signal);
+  return observations;
+}
+
 export function selectLifeTopics(input: unknown, asOf: string) {
   const ref = instant(asOf, 'as_of');
   const board = record(input, '选题板');
@@ -286,160 +493,22 @@ export function selectLifeTopics(input: unknown, asOf: string) {
     const format = pick(row.format, FORMATS, 'topic.format');
     const track = pick(row.track, TRACKS, 'topic.track');
     const lane = pick(row.lane, EDITORIAL_LANES, 'topic.lane');
-    const brief = record(row.depth, 'topic.depth');
-    const argument = record(brief.explanation, 'depth.explanation');
-    const explanation = {
-      why: substantive(argument.why, 240, 'depth.explanation.why'),
-      discriminator: substantive(argument.discriminator, 240, 'depth.explanation.discriminator'),
-      lever: substantive(argument.lever, 240, 'depth.explanation.lever'),
-      limit: substantive(argument.limit, 240, 'depth.explanation.limit'),
-      proof_kind: pick(argument.proof_kind, PROOF_KINDS, 'depth.explanation.proof_kind'),
-      fact_url: evidenceUrl(argument.fact_url, 'depth.explanation.fact_url'),
-    };
-    const depth = {
-      scope: pick(brief.scope, SCOPES, 'depth.scope'),
-      outcome: pick(brief.outcome, OUTCOMES[pillar], 'depth.outcome（须与栏目对应）'),
-      pressure: pick(brief.pressure, PRESSURE, 'depth.pressure'),
-      without_product: substantive(brief.without_product, 240, 'depth.without_product'),
-      bearer: substantive(brief.bearer, 200, 'depth.bearer'),
-      repeated_loss: substantive(brief.repeated_loss, 240, 'depth.repeated_loss'),
-      boundary: substantive(brief.boundary, 240, 'depth.boundary'),
-      explanation,
-    };
-    const packaging = record(row.entry, 'topic.entry');
-    const douyin = record(packaging.douyin, 'entry.douyin');
-    const xhs = record(packaging.xhs, 'entry.xhs');
-    const entry: LifeEntryPlan = {
-      douyin: {
-        opening: substantive(douyin.opening, 40, 'entry.douyin.opening'),
-        first_image: substantive(douyin.first_image, 180, 'entry.douyin.first_image'),
-        early_payoff: substantive(douyin.early_payoff, 72, 'entry.douyin.early_payoff'),
-      },
-      xhs: {
-        search_term: str(xhs.search_term, 20, 'entry.xhs.search_term'),
-        cover: substantive(xhs.cover, 26, 'entry.xhs.cover'),
-        page2_payoff: substantive(xhs.page2_payoff, 90, 'entry.xhs.page2_payoff'),
-      },
-    };
-    const remedy = record(row.solution, 'topic.solution');
-    const resourceRow = remedy.resource === undefined ? undefined : record(remedy.resource, 'solution.resource');
-    const solution: LifeSolution = {
-      kind: pick(remedy.kind, SOLUTION_KINDS, 'solution.kind'),
-      name: str(remedy.name, 100, 'solution.name'),
-      first_step: str(remedy.first_step, 56, 'solution.first_step'),
-      fit: substantive(remedy.fit, 240, 'solution.fit'),
-      limit: str(remedy.limit, 56, 'solution.limit'),
-      fallback: substantive(remedy.fallback, 240, 'solution.fallback'),
-      ...(resourceRow ? { resource: {
-        official_url: evidenceUrl(resourceRow.official_url, 'solution.resource.official_url'),
-        checked_at: new Date(instant(resourceRow.checked_at, 'solution.resource.checked_at')).toISOString(),
-        access: substantive(resourceRow.access, 240, 'solution.resource.access'),
-        ...(resourceRow.cost === undefined ? {} : {cost: substantive(resourceRow.cost, 140, 'solution.resource.cost')}),
-        ...(resourceRow.account === undefined ? {} : {account: substantive(resourceRow.account, 140, 'solution.resource.account')}),
-        ...(resourceRow.privacy === undefined ? {} : {privacy: substantive(resourceRow.privacy, 180, 'solution.resource.privacy')}),
-        ...(resourceRow.license === undefined ? {} : { license: str(resourceRow.license, 100, 'solution.resource.license') }),
-      } } : {}),
-    };
-    const rawPractice = record(row.practice, 'topic.practice');
-    if (Object.hasOwn(rawPractice, 'origin_note')) fail('不再接收个人经历记录，请用公开原帖重新采集');
-    const rawReach = record(rawPractice.reach, 'practice.reach');
-    const rawTest = rawPractice.test === undefined ? undefined : record(rawPractice.test, 'practice.test');
-    const rawCommunity = rawPractice.community === undefined ? undefined : record(rawPractice.community, 'practice.community');
-    const rawPeer = rawPractice.peer === undefined ? undefined : record(rawPractice.peer, 'practice.peer');
-    let test: Practice['test'];
-    if (rawTest) {
-      const receipt = str(rawTest.receipt, 240, 'practice.test.receipt');
-      const sha256 = str(rawTest.sha256, 64, 'practice.test.sha256');
-      if (!/^input\/life\/practice\/[a-z0-9-]+\.json$/.test(receipt) || !/^[a-f0-9]{64}$/.test(sha256)) fail('实测回执路径或 SHA-256 无效');
-      test = {
-        tested_at: new Date(instant(rawTest.tested_at, 'practice.test.tested_at')).toISOString(),
-        by: pick(rawTest.by, ['agent'] as const, 'practice.test.by'),
-        environment: substantive(rawTest.environment, 180, 'practice.test.environment'),
-        input: substantive(rawTest.input, 240, 'practice.test.input'),
-        before: substantive(rawTest.before, 240, 'practice.test.before'),
-        after: substantive(rawTest.after, 240, 'practice.test.after'),
-        boundary: substantive(rawTest.boundary, 240, 'practice.test.boundary'),
-        visible_result: substantive(rawTest.visible_result, 28, 'practice.test.visible_result'),
-        receipt, sha256,
-      };
-    }
-    // This is an optional editorial classification of the main solution's setup
-    // cost, not an inference from product names or free-form negations in Chinese.
-    const start = rawReach.start === undefined ? undefined
-      : pick(rawReach.start, Object.keys(STARTER_ACCESS) as Start[], 'practice.reach.start');
-    const practice: Practice & { reach: { start?: Start } } = {
-      route: pick(rawPractice.route, PRACTICE_ROUTES, 'practice.route'),
-      category: pick(rawPractice.category, PRACTICE_CATEGORIES, 'practice.category'),
-      subject: str(rawPractice.subject, 100, 'practice.subject'),
-      task: substantive(rawPractice.task, 180, 'practice.task'),
-      reach: {
-        ...(start ? { start } : {}),
-        contexts: list(rawReach.contexts, 0, 4, 'practice.reach.contexts').map(x => substantive(x, 100, 'practice.reach.contexts')),
-        search: str(rawReach.search, 24, 'practice.reach.search'),
-        barrier: substantive(rawReach.barrier, 180, 'practice.reach.barrier'),
-      },
-      ...(test ? { test } : {}),
-      ...(rawCommunity ? {community:communityRecord(rawCommunity)} : {}),
-      ...(rawPeer ? {peer: {
-        url: evidenceUrl(rawPeer.url, 'practice.peer.url'),
-        source_title: substantive(rawPeer.source_title, 160, 'practice.peer.source_title'),
-        hook: substantive(rawPeer.hook, 200, 'practice.peer.hook'),
-        rhythm: substantive(rawPeer.rhythm, 200, 'practice.peer.rhythm'),
-        ...(rawPeer.observed_metric === undefined ? {} : { observed_metric: substantive(rawPeer.observed_metric, 180, 'practice.peer.observed_metric') }),
-        original_delta: substantive(rawPeer.original_delta, 240, 'practice.peer.original_delta'),
-        ...(rawPeer.trend_url === undefined ? {} : { trend_url: evidenceUrl(rawPeer.trend_url, 'practice.peer.trend_url') }),
-        ...(rawPeer.trend_term === undefined ? {} : { trend_term: substantive(rawPeer.trend_term, 120, 'practice.peer.trend_term') }),
-        observed_at: new Date(instant(rawPeer.observed_at, 'practice.peer.observed_at')).toISOString(),
-      }} : {}),
-    };
-    const review_flags = [...new Set(list(row.review_flags, 0, LIFE_RISK_FACTORS.length, 'review_flags')
-      .map(flag => pick(flag, LIFE_RISK_FACTORS, 'review_flags')))];
-    const proof = record(row.decision, 'topic.decision');
-    const decision = {
-      cost_axis: pick(proof.cost_axis, AXES, 'decision.cost_axis'),
-      ...(proof.case_id === undefined ? {} : { case_id: slug(proof.case_id, 'decision.case_id') }),
-      hidden_cost: substantive(proof.hidden_cost, 200, 'decision.hidden_cost'),
-      hinge: substantive(proof.hinge, 200, 'decision.hinge'),
-      model: substantive(proof.model, 240, 'decision.model'),
-      options: list(proof.options, 2, 2, 'decision.options').map(raw => {
-        const o = record(raw, 'decision option');
-        return { when: substantive(o.when, 180, 'decision.when'), action: substantive(o.action, 180, 'decision.action'),
-          outcome: substantive(o.outcome, 200, 'decision.outcome') };
-      }),
-      fact_basis: list(proof.fact_basis, 1, 4, 'decision.fact_basis').map(raw => {
-        const f = record(raw, 'decision fact basis');
-        return { url: evidenceUrl(f.url, 'decision.fact_basis.url'), finding: substantive(f.finding, 240, 'decision.fact_basis.finding') };
-      }),
-    };
-    const clarity = point(row.clarity, 'topic.clarity');
-    const visual = point(row.visual, 'topic.visual');
-    const card = record(row.angle, 'topic.angle');
-    const angle = Object.fromEntries(ANGLE_FIELDS.map(
-      key => [key, substantive(card[key], 240, `topic.angle.${key}`)],
-    )) as Record<typeof ANGLE_FIELDS[number], string>;
-    const rawGap = record(row.gap, 'topic.gap');
-    const gapNote = (key: string) => !current || rawGap[key] === undefined ? undefined
-      : substantive(rawGap[key], 240, `topic.gap.${key}`);
-    const gap = {
-      attention: gapNote('attention'), unanswered: gapNote('unanswered'),
-      save_reason: gapNote('save_reason'), series: gapNote('series'),
-      common_answer: substantive(rawGap.common_answer, 240, 'topic.gap.common_answer'),
-      new_angle: substantive(rawGap.new_angle, 240, 'topic.gap.new_angle'),
-      references: list(rawGap.references, 0, 8, 'topic.gap.references').map(raw => {
-        const r = record(raw, 'topic.gap reference');
-        return { url: evidenceUrl(r.url, 'topic.gap.url'), observation: substantive(r.observation, 240, 'topic.gap.observation') };
-      }),
-    };
-    const checks = current && row.verification !== undefined ? record(row.verification, 'verification') : undefined;
-    const verification = checks && {
-      facts: pick(checks.facts, ['checked','pending'] as const, 'verification.facts'),
-      cost: pick(checks.cost, ['known','unknown'] as const, 'verification.cost'),
-      demonstration: pick(checks.demonstration, ['honest','fabricated'] as const, 'verification.demonstration'),
-      result_url: checks.result_url === undefined ? undefined : evidenceUrl(checks.result_url, 'verification.result_url'),
-      input_excerpt: checks.input_excerpt === undefined ? undefined : substantive(checks.input_excerpt,240,'verification.input_excerpt'),
-      result_excerpt: checks.result_excerpt === undefined ? undefined : substantive(checks.result_excerpt,240,'verification.result_excerpt'),
-    };
-    const observations = list(row.observations, 0, 16, 'topic.observations').map(signal);
+    const { depth, entry, solution, practice, review_flags, decision, scores, angle, gap, verification, observations } = parseGroups({
+      depth: () => readDepth(row, pillar),
+      entry: () => readEntry(row),
+      solution: () => readSolution(row),
+      practice: () => readPractice(row),
+      review_flags: () => readReviewFlags(row),
+      decision: () => readDecision(row),
+      scores: () => readScores(row),
+      angle: () => readAngle(row),
+      gap: () => readGap(row, current),
+      verification: () => readVerification(row, current),
+      observations: () => readObservations(row),
+    });
+    const { explanation } = depth;
+    const { clarity, visual } = scores;
+    const { start } = practice.reach;
     if (new Set(observations.map(e => e.id)).size !== observations.length) fail(`重复的需求证据 ID：${id}`);
     const isFixtureUrl = (value: string) => /(?:^|\.)(?:example\.(?:com|net|org))\.?$/i.test(new URL(value).hostname);
     if (!fixture && [...observations, ...gap.references, ...decision.fact_basis, {url: explanation.fact_url}, ...(solution.resource ? [{url: solution.resource.official_url}] : []), ...(practice.community ? [practice.community] : []), ...(practice.peer ? [{url: practice.peer.url}, ...(practice.peer.trend_url ? [{url: practice.peer.trend_url}] : [])] : [])].some(({ url }) => isFixtureUrl(url))) fail(`正式板不能使用示例域名：${id}`);

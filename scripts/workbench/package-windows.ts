@@ -40,11 +40,13 @@ function runtimePackages(root: string): Set<string> {
     }
     if (!optional) throw new Error(`打包缺少运行依赖：${name}（${parent || '根目录'}）`);
   }
-  for (const name of ['@earendil-works/pi-coding-agent', 'sherpa-onnx-node', 'sherpa-onnx-win-x64', 'playwright-core']) visit('', name);
+  for (const name of ['@earendil-works/pi-coding-agent', 'sherpa-onnx-node', 'sherpa-onnx-win-x64', 'playwright-core', 'jsdom']) visit('', name);
   return selected;
 }
 
 function assemble(root: string, payload: string): void {
+  const shell = relative(root, dirname(localChromium(root)));
+  if (!shell.startsWith(['node_modules', 'playwright-core', '.local-browsers', 'chromium_headless_shell-'].join(sep))) throw new Error('封面渲染器位置异常。');
   function copy(path: string, destination = path) {
     const source = inside(root, path);
     cpSync(source, join(payload, destination), {
@@ -54,6 +56,15 @@ function assemble(root: string, payload: string): void {
         // Pi 的 provider 数据会静态导入 .manifest.json；其余点文件（含 .env）不进入包。
         if (name === 'node_modules' || (name.startsWith('.') && name !== '.manifest.json') || name.endsWith('.map')) return false;
         if (lstatSync(file).isSymbolicLink()) throw new Error(`拒绝将链接打入桌面包：${file}`);
+        // 封面只渲染项目内 SVG。保留简繁中文和英文回退，排除开发机浏览器日志。
+        if (path === shell) {
+          if (name === 'debug.log') return false;
+          if (basename(dirname(file)) === 'locales' && name.endsWith('.pak')) return /^(?:zh-CN|zh-TW|en-US)(?:_\w+)?\.pak$/u.test(name);
+        } else if (path.startsWith('node_modules/')) {
+          if (/\.d\.[cm]?ts$/u.test(name) || /^changelog\.md$/iu.test(name)) return false;
+          if (path === 'node_modules/@earendil-works/pi-coding-agent' &&
+              ['examples', join('docs', 'images')].includes(relative(source, file))) return false;
+        }
         return true;
       },
     });
@@ -61,14 +72,12 @@ function assemble(root: string, payload: string): void {
   copy('.cache/workbench/cargo-target/release/creator-workbench.exe', application);
   writeFileSync(join(payload, 'package.json'), '{"private":true,"type":"module"}\n', { flag: 'wx' });
   for (const file of [
-    'config/workbench.example.json', 'packages/schema/src', 'packages/schema/migrations', 'packages/workbench-core/src',
+    'config/workbench.example.json', 'src/life/community.ts', 'src/life/delivery.ts', 'packages/schema/src', 'packages/schema/migrations', 'packages/workbench-core/src',
     'scripts/workbench/cli.ts', 'scripts/workbench/asr-worker.ts', 'scripts/workbench/cover-worker.ts',
     '.tools/node/node.exe', '.tools/ffmpeg/ffmpeg.exe', '.tools/ffmpeg/ffprobe.exe', '.tools/models/silero_vad.onnx',
     ...['model.int8.onnx', 'tokens.txt', 'LICENSE'].map(name => `.tools/models/${SENSEVOICE_DIRECTORY}/${name}`),
     ...runtimePackages(root),
   ]) copy(file);
-  const shell = relative(root, dirname(localChromium(root)));
-  if (!shell.startsWith(['node_modules', 'playwright-core', '.local-browsers', 'chromium_headless_shell-'].join(sep))) throw new Error('封面渲染器位置异常。');
   copy(shell);
   localChromium(payload);
 }
@@ -89,7 +98,21 @@ export async function packageWindows(root: string): Promise<void> {
     if (result.code !== 0 || !existsSync(output)) throw new Error(`NSIS 打包失败：${result.stdout.slice(-1200)} ${result.stderr.slice(-1200)}`);
     // 先在独占目录完整编译，再替换本项目的两个构建产物；不碰已解包工作区。
     renameSync(output, join(dist, setup));
-    renameSync(join(payload, application), join(root, application));
+    const entry = join(root, application);
+    const retired = join(localDirectory(root, '.scratch/workbench'), 'retired-app-' + Date.now() + '.exe');
+    if (existsSync(entry)) {
+      if (!lstatSync(inside(root, entry)).isFile() || lstatSync(entry).isSymbolicLink()) throw new Error('本机入口不是项目内普通文件，未替换。');
+      renameSync(entry, retired);
+    }
+    try { renameSync(join(payload, application), entry); }
+    catch (error) { if (existsSync(retired) && !existsSync(entry)) renameSync(retired, entry); throw error; }
+    if (existsSync(retired)) {
+      try { rmSync(inside(root, retired)); }
+      catch (error) {
+        if (!(error instanceof Error) || !('code' in error) || !['EPERM', 'EBUSY', 'EACCES'].includes(String(error.code))) throw error;
+        console.log('旧版进程仍在使用原程序，暂存至其退出：' + retired);
+      }
+    }
     console.log(`项目入口：${join(root, application)}\n离线包：${join(dist, setup)}`);
   } finally {
     rmSync(inside(root, temp), { recursive: true, force: true, maxRetries: 3 });

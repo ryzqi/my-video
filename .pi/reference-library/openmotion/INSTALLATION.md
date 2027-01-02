@@ -1,8 +1,8 @@
 # OpenMotion 安装记录
 
 - 上游：https://github.com/nexu-io/openmotion
-- 固定提交：12596a351176a3b7fd5232977911c62e6164004c（2026-12-09T17:31:24+08:00）。
-- Pi 入口：本目录 SKILL.md，名称 openmotion，中文本地适配；目录内 upstream/ 为保持原样的来源资料。
+- 固定提交为 7390abc9237e80bf1846d5975f00a532c5c5466c（2026-12-29T10:40:34+08:00），于 2027-01-01 核对。
+- 本目录 SKILL.md 由主技能按需读取，中文说明在本地维护。目录内 upstream/ 保留上游原文。
 - 安装范围：上游 4 组技能文档 openmotion / openmotion-director / openmotion-production / openmotion-design 及其完整随附文件、LICENSE、5 份官方文档、package.json，另选 8 份 DESIGN.md，共 47 个上游文件。完整应用、风格 CSS/字体、运行时依赖、其余模板与媒体库均未安装。
 - 来源文件逐一对照固定提交的 Git tree blob SHA-1、字节数，并记录本地 SHA-256；见 [完整性清单](../../skills-manifests/openmotion.json) 与 [锁文件](../../skills-lock.json)。本地适配文件单独列入清单，不冒充上游原文。
 

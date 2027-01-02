@@ -47,6 +47,6 @@ export function solutionDraftProblems(solution: LifeSolution, draft: LifeEditori
     ...(!includes(image, solution.first_step) ? ['小红书行动页须写明 solution.first_step，读者应能照做'] : []),
     ...((!includes(video, solution.limit) || !includes(image, solution.limit)) ? ['抖音结尾和小红书行动页都须交代 solution.limit 的不适用边界'] : []),
     ...(solution.kind !== 'method' && (!includes(video, solution.name) || !includes(image, solution.name))
-      ? ['选定外部资源时，两端要给出核验过的准确名称'] : []),
+      ? [`请在${[!includes(video, solution.name) && '抖音 takeaway 旁白', !includes(image, solution.name) && '小红书 action 页'].filter(Boolean).join('、')}中写出准确名称 solution.name「${solution.name}」`] : []),
   ];
 }

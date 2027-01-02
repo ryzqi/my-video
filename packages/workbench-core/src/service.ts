@@ -3,10 +3,11 @@ import { isDeepStrictEqual } from 'node:util';
 import { lstatSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve, join, dirname } from 'node:path';
 import { inside, localDirectory } from './config.ts';
-import { caseImagePath } from './case-image.ts';
+import { caseImagePath, readCaseImage } from './case-image.ts';
 import { checkpointTime, receiptTime, usableMetric } from './checkpoints.ts';
 import { acquireJobLock } from './job-lock.ts';
 import type * as S from '../../schema/src/index.ts';
+import { DEFAULT_PI_SETTINGS } from '../../schema/src/index.ts';
 import { WorkbenchStore } from './store.ts';
 import * as V from './validation.ts';
 import { qualityGate, scanCompliance, diagnoseMetrics, coverSvg, parseMetricsCsv, validateTransition } from './domain.ts';
@@ -19,7 +20,7 @@ export class WorkbenchService {
  private readonly external?: (request:S.WorkRequest)=>Promise<unknown>;
  constructor(options:{rootDir:string;dbPath?:string;settings?:S.WorkbenchSettings;external?:(request:S.WorkRequest)=>Promise<unknown>}) {
   this.rootDir=realpathSync(options.rootDir);
-  this.settings=options.settings??{rootDir:this.rootDir,dataDir:join(this.rootDir,'.workbench'),dailyDouyin:1,weeklyXhs:3,tools:[],browserEnabled:false,schedulerEnabled:false,asrProfile:'sensevoice'};
+  this.settings=options.settings??{rootDir:this.rootDir,dataDir:join(this.rootDir,'.workbench'),dailyDouyin:1,dailyXhs:1,tools:[],autoDiscovery:false,douyinDraftEnabled:false,browserEnabled:false,schedulerEnabled:false,asrProfile:'sensevoice',...DEFAULT_PI_SETTINGS};
   const requestedPath=options.dbPath??join(this.rootDir,'.workbench','workbench.sqlite');
   let dbPath=requestedPath;
   if(requestedPath!==':memory:') {
@@ -73,6 +74,22 @@ export class WorkbenchService {
  async execute(input:unknown):Promise<unknown> {
   const request=V.parseRequest(input);
   switch(request.action){
+   case 'agent_read': {
+    const { readAgentWorkspace } = await import('./creator-agent.ts');
+    return { active: false, enabled: false, error: null, workspace: readAgentWorkspace(this.rootDir) };
+   }
+   case 'studio_cover': {
+    const {date,id}=request.data;
+    this.path(join('output',date,'.life',id,'selection.json'));
+    const {bytes}=readCaseImage(this.rootDir,join('output',date,id,'抖音','封面.jpg'));
+    return 'data:image/jpeg;base64,'+bytes.toString('base64');
+   }
+   case 'studio': {
+    const { dailyDeliveries, readStudio } = await import('./studio.ts');
+    const { dailyDouyin, dailyXhs } = this.settings;
+    const daily = { ...await dailyDeliveries(this.rootDir), dailyDouyin, dailyXhs };
+    return { ...readStudio(this.rootDir, this.store.all('topics'), this.store.all('watched_creators'), this.settings), daily, settings: this.settings };
+   }
    case 'snapshot': {const search=request.data?.search;const snapshot:S.WorkspaceSnapshot={seeds:this.store.all('niche_seeds'),creators:this.store.all('watched_creators'),cases:this.store.all('viral_cases',search),topics:this.store.all('topics',search),scripts:this.store.all('scripts'),publishJobs:this.store.all('publish_jobs'),metrics:this.store.all('metrics_snapshots'),playbooks:this.store.all('playbooks'),crawlRuns:this.store.all('crawl_runs'),settings:this.settings};return snapshot;}
    case 'snapshot_page':return this.store.snapshotPage(request.data,this.settings);
    case 'save_seed': {const d=request.data;if(d.keywords.length<3||d.keywords.length>8)throw new Error('关键词需要3–8个');if(d.id)this.store.get('niche_seeds',d.id);return this.store.put('niche_seeds',{...d,id:d.id??randomUUID()});}

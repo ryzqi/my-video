@@ -6,18 +6,37 @@
 
 验证：从仓库根执行 `node scripts/maintenance/verify-skills.ts` 和 `node --test tests/life/skill.test.ts`。日常入口仍为 `/skill:life-video-pipeline 自动选题并制作一期`；独立工具实测入口保持按需使用。
 
-## 2026-12-28 xiaohongshu-skills（死磕前 3 秒、标题封面与单爽点删废话）
+## 2027-01-01 上游核对与工作台接入
 
-本机于 2026-12-28 检索并审阅 [vivy-yi/xiaohongshu-skills](https://github.com/vivy-yi/xiaohongshu-skills)（v3.0，139 个小红书运营技能）。只精选与本仓库双平台内容生产直接强相关的 `01-内容创作/` 核心 6 项工艺，本地适配后收录于 `.pi/reference-library/xiaohongshu-skills/`，登记于 `.pi/skills-lock.json` 与 `.pi/skills-manifests/xiaohongshu-skills.json`。不引入上游的账号运营/直播/电商带货/外部修图剪辑 App 指令或自动发布流程。
+本次对照 19 个 GitHub 仓库的默认分支。13 个单仓来源中 7 个提交变化，另外 6 个与原锁相同。抖音适配另核对 6 个仓库的 8 份参考，提交时间、原始路径与 Git blob 见[抖音清单](../.pi/skills-manifests/douyin-skills.json)。访问日期为 2027-01-01，各上游提交日期以清单为准。
 
-| 上游技能 | 对本项目的吸收与改造 | 明确剔除项 |
+| 来源 | 提交前缀 | 选定范围内的变化 |
 | --- | --- | --- |
-| `title-writing` | 吸收「标题占 50% 点击」、4 大框架、5 变体赛马、核心词前置与 ≤20 字红线；落入 `writing_brief.title_cover_gate` | 剔除夸大情绪词（「惊呆了所有人」）与标题党 |
-| `cover-design` | 吸收「封面占 80% 点击」、6–12 字极短主标、高对比焦点、双版不同构图与手机缩略图 0.5 秒测试；增加 `cover_headline_too_long` 与 `title_cover_duplicate` 提醒 | 剔除醒图/美图秀秀/Canva 外部操作与伪造对比图 |
-| `short-video-production` | 吸收「前 3 秒决定 80% 留存」、0–3s 视听双钩、3 变体开头赛马、单爽点 30–50 秒高完播与静音可读；增加 `opening_too_slow` 提醒 | 剔除剪映外部剪辑流程、1.5x 整体变速与求关注口令 |
-| `script-writing` | 吸收「One Main Idea 单爽点锁定」与「初稿狠砍 30%–50% 废话」；增加 `filler_throat_clearing` 与 `multi_payoff_bloat` 提醒 | 剔除「评论区扣词领资料」「下集见」等扣答案套路 |
-| `graphic-content-creation` | 吸收「首图投入 50% 精力」「五页滑屏逐页给增量」「手机端高留白扫描感」；与现有 `baoyu-diagram` 和 5 页 `xhs_cards` 契约融合 | 剔除无依据数据案例与凑页数 CTA 页 |
-| `copywriting-skills` + `hashtag-optimization` | 吸收短段编号清单、具体细节替代泛夸赞、3 层搜索标签组合（大词 + 任务长尾词 + 工具/场景限定词） | 剔除「OMG姐妹们」「绝绝子」「宝宝们」等假人设口头禅 |
+| Remotion | `82b4a2d87e` | 61 处更新，补入两份 Studio markers 文档，合计 208 个文件。文档 4.0.553，本机运行时保持 4.0.539 |
+| Playwright CLI | `030f1f2d2e` | 更新 4 份只读参考 |
+| OpenMotion | `7390abc923` | 更新安装说明、包信息和主技能原文，保留 47 个来源文件 |
+| agent-browser | `e8d8cd2531` | 更新 6 份只读参考 |
+| video-agent-skills | `537c354e24` | 固定范围内原文不变，保留既有的 Pi 描述长度适配 |
+| Humanizer | `4440bf266f` | 更新主文档，项目回读入口改为 Start with the reader |
+| marketingskills | `47035bbd89` | 更新内容策略及视频参考等 4 份文件 |
+
+抖音适配吸收了同赛道时效判断、同平台同任务比较、首帧与口播呼应、按原作可读范围拆解。主技能把这些判断落实到当期选题、改稿和下期观测。工作台浏览器统一使用项目内 ego lite。参考库中的浏览器工具不参与平台操作。项目保留三个 Pi 入口，模型、配音、浏览器和渲染依赖均未升级。
+
+## 小红书与抖音内容方法
+
+2027-01-01 重读 [xiaohongshu-skills](https://github.com/vivy-yi/xiaohongshu-skills/tree/b42ff691c78c07bc917881d8ad3460b83fc0acb1) 和 [Yooee 长文](https://x.com/Yooeec3/status/2136058094501380329)。GitHub 固定提交为 `b42ff691c78c07bc917881d8ad3460b83fc0acb1`，提交日期 2026-01-23；X 文章发布与修改日期均为 2026-12-24。访问日期与来源日期分开记录，完整读取范围、接入方式与边界见[来源取舍](../.pi/skills/life-video-pipeline/references/creator-writing-research.md#本轮来源与取舍)。
+
+当前规则集中在[观众价值](../.pi/skills/life-video-pipeline/references/audience-value.md)：受众需求与时机 → 一个具体收益 → 真实门槛 → 现成带走项 → 持续解决同类问题。三阶段七项按题使用，不叠成七个卖点。小红书与抖音分别适配阅读方式，共用事实和证据。
+
+| 落点 | 当前行为 |
+| --- | --- |
+| 选题与日常 Agent | 看真实任务、节点相关性、已有资料与新增价值，候选仍须正式核验原帖、中文需求、竞品五问和官方条件 |
+| `life direction` 与制作提示词 | `writing_brief.audience_value` 携带原选题锚点，现成步骤、提示词和清单在本期正文直接给；两端各写，不用互动换取 |
+| 写稿、样张与交付 | 首帧/首图、早期回报、例子和正文兑现同一承诺，按正式音频计时；编辑目标不当成平台规范，不设固定完播镜数或总字数 |
+| `life check` | 复核公开表达并拦互动换答案或资料；字数提醒不推算音频、完播或点击，话题上限 5 个注明项目约定 |
+| 发布后复盘 | 同平台同载体比较被看见、会使用与持续价值；有相应数据才算率，缺失留空，不推定算法权重或效果因果 |
+
+`.pi/reference-library/xiaohongshu-skills/` 保留 7 份本地适配 Markdown，内容规划、定位、跨平台改写与绩效方法直接合入主技能参考。它们不是上游原文，不用适配刷新掩盖上游变化。更新对应 manifest 的字节数和哈希，并校验来源锁。
 
 ## 2026-12-23 Code2Video
 
@@ -49,21 +68,17 @@
 
 对应的执行顺序见[主技能](../.pi/skills/life-video-pipeline/SKILL.md)与[本地工作流](life-workflow.md)。只需在相关环节核对已经生成的材料。日常制作无需访问这些外部仓库。
 
-## 2026-12-30 抖音 Skill 调研与双轨整合
+## 抖音参考来源
 
-基于 6 个真实核验的抖音开源 Skill/工作流仓库，沉淀精简只读参考包 `.pi/reference-library/douyin-skills/`，并与既有 `xiaohongshu-skills` 形成抖音 × 小红书双平台差异化规范：
+现有抖音参考包的来源登记如下。本轮改写的是本地工艺摘要，未将这些第三方经验升级为官方平台规则，也未引入其执行入口。
 
-| 仓库 | 核验 URL | 吸收的可复用模块 |
-| --- | --- | --- |
-| `alchaincyf/huashu-skills` (`huashu-douyin-script`) | https://github.com/alchaincyf/huashu-skills/blob/master/huashu-douyin-script/SKILL.md | 0.0s 视觉钩子×文案钩子双线拆解、时间+功效高危合规规则、6 大 AI 腔审校、口语短句基准 |
-| `Huangxxuan/douyin-operator` | https://github.com/Huangxxuan/douyin-operator | 爆款 5 段式、字幕 4 层规范、看后搜与搜索运营五要素 |
-| `WebJeffery/media-creator-skills` | https://github.com/WebJeffery/media-creator-skills/blob/main/AGENTS.md | 四阶段目录规范、抖音/小红书平台参数速查、标题/钩子/SEO 分工 |
-| `redfox-data/redfox-community` (`douyin-prohibited-word`) | https://github.com/redfox-data/redfox-community/blob/main/skills/douyin-prohibited-word/SKILL.md | 违禁词检测三板块输出、替换理由表、英文子串误匹配过滤 |
-| `JustChenk/vibe-video-skills` (`douyin-publisher`) | https://github.com/JustChenk/vibe-video-skills/blob/main/skills/douyin-publisher/SKILL.md | 话题硬上限 ≤5、seed 包含相关性闸门、热点词黑名单、封面分离 |
-| `5tldr/claude-skills` (`douyin-script`) | https://github.com/5tldr/claude-skills/blob/main/skills/douyin-script/SKILL.md | 60s/3min 节奏模板、200–250 字/分钟语速、完播率优先逻辑 |
+| 参考仓库 | 保留的方法 |
+| --- | --- |
+| [alchaincyf/huashu-skills](https://github.com/alchaincyf/huashu-skills) | 首帧与文案同步构思、保留条件的表达复核 |
+| [Huangxxuan/douyin-operator](https://github.com/Huangxxuan/douyin-operator) | 开场、展开、任务词与正文的对应关系 |
+| [WebJeffery/media-creator-skills](https://github.com/WebJeffery/media-creator-skills) | 按平台拆分标题、内容、交付职责 |
+| [redfox-data/redfox-community](https://github.com/redfox-data/redfox-community) | 逐项指出风险表达和替换理由，避免英文子串误判 |
+| [JustChenk/vibe-video-skills](https://github.com/JustChenk/vibe-video-skills) | 相关话题精简、独立封面；5 个上限只作项目约定 |
+| [5tldr/claude-skills](https://github.com/5tldr/claude-skills) | 口播结构与任务节奏；不用固定镜数、字数或经验语速推算正式时长 |
 
-**本地整合落点**：
-- `src/life/attention.ts`：`writing_brief` 新增 `douyin_skills`、`compliance_gate` 与 `platform_differentiation` 字段，并将抖音钩子参考加入 `first_3s_gate`。
-- `src/life/writing.ts`：新增 5 条非阻断 `suggestion` 级校验：`compliance_risk`、`ai_taste_phrasing`、`douyin_topic_cap`、`topic_duplicate`、`douyin_script_bloat`。
-- `.pi/skills/life-video-pipeline/references/skill-routing.md`：补齐抖音 4 行路由表。
-- **不接入项**：yt-dlp 下载、账号登录/Cookie 持久化、红狐 API 充值与自动发布脚本。
+当前 `.pi/reference-library/douyin-skills/` 共 5 份适配 Markdown。制作继续使用原有音频、渲染、校验与交付链；上游登录、下载、Cookie、付费服务和发布操作不接入。最终发布按工作台现有人工交接处理。

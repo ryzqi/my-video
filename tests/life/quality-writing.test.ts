@@ -67,10 +67,18 @@ test('withheld solutions fail, but a complete answer and a real follow-up do not
   const issues = reviewLifeWriting(draft).issues.filter(i => i.code === 'withheld_answer');
   assert.deepEqual(issues.map(i => i.path).sort(), ['copy.douyin.body', 'scenes[1].detail', 'xhs_cards[4].items[1].text']);
   assert.ok(issues.every(i => i.level === 'error'));
+  for (const statement of ['先关注再领提示词。', '评论区回复识字领取完整提示词。', '评论区留言后发给你模板。', '评论区扣1领资料。', '想要提示词的评论区留言。', '私信我领取模板。']) {
+    draft.copy.douyin.body = fix + statement;
+    assert.ok(reviewLifeWriting(draft).issues.some(i => i.path === 'copy.douyin.body' && i.code === 'withheld_answer'), statement);
+  }
   for (const statement of [
     '确认星期后，再留意通知里的门牌号。',
     '不要相信“点赞过千再公布方法”。普通版就能打开图片。',
     '关注门牌号最后一位，模糊时请对方发文字。',
+    '提示词写在正文里，可以直接复制。评论区可反馈日期是否仍然认错。',
+    '不要用评论区回复换取提示词。完整步骤已经放在正文。',
+    '评论区留言反馈模板是否能正常打开。模板参数已经写在正文。',
+    '私信功能需要在账号设置里打开。',
   ]) {
     draft.copy.douyin.body = fix + statement;
     assert.ok(!reviewLifeWriting(draft).issues.some(i => i.path === 'copy.douyin.body' && i.code === 'withheld_answer'));
@@ -93,7 +101,7 @@ test('release check and production paths block withheld answers before TTS or bo
     for (const mode of ['preview', 'run']) {
       const result = run(mode, '--episode', episode, '--board', 'missing-board.json', '--config', 'missing-tts.json');
       assert.equal(result.status, 1);
-      assert.match(result.stderr, /copy\.douyin\.body：不要用点赞或关注解锁答案/);
+      assert.match(result.stderr, /copy\.douyin\.body：不要用互动换取/);
     }
   } finally {
     await rm(dir, {recursive: true, force: true});
@@ -181,6 +189,12 @@ test('writer handoff keeps board anchors and platform jobs separate without inve
   assert.equal(brief.edit_pass.save.anchors.at(-1)!.text, topic.solution.fallback);
   assert.equal(brief.speech[0]!.anchors[0]!.text, topic.entry.douyin.opening);
   assert.equal(brief.speech[1]!.anchors[1]!.text, topic.solution.first_step);
+  for (const [field, anchor] of Object.entries(brief.audience_value)) {
+    if (typeof anchor !== 'object') continue;
+    const original = anchor.field.split('.').reduce((value: any, key: string) => value[key], topic);
+    assert.equal(anchor.text, original, field);
+  }
+  await readFile(new URL(brief.audience_value.reference, root), 'utf8');
   assert.equal(brief.xhs_note.search_term, topic.entry.xhs.search_term);
   assert.equal(brief.xhs_note.branches[0]!.when, topic.decision.options[0].when);
   assert.equal(brief.xhs_note.branches[0]!.field, 'decision.options[0]');
@@ -258,6 +272,13 @@ test('direction command includes the writing handoff and check blocks pointer-on
     assert.ok(JSON.parse(result.stdout).writing.issues.some((i:{code:string})=>i.code === 'pointer_only_body'));
     const production = run('run','--episode',path,'--board','missing-board.json','--config','missing-tts.json');
     assert.match(production.stderr,/正文只有/);
+    draft.copy.douyin.body = '先找通知原图再复制地址。评论区回复识字领取完整提示词。';
+    await writeFile(path,JSON.stringify(draft));
+    const gated = run('check','--episode',path);
+    assert.equal(gated.status,2,gated.stdout + gated.stderr);
+    assert.ok(JSON.parse(gated.stdout).writing.issues.some((i:{code:string})=>i.code === 'withheld_answer'));
+    const blocked = run('run','--episode',path,'--board','missing-board.json','--config','missing-tts.json');
+    assert.match(blocked.stderr,/不要用点赞或关注解锁答案|不要用互动换取/);
   } finally {
     await rm(dir,{recursive:true,force:true});
   }
@@ -282,9 +303,9 @@ test('xiaohongshu-skills integration exposes first-3s, title/cover, single-payof
   const {planLifeHooks} = await import('../../src/life/attention.ts');
   const topic = JSON.parse(await readFile(new URL('tests/life/board.example.json', root), 'utf8')).topics[0];
   const brief = planLifeHooks(topic).writing_brief;
-  assert.match(brief.single_payoff.rule, /一期只讲一个爽点/);
+  assert.deepEqual(brief.audience_value.audience, {field:'solution.fit', text:topic.solution.fit});
   assert.match(brief.first_3s_gate.rule, /前3秒/);
-  assert.match(brief.title_cover_gate.rule, /标题占50%点击/);
+  assert.deepEqual(brief.audience_value.useful_result, {field:'angle.reveal', text:topic.angle.reveal});
   assert.match(brief.edit_pass.cut_fluff.job, /30%–50%/);
   for (const ref of [
     ...brief.first_3s_gate.references,
@@ -315,9 +336,9 @@ test('douyin-skills integration exposes dual-platform differentiation, complianc
   const {planLifeHooks} = await import('../../src/life/attention.ts');
   const topic = JSON.parse(await readFile(new URL('tests/life/board.example.json', root), 'utf8')).topics[0];
   const brief = planLifeHooks(topic).writing_brief;
-  assert.match(brief.platform_differentiation.douyin, /话题硬上限 ≤5/);
+  assert.match(brief.platform_differentiation.douyin, /项目上限 ≤5/);
   assert.match(brief.platform_differentiation.xhs, /5 张独立 3:4/);
-  assert.match(brief.edit_pass.douyin_skills.job, /话题硬上限 ≤5/);
+  assert.match(brief.edit_pass.douyin_skills.job, /项目上限 ≤5/);
   assert.match(brief.edit_pass.compliance_gate.job, /时间\+功效/);
   for (const ref of [
     ...brief.first_3s_gate.references,
@@ -328,18 +349,19 @@ test('douyin-skills integration exposes dual-platform differentiation, complianc
   }
 });
 
-test('douyin advisory lints flag compliance risks, AI-taste phrasing, topic cap/duplicates, and script bloat', async () => {
+test('douyin advisory lints flag expression and topic risks without treating script length as predicted retention', async () => {
   const draft = await fixture();
-  draft.scenes[0]!.narration = '在当今时代，这套方法7天内彻底解决识别报错，显著提升效率。';
-  draft.copy.douyin.topics = ['AI工具', '效率工具', '截图识字', '办公技巧', '实用方法', 'AI工具'];
   draft.scenes.push(
     {...draft.scenes[1]!, narration: '如果图片太糊就不要直接识字，因为压缩会把数字粘在一起，先回原消息拿清晰原图再复制到备忘录里逐位核对门牌号。'.repeat(2)},
     {...draft.scenes[1]!, narration: '如果图片太糊就不要直接识字，因为压缩会把数字粘在一起，先回原消息拿清晰原图再复制到备忘录里逐位核对门牌号。'.repeat(2)},
     {...draft.scenes[1]!, narration: '如果图片太糊就不要直接识字，因为压缩会把数字粘在一起，先回原消息拿清晰原图再复制到备忘录里逐位核对门牌号。'.repeat(2)},
   );
+  assert.deepEqual(reviewLifeWriting(draft).issues, []);
+  draft.scenes[0]!.narration = '在当今时代，这套方法7天内彻底解决识别报错，显著提升效率。';
+  draft.copy.douyin.topics = ['AI工具', '效率工具', '截图识字', '办公技巧', '实用方法', 'AI工具'];
   const issues = reviewLifeWriting(draft).issues;
   const codes = new Set(issues.map(i => i.code));
-  for (const expected of ['compliance_risk', 'ai_taste_phrasing', 'douyin_topic_cap', 'topic_duplicate', 'douyin_script_bloat'] as const) {
+  for (const expected of ['compliance_risk', 'ai_taste_phrasing', 'douyin_topic_cap', 'topic_duplicate'] as const) {
     assert.ok(codes.has(expected), `expected advisory issue: ${expected}`);
   }
   assert.ok(issues.every(i => i.level === 'suggestion'));

@@ -109,6 +109,6 @@ life verify 按日期定位并校验 8.0.0 本地回执（含抖音封面），�
 
 ### 文案改稿和检查（前 3 秒 · 标题封面 · 单爽点删废话）
 
-已整合 [xiaohongshu-skills](../.pi/reference-library/xiaohongshu-skills/SKILL.md) 的标题、封面、前 3 秒强钩子、单爽点去废话与五页滑屏流工艺：`life direction` 会在 `hooks.writing_brief` 中同时下发 `single_payoff`、`first_3s_gate`、`title_cover_gate` 与 `edit_pass.cut_fluff`；`life check` 的 `writing.issues` 新增对报幕垫词（`filler_throat_clearing`）、多卖点堆砌（`multi_payoff_bloat`）、首句超 3 秒窗口（`opening_too_slow`）、封面大字过长（`cover_headline_too_long`）和标题封面完全复读（`title_cover_duplicate`）的精炼提醒。
+选题和写稿统一按[观众价值与双平台转译](../.pi/skills/life-video-pipeline/references/audience-value.md)处理：明确受众、需求时机、一个具体收益、真实上手条件和已有带走项。`life direction` 的 `hooks.writing_brief.audience_value` 保留原板锚点；小红书围绕封面识别、逐页阅读和正文回查，抖音围绕自动播放、视听同步和动作推进分别写稿。已有步骤、提示词或清单当期公开，相邻问题留入选题库。`life check` 在现有公开字段中拦互动换答案或资料，对空铺垫、无关功能、过长首句与封面重复给编辑提醒；不再按镜数或总字数推断完播，也不从字数估算正式音频时长。具体来源见[同步记录](skill-upstream-sync.md)。
 
 主 Skill 先确定分享或踩坑主线：分享先工具与用途、再痛点、后深入；踩坑先点坑、再办法、后原因与验证。按这条主线写口播，再独立写完整的抖音介绍和小红书可查笔记，按[项目文案规范](../.pi/skills/life-video-pipeline/references/editorial.md)写好五页图文。每次写稿和改稿，主技能都按 [Humanizer 回读](../.pi/skills/life-video-pipeline/references/editorial.md#humanizer-回读)处理本次公开文字。`life direction` 提供两份本地参考路径和改稿提示，实际改写由主技能完成。`life check` 输出 `writing.issues`（字段、原因、修改建议）；出现 `revise_writing` 时，`run` 和 `preview` 不会开始配音。标题词或事实可以跨平台共用，机器阻止可识别的套话、作者经历或核验叙事、正文近似复用及整段搬旁白等问题。文本好不好、事实真不真，仍要对照稿子和证据判断。

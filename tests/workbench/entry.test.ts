@@ -16,6 +16,29 @@ function isolated(t: TestContext) {
   return (code: string, entry: string, arg?: string) => spawnSync(join(project, '.tools/node/node.exe'), ['--input-type=module', '-e', code, entry, ...(arg ? [arg] : [])], { cwd, env, encoding: 'utf8', timeout: 20_000 });
 }
 
+test('首页和未启用的启动任务不加载 RSS 解析器，原生任务只回传开关', t => {
+  const run = isolated(t);
+  const code = `
+    import { registerHooks } from 'node:module';
+    import { pathToFileURL } from 'node:url';
+    import { Readable } from 'node:stream';
+    registerHooks({ resolve(specifier, context, next) {
+      if (specifier === 'jsdom') throw Error('本地读取不应加载 jsdom');
+      return next(specifier, context);
+    } });
+    Object.defineProperty(process, 'stdin', { value: Readable.from([Buffer.from('{"action":"studio"}')]) });
+    process.argv.push('--status-only');
+    await import(pathToFileURL(process.argv[1]));
+  `;
+  const entry = join(project, 'scripts/workbench/cli.ts');
+  const startup = run(code, entry, '--agent-startup');
+  assert.equal(startup.status, 0, startup.stderr + startup.stdout);
+  assert.deepEqual(JSON.parse(startup.stdout), { ok: true, data: { enabled: false } });
+  const studio = run(code, entry, '--request');
+  assert.equal(studio.status, 0, studio.stderr + studio.stdout);
+  assert.equal(JSON.parse(studio.stdout).data.settings.tools.length > 0, true);
+});
+
 test('桌面 CLI：拆在中文及 emoji 中间的 UTF-8 字节按原样入库，按字节限额', t => {
   const run = isolated(t);
   const entry = join(project, 'scripts/workbench/cli.ts');
@@ -81,17 +104,37 @@ test('更新目标仅接受非负整数；诊断按项目目录检测真实工�
   const path = join(localDirectory(directory, 'config'), 'workbench.local.json');
   const settings = () => runtimeSettings(loadRuntimeConfig(directory));
   assert.equal(settings().dailyDouyin, 1);
-  assert.equal(settings().weeklyXhs, 3);
+  assert.equal(settings().dailyXhs, 1);
+  writeFileSync(path, JSON.stringify({ weeklyXhs: 7 }));
+  assert.throws(settings, /weeklyXhs 已移除/);
+  writeFileSync(path, JSON.stringify({ weeklyXhs: 0 }));
+  assert.throws(settings, /weeklyXhs 已移除/);
   for (const value of [-1, 0.5, null, '3', true, 1e23]) {
-    for (const key of ['dailyDouyin', 'weeklyXhs']) {
+    for (const key of ['dailyDouyin', 'dailyXhs']) {
       writeFileSync(path, JSON.stringify({ [key]: value }));
       assert.throws(settings, /非负整数/);
     }
   }
-  writeFileSync(path, JSON.stringify({ dailyDouyin: 0, weeklyXhs: 6, browserEnabled: true, egoGuideVerified: true }));
+  writeFileSync(path, JSON.stringify({ dailyDouyin: 0, dailyXhs: 2, browserEnabled: true, egoGuideVerified: true }));
   assert.equal(settings().dailyDouyin, 0);
-  assert.equal(settings().weeklyXhs, 6);
+  assert.equal(settings().dailyXhs, 2);
   assert.equal(settings().browserEnabled, false);
+  assert.equal(settings().autoDiscovery, false);
+  writeFileSync(join(localDirectory(directory, '.tools/ego/Application/0.6.6.32'), 'ego-browser.exe'), '只测配置，不运行');
+  assert.equal(settings().autoDiscovery, false);
+  writeFileSync(path, JSON.stringify({ browserEnabled: true, practiceAgentEnabled: true, egoGuideVerified: true }));
+  assert.equal(settings().autoDiscovery, true);
+  assert.equal(settings().browserEnabled, false, '公开检索不得解锁平台填表和回采');
+  assert.equal(settings().douyinDraftEnabled, false, '采集授权不包含新片上传');
+  const draft = { browserEnabled: true, egoGuideVerified: true, douyinDraftEnabled: true };
+  for (const change of [{ browserEnabled: false }, { egoGuideVerified: false }, { egoExecutable: 'wrong.exe' }]) {
+    writeFileSync(path, JSON.stringify({ ...draft, ...change }));
+    assert.equal(settings().douyinDraftEnabled, false);
+  }
+  writeFileSync(path, JSON.stringify(draft));
+  assert.equal(settings().douyinDraftEnabled, true);
+  assert.equal(settings().autoDiscovery, false);
+  assert.equal(settings().browserEnabled, false, '不得解锁通用队列');
   assert.equal(settings().tools.find(item => item.name === '封面 Chromium')?.installed, false);
   assert.equal(settings().tools.find(item => item.name === '项目内 Rust')?.installed, false);
   const wrong = join(localDirectory(directory, 'node_modules/playwright-core'), '.local-browsers');
@@ -102,6 +145,33 @@ test('更新目标仅接受非负整数；诊断按项目目录检测真实工�
   writeFileSync(shell, '仅检测文件，不执行');
   assert.equal(settings().tools.find(item => item.name === '封面 Chromium')?.path, shell);
   assert.equal(settings().tools.find(item => item.name === '封面 Chromium')?.installed, true);
+});
+
+test('工作台默认模型和 max 独立于全局设置，兼容空配置并校验思考档位', t => {
+  const directory = mkdtempSync(join(localDirectory(project, '.scratch/workbench'), 'pi-settings-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(localDirectory(directory, 'config'), 'workbench.local.json');
+  const check = () => {
+    const config = loadRuntimeConfig(directory);
+    const settings = runtimeSettings(config);
+    for (const value of [config, settings]) {
+      assert.equal(value.piProvider, 'magpie');
+      assert.equal(value.piModel, 'auto/deepseek-v4.1-flash');
+      assert.equal(value.piThinkingLevel, 'max');
+    }
+  };
+  check();
+  writeFileSync(path, JSON.stringify({ piProvider: null, piModel: null }));
+  check();
+  writeFileSync(path, JSON.stringify({ piProvider: 'fixture', piModel: 'custom', piThinkingLevel: 'high' }));
+  const configured = loadRuntimeConfig(directory);
+  assert.equal(configured.piProvider, 'fixture');
+  assert.equal(configured.piModel, 'custom');
+  assert.equal(configured.piThinkingLevel, 'high');
+  for (const piThinkingLevel of ['auto', '', 1, true, null]) {
+    writeFileSync(path, JSON.stringify({ piThinkingLevel }));
+    assert.throws(() => loadRuntimeConfig(directory), /piThinkingLevel/);
+  }
 });
 
 test('模型直接入口：从其他目录启动，下载失败只在脚本所属项目暂存', t => {

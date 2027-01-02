@@ -170,7 +170,7 @@ test('JsonlDecoder 仅按 LF 分帧，接受 CRLF、分块与 Unicode 分隔符'
 
 test('PiBridge 实际 Pi RPC 的两次本机模型请求不含历史、项目指令或工具', async () => {
   await sandbox(async (bridge, directory) => {
-    const payloads: { messages: { role: string; content: unknown }[]; tools?: unknown[] }[] = [];
+    const payloads: { model: string; reasoning_effort?: string; messages: { role: string; content: unknown }[]; tools?: unknown[] }[] = [];
     const server = createServer(async (request, response) => {
       let body = '';
       for await (const chunk of request.setEncoding('utf8')) body += chunk;
@@ -185,7 +185,7 @@ test('PiBridge 实际 Pi RPC 的两次本机模型请求不含历史、项目指
       const origin = `http://127.0.0.1:${address.port}`;
       const agent = join(directory, '.workbench/pi'); mkdirSync(agent, { recursive: true });
       writeFileSync(join(agent, 'models.json'), JSON.stringify({ providers: { fixture: {
-        baseUrl: `${origin}/v1`, api: 'openai-completions', apiKey: randomUUID(), models: [{ id: 'fixture' }],
+        baseUrl: `${origin}/v1`, api: 'openai-completions', apiKey: randomUUID(), models: [{ id: 'fixture', reasoning: true, thinkingLevelMap: { max: 'max' } }],
       } } }));
       writeFileSync(join(directory, 'AGENTS.md'), 'DO_NOT_SEND_AGENTS');
       const cli = 'node_modules/@earendil-works/pi-coding-agent/dist/cli.js';
@@ -203,6 +203,8 @@ test('PiBridge 实际 Pi RPC 的两次本机模型请求不含历史、项目指
       await bridge.close();
       assert.equal(payloads.length, 2);
       for (const [index, payload] of payloads.entries()) {
+        assert.equal(payload.model, 'fixture');
+        assert.equal(payload.reasoning_effort, 'max');
         assert.equal(JSON.stringify(payload).includes('DO_NOT_SEND_AGENTS'), false);
         assert.deepEqual(payload.messages.map(item => item.role), ['system', 'user']);
         assert.match(String(payload.messages[0].content), /中文内容编辑/);

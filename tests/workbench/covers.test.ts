@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import type { Platform, Script } from '../../packages/schema/src/index.ts';
@@ -15,19 +15,21 @@ const root = realpathSync(process.cwd());
 const directory = localDirectory(root, '.workbench/covers');
 
 test('封面：导出和外部任务共享项目锁，拒绝并行且失败后不残留 SVG', async t => {
+  const scope = mkdtempSync(join(localDirectory(root, '.scratch/workbench'), 'cover-lock-'));
+  t.after(() => rmSync(scope, { recursive: true, force: true }));
   const id = randomUUID();
   const request = { action: 'export_cover', data: { scriptId: id, platform: 'douyin' } };
-  const first = new WorkbenchRuntime(root, { dbPath: ':memory:' });
-  const second = new WorkbenchRuntime(root, { dbPath: ':memory:' });
+  const first = new WorkbenchRuntime(scope, { dbPath: ':memory:' });
+  const second = new WorkbenchRuntime(scope, { dbPath: ':memory:' });
   t.after(async () => { await first.close(); await second.close(); });
-  const release = acquireJobLock(root);
+  const release = acquireJobLock(scope);
   try { await assert.rejects(first.execute(request), /任务锁/); } finally { release(); }
   const task = first.execute(request);
   const results = await Promise.allSettled([task, second.execute(request)]);
   assert.match(String(results[0].status === 'rejected' && results[0].reason), /不存在/);
   assert.match(String(results[1].status === 'rejected' && results[1].reason), /任务锁/);
-  assert.equal(existsSync(join(root, '.workbench/external-job.lock')), false);
-  assert.deepEqual(readdirSync(directory).filter(name => name.startsWith(id)), []);
+  assert.equal(existsSync(join(scope, '.workbench/external-job.lock')), false);
+  assert.equal(existsSync(join(scope, '.workbench/covers')), false);
 });
 
 function fixture(t: TestContext, platform: Platform, folder = directory, extra = '') {
